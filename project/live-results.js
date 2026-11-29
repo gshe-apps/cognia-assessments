@@ -47,7 +47,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="menu" id="rr-assessment-menu" role="menu" aria-labelledby="rr-assessment-trigger" hidden>
-        <a class="menu-item" role="menuitem" tabindex="-1" href="CAP-T13-Results.dc.html" ${event?'':'aria-current="page"'}>Fractions check</a>
+        <a class="menu-item" role="menuitem" tabindex="-1" href="CAP-T13-Results.dc.html?view=assessment" ${event?'':'aria-current="page"'}>Fractions check</a>
         ${calendar.results.entries.map(entry=>`<a class="menu-item" role="menuitem" tabindex="-1" href="${esc(calendar.results.href(entry))}" ${entry===event?'aria-current="page"':''}>${esc(entry.title)}</a>`).join('')}
       </div>`;
     const actions = document.createElement('div');

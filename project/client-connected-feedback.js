@@ -286,14 +286,19 @@ document.addEventListener('DOMContentLoaded',()=>{
    .observe(menu,{attributes:true,attributeFilter:['hidden']});
  }
  function libraryPreview(id){const f=forms.find(f=>f.id===id);if(!f)return;const d=modal(f.title,`<p>Complete Cognia form for Grade ${f.grade} ${escape(f.subject)}, standard ${escape(f.standard)}</p><p>This form is assigned as provided. Editing and customisation are not part of this proposed flow.</p>${f.questions.map((q,i)=>`<section class="client-preview-question"><h3>${i+1}. ${escape(q.stem)}</h3>${q.options?.length?'<ol type="A">'+q.options.map(o=>`<li>${escape(o)}</li>`).join('')+'</ol>':''}<details><summary>Answer key</summary><p>${escape(answer(q))}</p></details></section>`).join('')}<div class="client-dialog-actions dialog-footer"><button class="btn solid btn-lg" data-assign-form="${f.id}">Use complete assessment <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></button></div>`);d.querySelector('[data-assign-form]').onclick=()=>startForm(id);}
- const libState={selected:(location.hash.match(/^#form-([\w-]+)$/)||[])[1]||null,term:'',grade:'',subject:'',format:'',sort:'recent',filters:false};
+ const libState={selected:(location.hash.match(/^#form-([\w-]+)$/)||[])[1]||null,term:'',grade:'',subject:'',format:'',sort:'recent',filters:false,source:['mine','banked'].includes(new URLSearchParams(location.search).get('view'))?'banked':'library'};
  /* 19 Nov: a Cognia test opened from Tests (#form-<id>) shows only its preview, with a back chevron to the Cognia tests tab. */
  const libSingle=!!libState.selected;
  function renderLibrary(){
   const root=document.getElementById('assessment-library');if(!root)return;
-  root.className='al-library'+(libSingle?' al-single':'');
+  root.className='al-library tests-preview-library';
   /* A test opened from Tests keeps Tests as the current nav item. */
-  if(libSingle){const markTests=()=>document.querySelectorAll('.hubnav a').forEach(link=>{const tests=link.getAttribute('href')==='CAP-T03-Assessments.dc.html';link.classList.toggle('on',tests);if(tests)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});markTests();if(!window.capSingleNavWatch){window.capSingleNavWatch=new MutationObserver(()=>{const cur=document.querySelector('.hubnav a[aria-current="page"]');if(cur&&cur.getAttribute('href')!=='CAP-T03-Assessments.dc.html')markTests();});window.capSingleNavWatch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','class']});}}
+  if(libSingle){const markTests=()=>document.querySelectorAll('.hubnav a').forEach(link=>{const tests=link.getAttribute('href')==='CAP-T21-AssessmentLibrary.dc.html';link.classList.toggle('on',tests);if(tests)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});markTests();if(!window.capSingleNavWatch){window.capSingleNavWatch=new MutationObserver(()=>{const cur=document.querySelector('.hubnav a[aria-current="page"]');if(cur&&cur.getAttribute('href')!=='CAP-T21-AssessmentLibrary.dc.html')markTests();});window.capSingleNavWatch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','class']});}}
+  const personalEntries=archive().filter(entry=>entry.model?.tests?.length);
+  const currentTests=model();
+  if(currentTests?.origin!=='library'&&currentTests?.tests?.some(test=>!personalEntries.some(entry=>entry.model.tests.some(saved=>saved.id===test.id))))personalEntries.unshift({id:'current',title:currentTests.title,model:{...currentTests,tests:currentTests.tests.filter(test=>!personalEntries.some(entry=>entry.model.tests.some(saved=>saved.id===test.id)))}});
+  const bankedTests=personalEntries.flatMap(entry=>(entry.model?.tests||[]).map((test,index)=>({...test,id:'banked-'+entry.id+'-'+index,banked:true,sourceTest:test,assessmentTitle:entry.title,questions:test.questions||test.items||[]})));
+  const allTests=[...forms,...bankedTests];
   const svg=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
   const searchIcon=svg('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />');
   const closeIcon=svg('<path d="M18 6 6 18" /><path d="m6 6 12 12" />');
@@ -302,6 +307,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const newTestIcon=svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M9 15h6" /><path d="M12 18v-6" />');
   const chevron=svg('<path d="m9 18 6-6-6-6"/>');
   const check=svg('<path d="M20 6 9 17l-5-5" />');
+  const testFileIcon=svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/>');
   const listIcon=svg('<path d="M3 5h.01" /><path d="M3 12h.01" /><path d="M3 19h.01" /><path d="M8 5h13" /><path d="M8 12h13" /><path d="M8 19h13" />');
   const subjectIcons={
    Mathematics:svg('<rect width="16" height="20" x="4" y="2" rx="2" /><line x1="8" x2="16" y1="6" y2="6" /><line x1="16" x2="16" y1="14" y2="18" /><path d="M16 10h.01" /><path d="M12 10h.01" /><path d="M8 10h.01" /><path d="M12 14h.01" /><path d="M8 14h.01" /><path d="M12 18h.01" /><path d="M8 18h.01" />'),
@@ -313,9 +319,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    const types=[...new Set(form.questions.map(formatOf))];
    return [...new Set([form.format,...types,...(types.length>1?['Mixed formats']:[])].filter(Boolean))];
   };
-  const grades=[...new Set(forms.map(form=>String(form.grade)))].sort((a,b)=>Number(a)-Number(b));
-  const subjects=[...new Set(forms.map(form=>form.subject))].sort();
-  const formats=[...new Set(forms.flatMap(formatsOf))].sort();
+  const grades=[...new Set(allTests.map(form=>String(form.grade)))].sort((a,b)=>Number(a)-Number(b));
+  const subjects=[...new Set(allTests.map(form=>form.subject))].sort();
+  const formats=[...new Set(allTests.flatMap(formatsOf))].sort();
   const itemCount=count=>count+(count===1?' item':' items');
   const pointCount=count=>count+(count===1?' point':' points');
   const scope=form=>'Grade '+escape(form.grade)+' '+escape(form.subject);
@@ -332,8 +338,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     <h1 class="text-heading font-semibold">Tests</h1>
     <p class="text-body-base text-muted-foreground">Choose a ready-to-use test for your assessment.</p>
    </header>
-   <div class="al-layout">
-    <section class="al-browser" aria-label="Ready-to-use tests">
+   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${newTestIcon}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><a class="btn btn-ghost" href="CAP-T04-Setup.dc.html" data-create-test>${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create test</a></div>
+   <div class="al-layout" id="test-source-panel" role="tabpanel" aria-labelledby="${libState.source==='library'?'test-library-tab':'my-tests-tab'}">
+    <section aria-label="Tests"><div class="al-browser assessment-detail-test-content">
      <div class="al-tools">
       <div class="search search-md" role="search">
        ${searchIcon.replace('<svg','<svg class="search-icon"')}
@@ -352,9 +359,9 @@ document.addEventListener('DOMContentLoaded',()=>{
       ${select('format','Format','All formats',pairs(formats))}
       ${select('sort','Sort by','',[['recent','Recently used'],['title','Title A–Z'],['grade','Grade level']])}
      </div>
-     <ul class="al-tests" id="form-results" aria-label="Ready-to-use tests"></ul>
-    </section>
-    <dialog class="dialog test-preview-dialog" id="al-preview-dialog" aria-label="Test preview"><div class="dialog-header"><h2 class="dialog-title">Test preview</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close test preview">${closeIcon}</button></div><div class="dialog-body"><section class="al-detail" id="al-detail" aria-labelledby="al-d-title"></section></div></dialog>
+     <div class="scroll-area tests-preview-scroll"><ul class="item-group tests-preview-list" id="form-results" aria-label="Available tests"></ul></div>
+    </div></section>
+    <section class="card assessment-detail-question-card" aria-label="Test and item preview"><div class="card-content assessment-detail-question-content" id="al-detail"></div></section>
    </div>`;
   const $=selector=>root.querySelector(selector);
   const search=$('#form-search'),filters=$('#al-filters'),filterButton=$('[data-al-filter]'),panel=$('#al-detail');
@@ -366,80 +373,39 @@ document.addEventListener('DOMContentLoaded',()=>{
    filterButton.setAttribute('aria-expanded',String(libState.filters));
   };
   function detail(form){
-   panel.hidden=!form;
-   if(panel.dataset.form===(form?.id||''))return;
    panel.dataset.form=form?.id||'';
-   if(!form){panel.replaceChildren();return;}
-   const items=form.questions,points=items.reduce((total,item)=>total+Number(item.marks||0),0);
-   panel.innerHTML=`
-    <header class="al-preview-heading">
-     <div class="al-back-title">${libSingle?`<span class="tooltip-wrap"><a class="btn btn-ghost btn-icon al-back" href="CAP-T03-Assessments.dc.html?view=cognia" aria-label="Back to Cognia tests">${chevronLeft}</a><span class="tooltip" role="tooltip">Back to Cognia tests</span></span>`:''}<div><h2 class="text-body-base font-semibold" id="al-d-title">${escape(form.title)}</h2>
-      <p class="text-body-small text-muted-foreground">${scope(form)}, ${itemCount(items.length)} worth ${pointCount(points)}</p></div></div>
-     <div class="dropdown dropdown-end al-use-test">
-      <button type="button" class="btn btn-lg" id="al-use-test-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="al-use-test-menu">Use test${chevronDown}</button>
-      <div class="menu" id="al-use-test-menu" role="menu" aria-labelledby="al-use-test-trigger" hidden>
-       <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-start-form="${escape(form.id)}">${newTestIcon}As is</button>
-       <div class="al-draft-branch" role="none">
-        <button type="button" class="menu-item" id="al-draft-trigger" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="al-draft-menu">${chevronLeft}Add to assessment</button>
-        <div class="menu al-draft-menu" id="al-draft-menu" role="menu" aria-labelledby="al-draft-trigger" hidden></div>
-       </div>
-      </div>
+   if(!form){panel.innerHTML='<div class="empty-state" role="status"><p class="empty-title">No test selected</p><p class="text-body-small text-muted-foreground">Choose a test from the library to preview its items.</p></div>';return;}
+   const items=form.questions;
+   panel.innerHTML=`    <header class="assessment-detail-question-header"><div class="assessment-detail-preview-title">${testFileIcon}<h2 class="text-body-base font-semibold" data-detail-test-title></h2></div><div class="dropdown dropdown-end al-use-test tests-preview-use">
+     <button type="button" class="btn" id="al-use-test-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="al-use-test-menu">Use test${chevronDown}</button>
+     <div class="menu" id="al-use-test-menu" role="menu" aria-labelledby="al-use-test-trigger" hidden>
+      <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-start-form="${escape(form.id)}">${newTestIcon}As is</button>
+      <div class="al-draft-branch" role="none"><button type="button" class="menu-item" id="al-draft-trigger" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="al-draft-menu">${chevronLeft}Add to assessment</button><div class="menu al-draft-menu" id="al-draft-menu" role="menu" aria-labelledby="al-draft-trigger" hidden></div></div>
      </div>
-    </header>
-    ${items.length?`<div class="al-items">
-     <article class="card al-item-card" aria-labelledby="al-question-title">
-      <header class="card-header al-item-heading">
-       <h3 class="text-heading font-semibold" id="al-question-title" data-stem></h3>
-       <nav class="al-item-pager" aria-label="Question navigation">
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" data-al-previous aria-label="Previous question">${chevronLeft}</button>
-        <span class="text-body-small font-semibold" data-al-position role="status"></span>
-        <button class="btn btn-ghost btn-icon btn-sm" type="button" data-al-next aria-label="Next question">${chevron}</button>
-       </nav>
-      </header>
-      <div class="card-content al-item-content"></div>
-      <footer class="card-footer al-item-footer"></footer>
-     </article>
-    </div>`:''}`;
-   if(items.length){
-    const title=panel.querySelector('#al-question-title');
-    const previous=panel.querySelector('[data-al-previous]');
-    const next=panel.querySelector('[data-al-next]');
-    const position=panel.querySelector('[data-al-position]');
-    const content=panel.querySelector('.al-item-content');
-    const footer=panel.querySelector('.al-item-footer');
-    let index=0;
-    const showItem=()=>{
-      const item=items[index];
-      const standard=item.standard||form.standard;
-      title.textContent=item.stem;
-      position.textContent=`${index+1} of ${items.length}`;
-      previous.setAttribute('aria-disabled',String(index===0));
-      next.setAttribute('aria-disabled',String(index===items.length-1));
-      content.innerHTML=item.options?.length?`
-       <ul class="ib-opts" aria-label="Answer options">
-        ${item.options.map((option,i)=>{
-         const correct=(Array.isArray(item.correct)?item.correct:[item.correct]).includes(i);
-         return `<li class="ib-opt${correct?' is-correct':''}">
-          <span class="ib-letter">${String.fromCharCode(65+i)}</span><span class="ib-opt-text" data-stem>${escape(option)}</span>
-          ${correct?`<span class="badge badge-success">${check}Correct answer</span>`:''}
-         </li>`;
-        }).join('')}
-       </ul>`:`<p class="text-body-small text-muted-foreground">${escape(item.sampleAnswer||answer(item))}</p>`;
-      footer.innerHTML=`${standard?`<span class="badge badge-warning">Standard ${escape(standard)}</span>`:''}
-       <div class="al-item-metadata">
-        <span class="badge badge-secondary">${listIcon}${escape(formatOf(item))}</span>
-        <span class="badge badge-secondary">${pointCount(Number(item.marks||0))}</span>
-       </div>`;
-    };
-    previous.onclick=()=>{if(index>0){index--;showItem();}};
-    next.onclick=()=>{if(index<items.length-1){index++;showItem();}};
-    showItem();
-   }
-   mountLibraryDraftMenu(form.id,panel.querySelector('.al-use-test'));
+    </div></header>
+    <section class="card assessment-detail-item-card" style="background-color:var(--background)" aria-label="Item preview"><div class="card-content assessment-detail-item-content"><header class="assessment-detail-item-heading"><h3 class="text-body-base font-semibold assessment-detail-stem" data-detail-stem></h3><div class="text-body-small assessment-detail-question-meta" data-detail-metadata></div></header><div data-detail-question></div></div></section>
+    <div class="assessment-detail-question-footer"><div class="assessment-detail-question-navigation"><button class="btn btn-ghost" type="button" aria-label="Previous item" data-detail-prev>${chevronLeft}Previous item</button><span class="text-body-small" aria-live="polite" data-detail-position></span><button class="btn btn-ghost" type="button" aria-label="Next item" data-detail-next>Next item${chevron}</button></div></div>
+`;
+   let index=0;
+   const showItem=()=>{
+    const item=items[index],standard=item?.standard||form.standard;
+    panel.querySelector('[data-detail-test-title]').textContent=form.title;
+    panel.querySelector('[data-detail-position]').textContent=items.length?'Item '+(index+1)+' of '+items.length:'No items';
+    panel.querySelector('[data-detail-stem]').textContent=item?.stem||'';
+    panel.querySelector('[data-detail-metadata]').innerHTML=item?'<span class="badge badge-secondary">'+pointCount(Number(item.marks??item.points??1))+'</span>'+(standard?'<span class="badge badge-warning">'+escape(standard)+'</span>':''):'';
+    panel.querySelector('[data-detail-question]').innerHTML=item?'<div class="item-group assessment-detail-options">'+(item.options?.length?item.options.map((option,i)=>{const correct=(Array.isArray(item.correct)?item.correct:[item.correct]).includes(i);return '<label class="item" style="background-color:var('+(correct?'--success-light':'--card')+')"><input class="'+(/multi-select/i.test(item.type)?'checkbox':'radio')+'" type="'+(/multi-select/i.test(item.type)?'checkbox':'radio')+'" name="test-library-preview-answer"><span class="text-body-base font-semibold">'+String.fromCharCode(65+i)+'</span><span class="text-body-base">'+escape(typeof option==='string'?option:option.text??option.label??'')+'</span>'+(correct?'<span class="text-body-small font-semibold text-success-value assessment-detail-correct">'+check+'Correct answer</span>':'')+'</label>';}).join(''):'<div class="item"><p class="text-body-small">'+escape(item.sampleAnswer||answer(item))+'</p></div>')+'</div>':'<div class="empty-state"><p class="empty-title">No items in this test yet</p></div>';
+    panel.querySelector('.assessment-detail-question-footer').hidden=items.length<=1;
+    panel.querySelector('[data-detail-prev]').disabled=index===0;
+    panel.querySelector('[data-detail-next]').disabled=index>=items.length-1;
+   };
+   panel.querySelector('[data-detail-prev]').onclick=()=>{if(index>0){index--;showItem();}};
+   panel.querySelector('[data-detail-next]').onclick=()=>{if(index<items.length-1){index++;showItem();}};
+   if(form.banked){panel.querySelector('.al-use-test').innerHTML='<button type="button" class="btn" data-use-banked="'+escape(form.id)+'">Use test</button>';}else mountLibraryDraftMenu(form.id,panel.querySelector('.al-use-test'));
+   showItem();
   }
   function draw(){
    const term=libState.term.trim().toLowerCase(),usage=read('cogniaLibraryUsageV1',{});
-   const matches=forms.filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))
+   const matches=(libState.source==='banked'?bankedTests:forms).filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))
     &&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)
     &&(!libState.format||formatsOf(form).includes(libState.format)));
    if(libState.sort==='title')matches.sort((a,b)=>a.title.localeCompare(b.title));
@@ -448,32 +414,27 @@ document.addEventListener('DOMContentLoaded',()=>{
    const selected=matches.find(form=>form.id===libState.selected)||matches[0];
    libState.selected=selected?.id||null;
    $('#form-results').innerHTML=matches.length?matches.map(form=>`
-    <li><a class="card-link card-link-raised" href="#test-${escape(form.id)}" data-al-select="${escape(form.id)}" aria-label="Preview test: ${escape(form.title)}" aria-haspopup="dialog"><article class="card test-tile"><div class="card-content test-tile-content">
-     <span class="item-media item-media-icon">${subjectIcons[form.subject]||icon}</span>
-     <span class="item-content"><span class="text-body-base font-semibold">${escape(form.title)}</span>
-      <span class="item-description">${scope(form)}</span></span><span class="badge badge-secondary">${itemCount(form.questions.length)}</span>
-     <span class="item-actions">${chevron.replace('<svg','<svg class="icon"')}</span>
-    </div></article></a></li>`).join(''):`
+    <li><button class="btn btn-ghost item assessment-detail-test" type="button" data-al-select="${escape(form.id)}" aria-label="Preview test: ${escape(form.title)}" aria-pressed="${form.id===selected?.id}">${subjectIcons[form.subject]||newTestIcon}<span class="item-content"><span class="text-body-base font-semibold">${escape(form.title)}</span><span class="item-description assessment-detail-context"><span>${scope(form)}</span><span>${itemCount(form.questions.length)}</span></span></span>${chevron}</button></li>`).join(''):`
     <li><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span>
-     <p class="empty-title">No tests match</p><p>Try a different search or clear your filters.</p>
+     <p class="empty-title">${libState.source==='banked'&&!bankedTests.length?'No saved tests yet':'No tests match'}</p><p>${libState.source==='banked'&&!bankedTests.length?'Your saved tests will appear here.':'Try a different search or clear your filters.'}</p>
      <button type="button" class="btn btn-outline" data-clear-library>Clear filters</button>
     </div></li>`;
+   root.querySelectorAll('[data-al-select]').forEach(button=>{const active=button.dataset.alSelect===libState.selected;button.style.backgroundColor=active?'var(--accent-400)':'';button.style.color=active?'var(--primary-foreground)':'';button.classList.toggle('on-dark',active);button.querySelector('.item-description').style.color=active?'inherit':'';});
    detail(selected);
   }
   search.addEventListener('input',()=>{libState.term=search.value;draw();});
   filterButton.onclick=()=>{libState.filters=!libState.filters;showFilters();};
   fields.forEach(field=>field.addEventListener('change',()=>{libState[field.dataset.libraryFilter]=field.value;draw();}));
   root.onclick=event=>{
+   const source=event.target.closest('[data-test-source]');
+   if(source){libState.source=source.dataset.testSource;libState.preview=false;libState.selected=null;libState.term='';libState.grade='';libState.subject='';libState.format='';renderLibrary();root.querySelector('[data-test-source="'+libState.source+'"]').focus();return;}
+   if(event.target.closest('[data-create-test]')){event.preventDefault();preserveCurrent();const id='test-'+Date.now();put('cogniaAssessmentTestsV1',{title:'New classroom assessment',active:id,origin:'builder',tests:[{id,title:'New test',grade:'5',subject:'Mathematics',standard:'5.NF.A.1',page:'CAP-T05-Questions.dc.html',state:{chosen:[],written:{},edits:{}},questions:[]}]});localStorage.removeItem('cogniaDeliverySessions');location.href='CAP-T04-Setup.dc.html';return;}
+   const reuse=event.target.closest('[data-use-banked]');if(reuse){const saved=bankedTests.find(test=>test.id===reuse.dataset.useBanked);if(!saved)return;preserveCurrent();const test=JSON.parse(JSON.stringify(saved.sourceTest));test.id='test-'+Date.now();test.libraryForm=undefined;put('cogniaAssessmentTestsV1',{title:saved.assessmentTitle||saved.title,active:test.id,origin:'builder',tests:[test]});localStorage.removeItem('cogniaDeliverySessions');location.href='CAP-T04-Setup.dc.html';return;}
    const pick=event.target.closest('[data-al-select]');
    if(pick){
     event.preventDefault();
-    libState.preview=true;
     libState.selected=pick.dataset.alSelect;
-    root.querySelectorAll('[data-al-select]').forEach(button=>button.setAttribute('aria-current',String(button===pick)));
-    detail(forms.find(form=>form.id===libState.selected));
-    const preview=$('#al-preview-dialog');
-    preview.showModal();
-    preview.onclose=()=>{libState.preview=false;root.querySelector('[data-al-select="'+libState.selected+'"]')?.focus();};
+    draw();
    }
    if(event.target.closest('[data-clear-library]')){
     Object.assign(libState,{term:'',grade:'',subject:'',format:''});
@@ -483,11 +444,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     draw();
    }
   };
+  root.querySelectorAll('[data-test-source]').forEach(tab=>tab.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const target=event.key==='Home'?'library':event.key==='End'?'banked':libState.source==='library'?'banked':'library';root.querySelector('[data-test-source="'+target+'"]').click();});
   showFilters();
   draw();
-  const preview=$('#al-preview-dialog');
-  preview.onclose=()=>{libState.preview=false;root.querySelector('[data-al-select="'+libState.selected+'"]')?.focus();};
-  if(libState.preview||libSingle)preview.showModal();
+
  }
  function renderBank(){if(page!=='CAP-T12-QuestionLibrary.dc.html')return;const root=document.querySelector('main>.page');if(!root)return;
   const m=model(),locked=m?.origin==='library',all=forms.flatMap(f=>(f.items||f.questions).map(q=>({...q,id:'bank-'+f.id+'-'+q.id,grade:f.grade,subject:f.subject,standard:f.standard,origin:'cognia',source:'Cognia item'})));
@@ -505,7 +465,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function apply(){
   if(!teacher)return;sync();
   document.querySelectorAll('.hubmod').forEach(el=>el.textContent='Classroom Assessment');
-  document.querySelectorAll('a[href="CAP-T12-QuestionLibrary.dc.html"]').forEach(el=>{if(el.textContent.trim()==='Question Library')el.textContent='Item banks';});
+  document.querySelectorAll('a[href="CAP-T12-QuestionLibrary.dc.html"]').forEach(el=>{if(el.textContent.trim()==='Question Library')el.textContent='Items';});
   const m=page==='CAP-T10-Scheduled.dc.html'?read('cogniaScheduledAssessmentTests',model()):model(),records=ledger();
   document.querySelectorAll('.acctnote').forEach(el=>{if(/prototype/i.test(el.textContent))el.textContent='Plan preview only. Pricing and entitlements pending confirmation.';});
   document.querySelectorAll('.appt').forEach(el=>{const label=el.querySelector('span:last-child');if(label?.textContent.trim()==='Formative')label.textContent='Classroom Assessment';});

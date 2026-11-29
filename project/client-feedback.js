@@ -56,7 +56,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function apply(){
   if(!teacher)return;sync();
   document.querySelectorAll('.hubmod').forEach(el=>el.textContent='Classroom Assessment');
-  document.querySelectorAll('a[href="CAP-T12-QuestionLibrary.dc.html"]').forEach(el=>{if(el.textContent.trim()==='Question Library')el.textContent='Item banks';});
+  document.querySelectorAll('a[href="CAP-T12-QuestionLibrary.dc.html"]').forEach(el=>{if(el.textContent.trim()==='Question Library')el.textContent='Items';});
   const m=page==='CAP-T10-Scheduled.dc.html'?read('cogniaScheduledAssessmentTests',model()):model(),records=ledger();
   document.querySelectorAll('.acctnote').forEach(el=>{if(/prototype/i.test(el.textContent))el.textContent='Plan preview only. Pricing and entitlements pending confirmation.';});
   document.querySelectorAll('.appt').forEach(el=>{const label=el.querySelector('span:last-child');if(label?.textContent.trim()==='Formative')label.textContent='Classroom Assessment';});

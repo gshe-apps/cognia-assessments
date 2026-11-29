@@ -1,5 +1,5 @@
 (() => {
- const overviewPage = 'CAP-T01-Overview.dc.html';
+ const resultsPage = 'CAP-T13-Results.dc.html';
  const queuePage = 'CAP-T14-ScoringQueue.dc.html';
  const scorePage = 'CAP-T15-ScoreResponse.dc.html';
  const learners = {
@@ -163,7 +163,7 @@
    }
    const unscored = pending(assessment);
    const next = unscored.find(candidate => candidate.id > response.id) || unscored[0];
-   location.replace(next ? responseLink(next) : overviewPage);
+   location.replace(next ? responseLink(next) : resultsPage);
   });
   return () => {
    if (isScored(assessment, response)) location.reload();

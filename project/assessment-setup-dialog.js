@@ -21,7 +21,25 @@
   limit:['Time limit',[['None','No limit'],['5 minutes','5 min'],['10 minutes','10 min'],['15 minutes','15 min'],['20 minutes','20 min']]]
  };
  const resultOptions=['After submission','After all sessions close','Do not show'];
- function create({host, initial, onSubmit, onClose, onDelete, heading, submitLabel, showSettings=true, showAssessmentTitle=false, allowLibrary=false, asPage=false}) {
+ // Both library entry points use the same card content and spacing.
+ function libraryCardMarkup(assessment){
+  const svg=paths=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const file=svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>');
+  const help=svg('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3m.08 4h.01"/>');
+  const clock=svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>');
+  const tests=assessment.tests||[assessment],count=assessment.testCount??tests.length;
+  const itemCount=tests.reduce((total,test)=>total+(test.questions||test.items||[]).length,0);
+  const explicitMinutes=Number(assessment.estimatedMinutes??tests[0]?.estimatedMinutes);
+  const minutes=explicitMinutes>0?explicitMinutes:itemCount*2;
+  const descriptions={fractions:'Practise fraction equivalence, addition and subtraction.',algebra:'Solve equations and evaluate simple expressions.',reading:'Read short texts and use evidence to answer questions.',shapes:'Explore shapes, angles, lines and symmetry.'};
+  const description=assessment.cardDescription||tests[0]?.cardDescription||descriptions[assessment.id]||assessment.description||tests[0]?.description||'';
+  return `<span class="card assessment-card-back" aria-hidden="true" style="background-color:var(--secondary)"><span class="card-content"></span></span><article class="card assessment-summary-card assessment-library-summary"><div class="card-content assessment-card-body">
+   <div class="assessment-card-name"><h2 class="text-body-base font-semibold" title="${esc(assessment.title)}">${esc(assessment.title)}</h2><p class="text-body-small text-muted-foreground assessment-card-context"><span>Grade ${esc(assessment.grade)}</span><span>${esc(assessment.subject)}</span></p></div>
+   ${description?'<p class="text-body-small text-muted-foreground assessment-library-description">'+esc(description)+'</p>':''}
+   <div class="assessment-card-details"><div class="assessment-card-footer assessment-library-metrics"><span class="text-body-small font-semibold assessment-table-fact">${file}${count} test${count===1?'':'s'}</span><span class="separator separator-vertical" aria-hidden="true"></span><span class="text-body-small font-semibold assessment-table-fact">${help}${itemCount} item${itemCount===1?'':'s'}</span><span class="separator separator-vertical" aria-hidden="true"></span><span class="badge badge-warning" title="${explicitMinutes>0?'Estimated completion time':'Estimated completion time at 2 minutes per item'}">${clock}${minutes} min</span></div></div></div></article>`;
+ }
+ function create({host, initial, onSubmit, onClose, onDelete, heading, submitLabel, showSettings=true, showAssessmentTitle=false, allowLibrary=false, asPage=false, onName, onBack}) {
+  const entryModal=asPage&&Boolean(onName);
   /* Assessment title shows when the first test of a new assessment is created and whenever a test is edited. */
   const forms=window.cogniaAssessmentForms||[];
   const libraryForms=asPage?[...forms,...(window.cogniaAssessmentTemplates||[])]:forms;
@@ -46,8 +64,8 @@
   };
   const choice=key=>{const [label,options]=settingGroups[key];return `<div class="field" role="group" aria-labelledby="cap-set-${key}"><p class="label" id="cap-set-${key}">${label}</p><div class="button-group button-group-segmented">${options.map(([value,text])=>`<button type="button" class="btn btn-ghost btn-sm" data-set="${key}" data-value="${esc(value)}" aria-pressed="false">${esc(text)}</button>`).join('')}</div></div>`};
   const closeButton=()=>`<button class="btn btn-ghost btn-icon dialog-close" type="button" data-close-setup aria-label="Close setup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg></button>`;
-  const tag=asPage?'div':'dialog';
-  const modal=make(`<${tag} class="${asPage?'cap-setup-page':'dialog cap-setup-modal'}" aria-labelledby="cap-setup-title">
+  const tag=asPage&&!entryModal?'div':'dialog';
+  const modal=make(`<${tag} class="${asPage?entryModal?'dialog cap-setup-page cap-create-entry-dialog':'cap-setup-page':'dialog cap-setup-modal'}" aria-labelledby="cap-setup-title">
    <section class="cap-setup-view" data-setup-view="form">
     <div class="cap-setup-heading dialog-header">
      <div class="cap-setup-title-row">
@@ -133,7 +151,7 @@
     </form>
     <div class="cap-setup-buttons dialog-footer">
      ${onDelete?'<button class="btn btn-outline btn-lg is-destructive cap-setup-delete" type="button" data-delete-setup>Delete test</button>':''}
-     <button class="btn btn-ghost btn-lg" type="button" data-close-setup>Cancel</button>
+     ${entryModal?'':'<button class="btn btn-ghost btn-lg" type="button" data-close-setup>Cancel</button>'}
      <button class="btn btn-lg" type="submit" form="uc-assessment-details" data-submit-setup>${esc(submitLabel||'Continue')}</button>
     </div>
    </section>
@@ -160,15 +178,16 @@
    </section>`);
    titleField.classList.remove('cap-assessment-title');
    titleField.querySelector('label').className='sr-only';
-   titleField.querySelector('input').placeholder='Enter an assessment title';
-   assessment.append(titleField,make(`<button class="btn btn-lg" type="submit">Next: Test details ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button>`));
+   titleField.querySelector('input').placeholder=entryModal?'Give your assessment a clear and descriptive title':'Enter an assessment title';
+   assessment.append(titleField);
+   if(!entryModal)assessment.append(make(`<button class="btn btn-lg" type="submit">Next: Test details ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button>`));
    const test=make('<section class="card" aria-labelledby="cap-test-details-title"><div class="card-content cap-setup-page-group"></div></section>');
    const scratch=form.querySelector('#cap-source-scratch-panel');
    const sourceSwitcher=form.querySelector('.cap-setup-source-tabs');
    const libraryPanel=form.querySelector('#cap-source-library-panel');
    const subjectIcon=librarySubjectIcons.English;
    const gradeIcon=icon('<path d="M4 19h16M7 15v-3m5 3V8m5 7V4"/>');
-   const filterSelect=(key,label,emptyLabel,symbol,values,format=value=>value)=>`<span class="select-wrap cap-entry-library-filter">${symbol}<select class="select" aria-label="${label}" data-library-filter="${key}"><option value="">${emptyLabel}</option>${values.map(value=>`<option value="${esc(value)}">${esc(format(value))}</option>`).join('')}</select></span>`;
+   const filterSelect=(key,label,emptyLabel,symbol,values,format=value=>value)=>`<span class="select-wrap cap-entry-library-filter">${symbol}<select class="select select-sm" id="cap-entry-${key}" aria-label="${label}" data-library-filter="${key}"><option value="">${emptyLabel}</option>${values.map(value=>`<option value="${esc(value)}">${esc(format(value))}</option>`).join('')}</select></span>`;
    const librarySubjects=[...new Set(libraryForms.map(form=>form.subject))].sort();
    const libraryGrades=[...new Set(libraryForms.map(form=>String(form.grade)))].sort((a,b)=>Number(a)-Number(b));
    const libraryTools=make(`<div class="cap-entry-library-tools">
@@ -176,8 +195,14 @@
      ${icon('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>').replace('<svg','<svg class="search-icon"')}
      <input class="input search-input" type="search" id="cap-setup-library-search" placeholder="Search assessments" aria-label="Search assessments" autocomplete="off">
     </div>
-    ${filterSelect('subject','Subject','All subjects',subjectIcon,librarySubjects)}
-    ${filterSelect('grade','Grade level','All grades',gradeIcon,libraryGrades,value=>'Grade '+value)}
+    <div class="popover-wrap popover-end">
+     <button class="btn btn-ghost btn-icon" type="button" aria-label="Filter assessment library" aria-haspopup="dialog" aria-expanded="false" aria-controls="cap-entry-library-filters">${icon('<path d="M4 7h16M7 12h10M10 17h4"/>')}</button>
+     <div class="popover assessment-library-filters" id="cap-entry-library-filters" role="dialog" aria-label="Filter assessment library" hidden>
+      <div class="field"><label class="label" for="cap-entry-subject">Subject</label>${filterSelect('subject','Subject','All subjects',subjectIcon,librarySubjects)}</div>
+      <div class="field"><label class="label" for="cap-entry-grade">Grade level</label>${filterSelect('grade','Grade level','All grades',gradeIcon,libraryGrades,value=>'Grade '+value)}</div>
+      <button class="btn btn-ghost btn-sm" type="button" data-clear-entry-filters>Clear filters</button>
+     </div>
+    </div>
    </div>`);
    libraryPanel.querySelector('.field').replaceWith(libraryTools);
    const libraryCards=libraryPanel.querySelector('[role="radiogroup"]');
@@ -197,16 +222,10 @@
     const description=form.description||topic?.description;
     const metadata=`${form.subject}, Grade ${form.grade}`;
     const searchText=[form.title,metadata,form.standard,description].join(' ').toLowerCase();
-    return `<label class="cap-setup-library-choice" data-library-search="${esc(searchText)}" data-subject="${esc(form.subject)}" data-grade="${esc(form.grade)}">
-     <span class="card cap-entry-library-paper">
-      <span class="cap-entry-library-icon">${(topic?.symbol||layersIcon).replace('<svg','<svg class="icon icon-theme"')}</span>
-      <span class="item-content">
-       <span class="text-body-base font-semibold" id="cap-library-name-${esc(form.id)}">${esc(form.title)}</span>
-       ${description?`<span class="item-description">${esc(description)}</span>`:''}
-       <span class="cap-entry-library-meta"><span class="badge badge-secondary">${esc(form.subject)}</span><span class="badge badge-secondary">Grade ${esc(form.grade)}</span></span>
-      </span>
-     </span>
-     <input class="radio" type="radio" name="cap-library-test" value="${esc(form.id)}" aria-labelledby="cap-library-name-${esc(form.id)}">
+    const testCount=form.tests?.length||(form.id==='fractions'&&(form.questions||form.items||[]).length>=3?3:1);
+    return `<label class="card-link card-link-raised card-stack assessment-card-stack cap-setup-library-choice" data-library-search="${esc(searchText)}" data-subject="${esc(form.subject)}" data-grade="${esc(form.grade)}">
+     ${libraryCardMarkup({...form,testCount})}
+     <input class="radio" type="radio" name="cap-library-test" value="${esc(form.id)}" aria-label="${esc(form.title)}">
     </label>`;
    }).join('');
    libraryPanel.querySelector('[data-library-no-results]').textContent='No assessments match. Try another search.';
@@ -289,7 +308,7 @@
    </dialog>`);
    helpDialog.querySelector('.dialog-body').append(steps);
    modal.querySelector('#cap-setup-help').replaceWith(helpDialog);
-   form.after(make(`<div class="tf-bottom card card-themed" role="region" aria-label="Assessment progress and actions" data-entry-progress hidden>
+   if(!entryModal)form.after(make(`<div class="tf-bottom card card-themed" role="region" aria-label="Assessment progress and actions" data-entry-progress hidden>
     ${window.capAssessmentProgressRing(1)}
     <div class="tf-bottom-copy"><p class="tf-bottom-step text-body-small">Test setup</p><div class="tf-bottom-title"><span class="text-body-base font-semibold" data-tf-summary-title></span><span class="badge badge-secondary">Draft</span></div></div>
     <div class="tf-original-actions">
@@ -298,7 +317,8 @@
     </div>
    </div>`));
    const pageHeading=make('<header class="cap-setup-page-heading"><div><h1 class="text-heading font-semibold" id="cap-setup-page-title" tabindex="-1">Create assessment</h1><p class="text-body-small text-muted-foreground">Start a new assessment or choose a ready-made one from the library.</p></div></header>');
-   pageHeading.append(modal.querySelector('[data-setup-help]'));
+   if(entryModal){pageHeading.append(make(closeButton()));pageHeading.classList.add('dialog-header');}
+   else pageHeading.append(modal.querySelector('[data-setup-help]'));
    modal.querySelector('.cap-setup-heading').replaceWith(pageHeading);
    modal.setAttribute('aria-labelledby','cap-setup-page-title');
    modal.querySelector('[data-setup-view="standard"] [data-close-setup]').remove();
@@ -306,6 +326,20 @@
    modal.querySelector('#cap-source-library').innerHTML=`${layersIcon}Assessment library`;
   }
   host.append(modal);
+  if(entryModal){
+   const scrollPanels=[...modal.querySelectorAll('[role="tabpanel"]')];
+   let usingKeyboard=false;
+   const updateScrollbars=()=>{
+    const reveal=modal.matches(':hover')||(usingKeyboard&&modal.matches(':focus-within'));
+    scrollPanels.forEach(panel=>{panel.style.scrollbarColor=reveal?'var(--border) transparent':'transparent transparent';});
+   };
+   scrollPanels.forEach(panel=>{panel.classList.add('scroll-area');panel.style.scrollbarGutter='stable';});
+   modal.addEventListener('keydown',()=>{usingKeyboard=true;updateScrollbars();});
+   modal.addEventListener('pointerdown',()=>{usingKeyboard=false;updateScrollbars();});
+   for(const event of ['pointerenter','pointerleave','focusin'])modal.addEventListener(event,updateScrollbars);
+   modal.addEventListener('focusout',()=>requestAnimationFrame(updateScrollbars));
+   updateScrollbars();
+  }
   const find=(selector)=>modal.querySelector(selector);
   const panel=find('form'), title=find('#uc-title'), subjectBox=find('#uc-subject'), gradeBox=find('#uc-grade'), pathway=find('#uc-pathway');
   /* Grade level and Subject are multi-selects (23 Nov): several grades and subjects per test. The first of each is
@@ -342,19 +376,20 @@
     ?'Add the test details and choose settings for how learners take the test.'
     :'Start a new assessment or choose a ready-made one from the library.';
    const progress=find('[data-entry-progress]');
-   progress.hidden=!showTestDetails;
+   if(progress)progress.hidden=!showTestDetails;
    if(showTestDetails)progress.querySelector('[data-tf-summary-title]').textContent=title.value.trim();
    modal.classList.toggle('tf-page',showTestDetails);
    const actions=find('.cap-setup-buttons');
-   actions.hidden=source==='scratch';
+   actions.hidden=!entryModal&&source==='scratch';
    actions.classList.toggle('cap-entry-library-actions',source==='library');
    submitButton.disabled=source==='library'&&!find('[name="cap-library-test"]:checked');
   }
-  if(asPage&&window.ResizeObserver){
+  if(asPage&&!entryModal&&window.ResizeObserver){
    const progress=find('[data-entry-progress]');
    new ResizeObserver(()=>modal.style.setProperty('--tf-bar-height',progress.offsetHeight+'px')).observe(progress);
   }
-  if(asPage)find('[data-entry-back]').onclick=()=>{
+  if(asPage&&!entryModal)find('[data-entry-back]').onclick=()=>{
+   if(onBack)return onBack(title.value.trim());
    showTestDetails=false;
    renderEntryStage();
    title.focus();
@@ -365,7 +400,7 @@
    find('#cap-source-scratch-panel').hidden=source!=='scratch';
    find('#cap-source-library-panel').hidden=source!=='library';
    if(settingsDisclosure)settingsDisclosure.hidden=source==='library';
-   submitButton.textContent=source==='library'?(asPage?'Use assessment':'Use this test'):submitLabel||'Continue';
+   submitButton.textContent=source==='library'?(asPage?'Use assessment':'Use this test'):entryModal?'Next: Test details':submitLabel||'Continue';
    renderEntryStage();
   }
   sourceTabs.forEach(tab=>{
@@ -387,15 +422,27 @@
     row.hidden=!row.dataset.librarySearch.includes(query)
      || Boolean(subjectFilter&&subjectFilter!==row.dataset.subject)
      || Boolean(gradeFilter&&gradeFilter!==row.dataset.grade);
-    if(asPage&&row.hidden)row.querySelector('input').checked=false;
+    if(asPage&&row.hidden){row.querySelector('input').checked=false;row.querySelector('.assessment-summary-card')?.classList.remove('card-selected');row.removeAttribute('aria-current');}
    }
    find('[data-library-no-results]').hidden=rows.some(row=>!row.hidden);
    renderEntryStage();
   }
+  find('[data-clear-entry-filters]')?.addEventListener('click',()=>{modal.querySelectorAll('[data-library-filter]').forEach(select=>{select.value='';});filterLibrary();});
+  const hoverAnimations=new WeakMap();
+  for(const type of ['pointerover','pointerout','focusin','focusout'])modal.addEventListener(type,event=>{
+   const card=event.target.closest('.cap-setup-library-choice.assessment-card-stack');
+   if(!card||card.contains(event.relatedTarget))return;
+   const highlighted=type==='pointerover'||type==='focusin'||(type==='pointerout'?card.matches(':focus-within'):card.matches(':hover'));
+   const front=card.querySelector('.assessment-summary-card'),back=card.querySelector('.assessment-card-back');
+   front.style.boxShadow=highlighted?'var(--shadow-lg)':'';
+   const previous=getComputedStyle(back).backgroundColor;hoverAnimations.get(back)?.cancel();
+   back.style.backgroundColor=highlighted?'var(--accent-400)':'var(--secondary)';
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)hoverAnimations.set(back,back.animate([{backgroundColor:previous},{backgroundColor:getComputedStyle(back).backgroundColor}],{duration:200,easing:'ease-in-out'}));
+  });
   librarySearch?.addEventListener('input',filterLibrary);
   modal.querySelectorAll('[data-library-filter]').forEach(filter=>filter.addEventListener('change',filterLibrary));
   modal.querySelectorAll('[name="cap-library-test"]').forEach(input=>input.onchange=()=>{
-   modal.querySelectorAll('.cap-setup-library-choice').forEach(row=>{const on=row.querySelector('input').checked;row.setAttribute('aria-current',String(on));row.querySelector('.card')?.classList.toggle('card-selected',on);});
+   modal.querySelectorAll('.cap-setup-library-choice').forEach(row=>{const on=row.querySelector('input').checked;row.setAttribute('aria-current',String(on));row.querySelector('.assessment-summary-card')?.classList.toggle('card-selected',on);});
    find('[data-library-error]').hidden=true;
    renderEntryStage();
   });
@@ -408,7 +455,7 @@
    help.hidden=!expanded;
    helpButton.setAttribute('aria-expanded',String(expanded));
   }
-  if(asPage){
+  if(asPage&&!entryModal){
    helpButton.removeAttribute('aria-expanded');
    helpButton.setAttribute('aria-haspopup','dialog');
    helpButton.onclick=()=>showHelp(true);
@@ -419,7 +466,7 @@
     if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)help.close();
    });
    help.addEventListener('close',()=>helpButton.focus());
-  }else helpButton.onclick=()=>showHelp(help.hidden);
+  }else if(!asPage)helpButton.onclick=()=>showHelp(help.hidden);
   const standardSelect=find('#cap-standard-select'), aboutStandard=find('[data-about-standard]');
   const formView=find('[data-setup-view="form"]'), standardView=find('[data-setup-view="standard"]');
   const preview=find('.cap-standard-preview'), standardTitle=find('#cap-standard-title');
@@ -467,12 +514,12 @@
    const grades=ticked(gradeBox),subjects=ticked(subjectBox);
    return {title:title.value.trim(),grade:grades[0]||'',subject:subjects[0]||'',grades,subjects,standard,pathway:pathway.value};
   };
-  function open(settings,{expandSettings=false,initialSource='scratch'}={}){
-   showTestDetails=false;
-   if(allowLibrary)setSource(initialSource);
+  function open(settings,{expandSettings=false,initialSource='scratch',entryTitle='',startWithDetails=false}={}){
+   showTestDetails=startWithDetails;
    showHelp(false);
    if(settingsDisclosure)settingsDisclosure.open=expandSettings;
-   title.value=asPage?'':settings.title;
+   title.value=asPage?entryTitle:settings.title;
+   if(allowLibrary)setSource(initialSource);
    const openGrades=(settings.grades?.length?settings.grades:[settings.grade]).filter(Boolean).map(String);
    setOptions(gradeBox,[...new Set([...grades,...openGrades])].sort((a,b)=>Number(a)-Number(b)).map(g=>[g,'Grade '+g]),openGrades);
    updateSubjects((settings.subjects?.length?settings.subjects:[settings.subject]).filter(Boolean));
@@ -503,11 +550,11 @@
     input.removeAttribute('aria-invalid');find(error).hidden=true;
    }
    formView.hidden=false;standardView.hidden=true;modal.setAttribute('aria-labelledby',asPage?'cap-setup-page-title':'cap-setup-title');
-   if(!asPage&&!modal.open)modal.showModal();
+   if((!asPage||entryModal)&&!modal.open)modal.showModal();
    /* Opened from a Settings view: Quick settings start expanded and scrolled into view. */
    if(expandSettings)requestAnimationFrame(()=>settingsDisclosure.scrollIntoView({block:'start',behavior:'smooth'}));
   }
-  modal.querySelectorAll('[data-close-setup]').forEach(button=>button.onclick=()=>asPage?onClose?.():modal.close());
+  modal.querySelectorAll('[data-close-setup]').forEach(button=>button.onclick=()=>asPage&&!entryModal?onClose?.():modal.close());
   modal.querySelectorAll('[data-back-setup]').forEach(button=>button.onclick=()=>showView('form'));
   aboutStandard.onclick=()=>showView('standard');
   /* A calculator choice (Basic, Scientific, Graphing) only shows when Calculator allowed is Yes. */
@@ -570,6 +617,7 @@
    if(asPage&&source==='scratch'&&!showTestDetails){
     title.setAttribute('aria-invalid',String(!next.title));find('#cap-title-error').hidden=Boolean(next.title);
     if(!next.title){title.focus();return;}
+    if(entryModal){onName(next.title);return;}
     showTestDetails=true;
     renderEntryStage();
     find('#cap-setup-page-title').focus();
@@ -596,5 +644,5 @@
   return {open, remove:()=>modal.remove()};
 
  }
- window.capAssessmentSetup={create,itemPage,libraryPath,signature,settingDefaults};
+ window.capAssessmentSetup={create,itemPage,libraryPath,signature,settingDefaults,libraryCardMarkup};
 })();

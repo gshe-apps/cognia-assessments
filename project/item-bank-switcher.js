@@ -15,6 +15,7 @@
     {id: 'cognia-g7-math', group: 'cognia', name: 'Grade 7 Mathematics', match: ['Grade 7 Maths'], libraryOnly: true},
     {id: 'cognia-g8-math', group: 'cognia', name: 'Grade 8 Mathematics', match: ['Grade 8 Maths']},
     {id: 'cognia-g8-ela', group: 'cognia', name: 'Grade 8 ELA', match: ['Grade 8 ELA']},
+    {id:'mine-items',group:'mine',name:'My items',match:[],libraryOnly:true},
     {id: 'mine-g5-fractions', group: 'mine', name: 'My Grade 5 fractions', match: ['Grade 5 Maths']},
     {id: 'mine-g4-warmups', group: 'mine', name: 'Grade 4 warm-ups', match: ['Grade 4 Maths']},
     {id: 'specialist-reading', group: 'specialist', name: 'Grade 7 and 8 reading passages', match: ['Grade 7 ELA', 'Grade 8 ELA']}
@@ -236,7 +237,7 @@
   }
 
   // The library's sample items are grouped by grade and subject in the prototype.
-  const matchesLibraryBank=(bank,item)=>bank.match.includes('Grade '+item.grade+' '+item.subject);
+  const matchesLibraryBank=(bank,item)=>!!bank && (item.bankId ? bank.id===item.bankId : bank.match===null ? bank.group==='cognia' : bank.match.includes('Grade '+item.grade+' '+item.subject));
   function matchesLibrarySelection(item,ids){
    return !ids?.length||ids.some(id=>matchesLibraryBank(banksById.get(id),item));
   }
@@ -260,8 +261,12 @@
     const ids=saved===null?['cognia-g5-math']:saved.startsWith('[')?JSON.parse(saved):[saved];
     ids.filter(id=>banksById.has(id)).forEach(id=>selected.add(id));
    } catch {}
-   const itemId=new URLSearchParams(location.search).get('item');
+   const sourceQuery=new URLSearchParams(location.search);
+   const itemId=sourceQuery.get('item');
    const item=instance.ibData().find(entry=>entry.id===itemId);
+   const initialSource=sourceQuery.get('view')==='mine'||item?.bankId?'mine':'library';
+   if(initialSource==='mine'){selected.clear();selected.add('mine-items');}
+   else if([...selected].every(id=>banksById.get(id)?.group==='mine')){selected.clear();selected.add('cognia-g5-math');}
    if(item&&!matchesLibrarySelection(item,[...selected])){
     const bank=BANKS.find(entry=>entry.group==='cognia'&&matchesLibraryBank(entry,item));
     if(bank)selected.add(bank.id);
@@ -274,7 +279,7 @@
     onChange(){
      const ids=[...selected];
      try{sessionStorage.setItem(key,JSON.stringify(ids));}catch {}
-     instance.setState({ibBanks:ids});
+     instance.setState({ibBanks:ids,ibSource:ids.length&&ids.every(id=>banksById.get(id)?.group==='mine')?'mine':'library'});
     },
    });
    const tabSelector='.ib-support-tabs [role="tab"]';
@@ -307,11 +312,14 @@
     const active=document.activeElement;
     update();
     document.querySelector('.ib-bank-slot').append(dropdown.field,dropdown.selection);
+    dropdown.refresh();
     syncItemTabs();
     if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
     if(active.matches(tabSelector))document.getElementById(active.id)?.focus({preventScroll:true});
    };
-   instance.setState({ibBanks:[...selected]});
+   window.capSelectItemSource=source=>{selected.clear();selected.add(source==='mine'?'mine-items':'cognia-g5-math');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}instance.setState({ibSource:source,ibBanks:[...selected],ibSel:null,ibQ:'',ibF:{},ibMs:null});};
+   document.addEventListener('keydown',event=>{const tab=event.target.closest('[data-item-source]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const source=event.key==='Home'?'library':event.key==='End'?'mine':tab.dataset.itemSource==='mine'?'library':'mine';window.capSelectItemSource(source);document.querySelector('[data-item-source="'+source+'"]')?.focus();});
+   instance.setState({ibBanks:[...selected],ibSource:initialSource});
    function addItemToTest(item,trigger){
     const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
     const entries=read('cogniaAssessmentArchiveV1',[]),current=read('cogniaAssessmentTestsV1',null);
@@ -339,7 +347,25 @@
     });
     dialog.showModal();
    }
+   function createBankItem(){
+    const field=(label,name,control)=>'<div class="field"><label class="label" for="create-item-'+name+'">'+label+'</label>'+control.replace(' name=', ' id="create-item-'+name+'" name=')+'</div>';
+    const dialog=element('<dialog class="dialog item-author-dialog" aria-labelledby="create-item-title"><div class="dialog-header"><h2 class="dialog-title" id="create-item-title">Create item</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close item editor">'+icon('<path d="M18 6 6 18M6 6l12 12"/>')+'</button></div><div class="dialog-body"><form class="form" id="create-bank-item-form">'
+     +'<div class="form-grid">'+field('Item type','type','<select class="select" name="type"><option>Multiple choice</option><option>Text</option></select>')+field('Grade','grade','<input class="input" name="grade" type="number" min="1" max="12" value="5" required>')+field('Subject','subject','<select class="select" name="subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select>')+field('Standard (optional)','standard','<input class="input" name="standard">')+'</div>'
+     +field('Question','stem','<textarea class="textarea" name="stem" required></textarea>')+'<div data-create-options>'+field('Answer options (one per line)','options','<textarea class="textarea" name="options"></textarea>')+'</div><div class="form-grid"><div data-create-correct>'+field('Correct option number','correct','<input class="input" name="correct" type="number" min="1" max="8" value="1">')+'</div>'+field('Points','points','<input class="input" name="points" type="number" min="1" max="100" value="1" required>')+'</div>'+field('Answer explanation','answer','<textarea class="textarea" name="answer" required></textarea>')+'<p class="field-error" role="alert" data-create-error></p></form></div><div class="dialog-footer"><button class="btn btn-ghost" type="button" data-cancel-create>Cancel</button><button class="btn" type="submit" form="create-bank-item-form">Save item</button></div></dialog>');
+    document.body.append(dialog);const form=dialog.querySelector('form');
+    dialog.querySelector('[data-cancel-create]').onclick=()=>dialog.close();
+    form.elements.type.onchange=()=>{const text=form.elements.type.value==='Text';dialog.querySelector('[data-create-options]').hidden=text;dialog.querySelector('[data-create-correct]').hidden=text;};
+    form.onsubmit=event=>{
+     event.preventDefault();const f=form.elements,error=dialog.querySelector('[data-create-error]'),stem=f.stem.value.trim(),rationale=f.answer.value.trim(),options=f.options.value.split('\n').map(v=>v.trim()).filter(Boolean),correct=Number(f.correct.value)-1,text=f.type.value==='Text';
+     if(!stem||!rationale){error.textContent='Enter a question and an answer explanation.';return;}
+     if(!text&&(options.length<2||options.length>8||new Set(options).size!==options.length||correct<0||correct>=options.length)){error.textContent='Enter 2–8 distinct options and a valid correct option number.';return;}
+     const marks=Number(f.points.value),now=new Date(),item={id:'own-item-'+Date.now(),bankId:'mine-items',stem,grade:String(f.grade.value),subject:f.subject.value,type:f.type.value,std:f.standard.value.trim(),rate:0,status:'Draft',edited:(now.getMonth()+1)+'/'+now.getDate()+'/'+String(now.getFullYear()).slice(-2),req:'Worth '+marks+' '+(marks===1?'point':'points')+'. '+rationale,why:'',rationale,sample:text?rationale:'',assoc:[],...(!text?{opts:options,correct:[correct]}:{})};
+     try{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));selected.clear();selected.add('mine-items');sessionStorage.setItem(key,JSON.stringify([...selected]));dialog.close();instance.setState({ibSource:'mine',ibBanks:[...selected],ibSel:item.id,ibQ:'',ibF:{}});}catch{error.textContent='Couldn’t save the item. Please try again.';}
+    };
+    dialog.addEventListener('close',()=>{dialog.remove();document.querySelector('[data-create-bank-item]')?.focus();},{once:true});dialog.showModal();
+   }
    document.addEventListener('click',event=>{
+    if(event.target.closest('[data-create-bank-item]')){createBankItem();return;}
     const add=event.target.closest('[data-add-bank-item]');
     if(add){const item=instance.ibData().find(item=>item.id===add.dataset.addBankItem);if(item)addItemToTest(item,add);return;}
     const tab=event.target.closest(tabSelector);

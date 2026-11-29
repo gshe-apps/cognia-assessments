@@ -421,3 +421,11 @@ window.cogniaAssessmentTemplates=[
  }));
  return {...template,subject:'Mathematics',page:'CAP-T05-Questions.dc.html',items,questions:items};
 });
+
+// Illustrative DOK metadata for prototype cards; not educator-reviewed ratings.
+{
+ const sampleDok={fractions:2,algebra:2,reading:3,shapes:1,measurement:2,'data-graphics':2,'ratio-proportion':2,'word-problems':3};
+ for(const assessment of [...window.cogniaAssessmentForms,...window.cogniaAssessmentTemplates]){
+  if(assessment.dok==null&&sampleDok[assessment.id])assessment.dok=sampleDok[assessment.id];
+ }
+}

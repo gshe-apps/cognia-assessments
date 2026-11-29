@@ -37,19 +37,8 @@
  ];
  const subjectOf = {Fractions:'Mathematics', Ratios:'Mathematics', Algebra:'Mathematics', Geometry:'Mathematics', Data:'Mathematics',
   'Life science':'Science', 'Physical science':'Science', 'Earth science':'Science'};
- const assessments = [
-  {title:'Fractions on a number line', cls:'Grade 6A', skill:'Fractions', date:'2 Nov', pct:29},
-  {title:'Ratios and rates', cls:'Grade 6B', skill:'Ratios', date:'29 Oct', pct:36},
-  {title:'Equivalent fractions', cls:'Grade 5B', skill:'Fractions', date:'26 Oct', pct:41},
-  {title:'Equations quiz', cls:'Grade 7B', skill:'Algebra', date:'22 Oct', pct:41},
-  {title:'Ecosystems check', cls:'Grade 6B', skill:'Life science', date:'20 Oct', pct:45},
-  {title:'Percent and ratio review', cls:'Grade 7A', skill:'Ratios', date:'30 Oct', pct:50},
-  {title:'Data and graphs', cls:'Grade 6A', skill:'Data', date:'15 Oct', pct:54},
-  {title:'Forces and motion', cls:'Grade 7A', skill:'Physical science', date:'28 Oct', pct:56},
-  {title:'Geometry basics', cls:'Grade 5B', skill:'Geometry', date:'13 Oct', pct:58},
-  {title:'Weather and climate', cls:'Grade 5A', skill:'Earth science', date:'8 Oct', pct:62},
-  {title:'Simplifying expressions', cls:'Grade 5A', skill:'Algebra', date:'6 Oct', pct:67}
- ].map(a => ({...a, grade:a.cls.match(/\d/)[0], subject:subjectOf[a.skill]}));
+ // 27 Nov: the results live in overview-calendar-data.js, so Results can open each one with its own scores.
+ const assessments = (window.capOverviewCalendar?.overviewResults || []).map(a => ({...a, grade:a.cls.match(/\d/)[0], subject:subjectOf[a.skill]}));
  const learners = [
   ['Mason Reed','Grade 6A',31,'4 of 4','Fractions'],
   ['Lily Chen','Grade 6A',34,'3 of 4','Fractions'],
@@ -70,25 +59,42 @@
  const inWeek = date => ['27 Oct','28 Oct','29 Oct','30 Oct','31 Oct','1 Nov','2 Nov'].includes(date);
  const classesFor = () => classes.map(c => state.period === 'week' ? {...c, ...weekOf[c.name]} : c);
  const assessmentsFor = () => assessments.filter(a => state.period === 'month' || inWeek(a.date));
- const learnersFor = () => {
-  const taking = new Set(assessmentsFor().map(a => a.cls));
-  return learners.filter(l => state.period === 'month' || taking.has(l.cls));
- };
+ // 27 Nov (3): every learner below benchmark is in the list, so its count matches the This week card and the
+ // chart (each class's learners minus those at or above benchmark). The named learners are the lowest; the rest of
+ // each class is filled with sample names averaging 44 to 49%.
+ const FIRST = ['Aiden','Amara','Ben','Chloe','Daniel','Emma','Finn','Grace','Harper','Isaac','Jade','Kai','Leo','Maya','Nina','Owen','Priya','Quinn','Ruby','Sam','Tara','Uma','Victor','Willow'];
+ const LAST = ['Brooks','Singh','Clarke','Martin','Kim','Lewis','Walker','Lee','Scott','Turner','Morgan','Robinson','Adams','Patel','Lopez','Hall','Shah','Baker','Evans','Carter','Young','Reddy','Diaz','Green'];
+ const learnersFor = () => classesFor().flatMap((c, k) => {
+  const named = learners.filter(l => l.cls === c.name);
+  const extra = Array.from({length:Math.max(0, c.total - c.at - named.length)}, (_, i) => ({
+   name:FIRST[(i + k * 4) % FIRST.length] + ' ' + LAST[(i * 5 + k * 3) % LAST.length], cls:c.name, grade:c.grade, avg:49 - (i % 6)
+  }));
+  return [...named, ...extra];
+ }).sort((a, b) => a.avg - b.avg);
 
  const average = list => Math.round(list.reduce((t, a) => t + a.pct, 0) / list.length);
  const groupBy = (list, key, labelOf) => [...new Set(list.map(a => a[key]))].map(value => {
   const group = list.filter(a => a[key] === value);
-  return {key:value, name:labelOf(value), pct:average(group), sub:`${group.length} assessment${group.length === 1 ? '' : 's'}`};
+  // 27 Nov: learners below benchmark, from each assessment's sample scores (overview-calendar-data.js).
+  const events = window.capOverviewCalendar?.resultEvents || [];
+  let below = 0, taken = 0;
+  group.forEach(a => {
+   const e = events.find(x => x.id === a.id);
+   if (!e) return;
+   const max = e.questions.reduce((t, q) => t + q.marks, 0);
+   e.scores.forEach(([, marks]) => { taken++; if (marks.reduce((t, m) => t + m, 0) / max * 100 < BENCHMARK) below++; });
+  });
+  return {key:value, name:labelOf(value), pct:average(group), below:taken ? Math.round(below / taken * 100) : null, sub:`${group.length} assessment${group.length === 1 ? '' : 's'}`};
  }).sort((a, b) => a.pct - b.pct);
  function dimensionsFor() {
   const cls = classesFor();
   const grades = ['5','6','7'].map(grade => {
    const list = cls.filter(c => c.grade === grade);
    const at = list.reduce((t, c) => t + c.at, 0), total = list.reduce((t, c) => t + c.total, 0);
-   return {key:grade, name:'Grade ' + grade, pct:Math.round(at / total * 100), sub:`${at} of ${total} learners`};
+   return {key:grade, name:'Grade ' + grade, pct:Math.round(at / total * 100), below:Math.round((total - at) / total * 100), sub:`${at} of ${total} learners`};
   });
   return {
-   cls: {label:'Class', items:cls.map(c => ({key:c.name, name:c.name, pct:Math.round(c.at / c.total * 100), sub:`${c.at} of ${c.total} learners`, change:c.change}))},
+   cls: {label:'Class', items:cls.map(c => ({key:c.name, name:c.name, pct:Math.round(c.at / c.total * 100), below:Math.round((c.total - c.at) / c.total * 100), sub:`${c.at} of ${c.total} learners`, change:c.change}))},
    grade: {label:'Grade', items:grades},
    subject: {label:'Subject', items:groupBy(assessmentsFor(), 'subject', v => v)}
   };
@@ -100,7 +106,7 @@
  const completionFor = () => state.period === 'week' ? trend[trend.length - 1].completed : Math.round(trend.reduce((t, p) => t + p.completed, 0) / trend.length);
 
  const valueClass = pct => pct >= BENCHMARK ? 'text-success-value' : 'text-destructive-value';
- const state = {dim:'cls', filter:null, period:'week'};
+ const state = {dim:'cls', period:'week'};
  let dimensions = dimensionsFor();
 
  function barChart() {
@@ -113,12 +119,15 @@
   const range = Math.max(10, Math.ceil(Math.max(...dim.items.map(i => Math.abs(i.pct - BENCHMARK)), Math.abs(avg - BENCHMARK)) / 10) * 10);
   const versus = pct => pct > BENCHMARK ? `Above benchmark by ${pct - BENCHMARK}%` : pct < BENCHMARK ? `Below benchmark by ${BENCHMARK - pct}%` : 'At benchmark';
   const bar = item => {
-   const on = state.filter && state.filter.dim === state.dim && state.filter.key === item.key;
    const side = item.pct > BENCHMARK ? 'is-above' : item.pct < BENCHMARK ? 'is-below' : 'is-at';
-   const tip = `<span class="chart-tooltip od-res-tip" aria-hidden="true"><span class="font-semibold">${esc(item.name)}</span><span>${versus(item.pct)}</span><span>${esc(item.sub)}</span></span>`;
-   const label = `${esc(item.name)}: ${versus(item.pct)}, ${esc(item.sub)}`;
+   // 27 Nov: the name with a trend icon in the status colour on the far right, then label and value rows, the values semibold on the right.
+   const up = item.pct >= BENCHMARK;
+   const gap = item.pct > BENCHMARK ? ['Above benchmark by', (item.pct - BENCHMARK) + '%'] : item.pct < BENCHMARK ? ['Below benchmark by', (BENCHMARK - item.pct) + '%'] : ['At benchmark', BENCHMARK + '%'];
+   const rows = [gap, ...(item.below == null ? [] : [['Learners below benchmark', item.below + '%']])];
+   const tip = `<span class="chart-tooltip od-res-tip" aria-hidden="true"><span class="od-res-tip-head font-semibold">${esc(item.name)}${icon(up ? 'trendUp' : 'trendDown', up ? 'icon-success' : 'icon-destructive')}</span>${rows.map(([k, v]) => `<span>${k}</span><span class="od-res-tip-value font-semibold">${v}</span>`).join('')}</span>`;
+   const label = `${esc(item.name)}: ${versus(item.pct)}${item.below == null ? '' : `, ${item.below}% of learners below benchmark`}`;
    return `<div class="od-res-col ${side}" role="listitem">
-    <button type="button" class="od-res-vbar ${side}" aria-pressed="${on}" data-card="${esc(item.key)}" aria-label="${label}. ${on ? 'Selected, select again to clear the filter' : 'Filter the results below'}" style="--size:${(Math.abs(item.pct - BENCHMARK) / range).toFixed(3)}"><span class="od-res-vfill"></span>${tip}</button>
+    <span class="od-res-vbar ${side}" style="--size:${(Math.abs(item.pct - BENCHMARK) / range).toFixed(3)}"><span class="od-res-vfill"></span>${tip}<span class="sr-only">${label}</span></span>
     <span class="od-res-name text-body-small">${esc(item.name)}</span>
    </div>`;
   };
@@ -134,7 +143,7 @@
  // This week panel (25 Nov): the admin overview's This window card. Read-only rows: icon, label and line below,
  // the large value vertically centred on the right.
  function summary() {
-  // 26 Nov (2): the totals moved to count badges on the list headings; the two comparison rows follow the grouping.
+  // 26 Nov (2): the totals moved to count badges on the list headings.
   const signed = n => (n > 0 ? '+' : n < 0 ? '−' : '') + Math.abs(n) + '%';
   const row = (status, label, value, sub) => `<div class="od-res-stat is-${status}">
    <span class="od-res-stat-icon" aria-hidden="true">${icon(status === 'success' ? 'trendUp' : 'trendDown', 'icon-' + status)}</span>
@@ -142,54 +151,56 @@
    <span class="od-res-stat-value">${esc(value)}</span>
    <span class="od-res-stat-sub">${esc(sub)}</span>
   </div>`;
-  let first, second;
-  if (state.dim === 'subject') {
-   // No week-on-week change for subjects in the sample data, so compare results instead.
-   const items = dimensions.subject.items.slice().sort((a, b) => b.pct - a.pct);
-   const hi = items[0], lo = items[items.length - 1];
-   first = row(hi.pct >= BENCHMARK ? 'success' : 'destructive', 'Highest subject', hi.pct + '%', hi.name);
-   second = row(lo.pct >= BENCHMARK ? 'success' : 'destructive', 'Lowest subject', lo.pct + '%', lo.name);
-  } else {
-   const cls = classesFor();
-   const items = state.dim === 'grade'
-    ? ['5','6','7'].map(g => { const l = cls.filter(c => c.grade === g); const t = l.reduce((n, c) => n + c.total, 0); return {name:'Grade ' + g, change:Math.round(l.reduce((n, c) => n + c.change * c.total, 0) / t)}; })
-    : dimensions.cls.items;
-   const byChange = items.slice().sort((a, b) => b.change - a.change);
-   const best = byChange[0], worst = byChange[byChange.length - 1];
-   const noun = state.dim === 'grade' ? 'grade' : 'class';
-   first = row(best.change >= 0 ? 'success' : 'destructive', 'Most improved ' + noun, signed(best.change), best.name);
-   second = row(worst.change >= 0 ? 'success' : 'destructive', 'Least improved ' + noun, signed(worst.change), worst.name);
-  }
+  // 27 Nov (3): the two totals are back above the class comparison; like the rest of the card they follow
+  // This week / This month only, never the chart's grouping.
+  const below = classesFor().reduce((t, c) => t + c.total - c.at, 0);
+  const results = assessmentsFor(), belowResults = results.filter(a => a.pct < BENCHMARK).length;
+  const share = (n, of) => (of ? Math.round(n / of * 100) : 0) + '%';
+  // 27 Nov (2): the grouping only changes the chart, so this card always compares classes.
+  const byChange = dimensions.cls.items.slice().sort((a, b) => b.change - a.change);
+  const best = byChange[0], worst = byChange[byChange.length - 1];
+  const first = row(best.change >= 0 ? 'success' : 'destructive', 'Most improved class', signed(best.change), best.name);
+  // 27 Nov (6): the second comparison is the lowest scoring standard this week or month: each standard's score is
+  // the average of its assessments' results. The line under the label is the standard's code.
+  const standards = [...new Set(results.map(a => a.standard))].map(code => {
+   const list = results.filter(a => a.standard === code);
+   return {code, pct:Math.round(list.reduce((t, a) => t + a.pct, 0) / list.length)};
+  }).sort((a, b) => a.pct - b.pct);
+  const low = standards[0];
+  const second = low ? row(low.pct >= BENCHMARK ? 'success' : 'destructive', 'Lowest scoring standard', low.pct + '%', low.code) : '';
   return `<aside class="od-res-summary" aria-labelledby="od-res-sum-title">
    <h2 class="od-res-summary-title" id="od-res-sum-title">${state.period === 'week' ? 'This week' : 'This month'}</h2>
+   ${row('destructive', 'Learners below benchmark', share(below, totalLearners), `${below} of ${totalLearners} learners`)}
+   ${row('destructive', 'Results below benchmark', share(belowResults, results.length), `${belowResults} of ${results.length} assessments`)}
    ${first}
    ${second}
   </aside>`;
  }
 
  // 26 Nov: rows are labelled by the current grouping (class, grade or subject).
- const groupLabel = row => state.dim === 'grade' ? 'Grade ' + row.grade : state.dim === 'subject' ? row.subject : row.cls;
- const matches = row => !state.filter || String(row[state.filter.dim]) === String(state.filter.key);
+ // The lists name each row's class whatever the chart is grouped by.
+ const groupLabel = row => row.cls;
  const initials = name => name.split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase();
  const empty = (title, text) => `<div class="empty-state"><span class="empty-media">${icon('search')}</span><p class="empty-title">${title}</p><p>${text}</p></div>`;
 
  // 25 Nov: assessment results are folders (class on the tab), learners are profile cards.
  // 25 Nov: assessment results as the admin hub's bubble cards (SA2-Hub "Top five"). The dashed ring is the
  // 50% benchmark; the filled circle's area is the result, green at or above benchmark, red below.
- // 25 Nov: the Overview shows the first 6 results and 5 learners. View all appears beside the heading only when there are more.
- const MAX_RESULTS = 6, MAX_LEARNERS = 5;
+ // 25 Nov: the Overview shows the first 8 results and 5 learners. View all appears beside the heading only when there are more.
+ // 27 Nov: four results to a row, up to two rows; View all opens the rest.
+ const MAX_RESULTS = 8, MAX_LEARNERS = 5;
  // A button with no destination yet: it hovers like any ghost button but does not navigate.
  // 26 Nov: a count badge beside each list heading, the same number View all opens.
  const count = n => `<span class="badge badge-secondary">${n}</span>`;
  const viewAll = (count, max, label) => count > max ? `<button type="button" class="btn btn-ghost btn-sm" aria-label="${label}">View all</button>` : '';
 
  function assessmentBubbles() {
-  const list = assessmentsFor().filter(matches).sort((a, b) => a.pct - b.pct).slice(0, MAX_RESULTS);
-  if (!list.length) return empty('Nothing to show', 'No assessment results match this filter.');
+  const list = assessmentsFor().sort((a, b) => a.pct - b.pct).slice(0, MAX_RESULTS);
+  if (!list.length) return empty('Nothing to show', 'No assessment results for this period.');
   const radius = pct => Math.min(72, Math.max(12, 50 * Math.sqrt(pct / BENCHMARK))).toFixed(1);
   return `<ul class="od-res-bubbles" role="list">${list.map(a => {
    const above = a.pct >= BENCHMARK;
-   return `<li><a class="od-res-bubble" href="CAP-T13-Results.dc.html" aria-label="${esc(a.title)}, ${esc(a.cls)}, ${esc(a.date)}: ${a.pct}% at or above benchmark, ${above ? 'at or above' : 'below'} the ${BENCHMARK}% benchmark. View results">
+   return `<li><a class="od-res-bubble" href="${esc(window.capOverviewCalendar.results.href(a))}" aria-label="${esc(a.title)}, ${esc(a.cls)}, ${esc(a.date)}: ${a.pct}% at or above benchmark, ${above ? 'at or above' : 'below'} the ${BENCHMARK}% benchmark. View results">
     <svg class="od-res-bubble-svg" viewBox="0 0 160 160" aria-hidden="true"><circle cx="80" cy="80" r="${radius(a.pct)}" class="od-res-bubble-fill ${above ? 'is-above' : 'is-below'}"></circle><circle cx="80" cy="80" r="50" class="od-res-bubble-ring"></circle><text x="80" y="89" text-anchor="middle" class="od-res-bubble-value">${a.pct}%</text></svg>
     <span class="text-body-small font-semibold">${esc(a.title)}</span>
     <span class="text-body-small">${esc(groupLabel(a))}</span>
@@ -200,7 +211,7 @@
  // 25 Nov: compact profile cards, photo where there is one, initials otherwise.
  const photos = {'Mason Reed':'learner-jack-alfredo.png', 'Zoe Martinez':'learner-maria-gonzalez.png', 'Ava Johnson':'learner-kathrine-benedict.png'};
  function learnerCards() {
-  const list = learnersFor().filter(matches).slice(0, MAX_LEARNERS);
+  const list = learnersFor().slice(0, MAX_LEARNERS);
   if (!list.length) return empty('Nothing to show', 'No learners in this group are below benchmark.');
   // 25 Nov (2): the plugin's divided list (Item, item-group-divided): no surface, a light line between learners.
   return `<ul class="item-group item-group-divided od-res-learners" role="list">${list.map(l => `<li class="item od-res-learner">
@@ -212,7 +223,6 @@
 
  function render(panel) {
   dimensions = dimensionsFor();
-  if (state.filter && !dimensions[state.filter.dim].items.some(i => i.key === state.filter.key)) state.filter = null;
   panel.innerHTML = `
   <div class="button-group button-group-segmented od-res-period" role="group" aria-label="Results period">
    <button type="button" class="btn btn-ghost btn-sm" aria-pressed="${state.period === 'week'}" data-period="week">This week</button>
@@ -230,7 +240,7 @@
     ${barChart()}
    </section>
    <section class="od-res-section" id="od-res-assessments" aria-labelledby="od-res-assess-title" tabindex="-1">
-   <div class="od-res-list-head od-res-bubble-head"><h2 class="text-body-small font-semibold od-res-title" id="od-res-assess-title">Assessment results${count(assessmentsFor().filter(matches).length)}</h2><p class="od-res-bubble-key text-body-small"><span>Benchmark</span><svg viewBox="0 0 56 8" aria-hidden="true"><line x1="0" y1="4" x2="56" y2="4"></line></svg><span>${BENCHMARK}%</span></p>${viewAll(assessmentsFor().filter(matches).length, MAX_RESULTS, 'View all assessment results')}</div>
+   <div class="od-res-list-head od-res-bubble-head"><h2 class="text-body-small font-semibold od-res-title" id="od-res-assess-title">Assessment results${count(assessmentsFor().length)}</h2><p class="od-res-bubble-key text-body-small"><span>Benchmark</span><svg viewBox="0 0 56 8" aria-hidden="true"><line x1="0" y1="4" x2="56" y2="4"></line></svg><span>${BENCHMARK}%</span></p>${viewAll(assessmentsFor().length, MAX_RESULTS, 'View all assessment results')}</div>
    ${assessmentBubbles()}
   </section>
   </div>
@@ -238,7 +248,7 @@
    <p class="od-hero-status od-res-status"><span class="text-body-small font-semibold text-foreground">${completionFor()}% learner completion</span><span class="badge ${overallFor() >= BENCHMARK ? 'badge-success' : 'badge-destructive'}">${overallFor() >= BENCHMARK ? 'Above' : 'Below'} benchmark at ${overallFor()}%</span></p>
    ${summary()}
   <section class="od-res-section" id="od-res-learners" aria-labelledby="od-res-learn-title" tabindex="-1">
-   <div class="od-res-list-head"><h2 class="text-body-small font-semibold od-res-title" id="od-res-learn-title">Learners below benchmark${count(learnersFor().filter(matches).length)}</h2>${viewAll(learnersFor().filter(matches).length, MAX_LEARNERS, 'View all learners below benchmark')}</div>
+   <div class="od-res-list-head"><h2 class="text-body-small font-semibold od-res-title" id="od-res-learn-title">Learners below benchmark${count(learnersFor().length)}</h2>${viewAll(learnersFor().length, MAX_LEARNERS, 'View all learners below benchmark')}</div>
    ${learnerCards()}
   </section>
 
@@ -293,7 +303,7 @@
    if (focusSelector) panel.querySelector(focusSelector)?.focus({preventScroll:true, focusVisible:keyboard});
   };
   // 25 Nov: the bars grow up from the axis each time Results overview opens and when the grouping changes
-  // (Class, Grade, Subject). Not on filter clicks, so picking a bar does not replay it.
+  // (Class, Grade, Subject).
   const grow = () => {
    const chart = panel.querySelector('.od-res-vchart');
    if (!chart) return;
@@ -309,17 +319,10 @@
    if (line) line.style.setProperty('--tip-x', (event.clientX - line.getBoundingClientRect().left) + 'px');
   });
   panel.addEventListener('click', event => {
-   const card = event.target.closest('[data-card]');
    const period = event.target.closest('[data-period]');
    const dim = event.target.closest('[data-dim]');
    if (dim) { if (dim.dataset.dim !== state.dim) { state.dim = dim.dataset.dim; rerender('#od-res-group'); grow(); } return; }
-   if (card) {
-    const key = card.dataset.card;
-    const on = state.filter && state.filter.dim === state.dim && state.filter.key === key;
-    state.filter = on ? null : {dim:state.dim, key};
-    rerender(`[data-card="${CSS.escape(key)}"]`);
-   }
-   else if (period && period.dataset.period !== state.period) {
+   if (period && period.dataset.period !== state.period) {
     state.period = period.dataset.period;
     rerender(`[data-period="${state.period}"]`);
    }

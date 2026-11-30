@@ -36,7 +36,9 @@
       onSubmit:continueSetup,
       onClose:()=>location.assign(params.get('from')==='overview'?'CAP-T01-Overview.dc.html':'CAP-T03-Assessments.dc.html')
     });
-    setup.open(initialSetup,{initialSource:params.get('create')==='library'?'library':'scratch'});
+    // 30 Nov: arriving from the Create assessment modal with a title goes straight to Test details.
+    const entryTitle=params.get('title')||'';
+    setup.open(initialSetup,{initialSource:params.get('create')==='library'?'library':'scratch',entryTitle,startWithDetails:Boolean(entryTitle)});
   });
 
   /* options.onClose(submitted) replaces the default focus return, e.g. to reopen a previous modal. */
@@ -137,24 +139,27 @@
     modal.showModal();
   };
 
+  /* 30 Nov: Create assessment is one button (no dropdown) on Overview and Assessments. It opens the Create assessment
+     modal: New assessment (name it, then Test details) or Assessment library (pick a ready-made one). */
+  window.capOpenCreateAssessment = (trigger) => {
+    const from=location.pathname.endsWith('/CAP-T01-Overview.dc.html')?'&from=overview':'';
+    const setup=window.capAssessmentSetup.create({
+      host:document.body,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,
+      onName:title=>location.assign(setupUrl+'scratch'+from+'&title='+encodeURIComponent(title)),
+      onSubmit:continueSetup,
+      onClose:()=>{setup.remove();trigger?.isConnected&&trigger.focus();}
+    });
+    setup.open(initialSetup,{initialSource:'scratch'});
+  };
+
   window.capMountAssessmentCreateMenu = (root) => {
     const host = root.querySelector('[data-assessment-create-menu]');
     if (!host || host.firstElementChild) return;
-    if(location.pathname.endsWith('/CAP-T01-Overview.dc.html')){
-      host.innerHTML=`<a class="btn btn-lg" href="${setupUrl}scratch&from=overview">Create assessment</a>`;
-      return;
-    }
-
-    host.innerHTML = `
-      <div class="dropdown dropdown-end">
-        <button type="button" class="btn" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">
-          Create assessment
-          ${svg('<path d="m6 9 6 6 6-6"/>')}
-        </button>
-        <div class="menu" role="menu" id="create-assessment-menu" aria-labelledby="create-assessment-trigger" hidden>
-          <a class="menu-item" role="menuitem" tabindex="-1" href="${setupUrl}scratch">New assessment</a>
-          <a class="menu-item" role="menuitem" tabindex="-1" href="${setupUrl}library">Choose from library</a>
-        </div>
-      </div>`;
+    const overview=location.pathname.endsWith('/CAP-T01-Overview.dc.html');
+    // 30 Nov: a ghost button with a plus on Assessments, the same as Create test and Create item; Overview keeps its large solid one.
+    host.innerHTML = overview
+      ? `<button type="button" class="btn btn-lg" id="create-assessment-trigger" aria-haspopup="dialog">Create assessment</button>`
+      : `<button type="button" class="btn btn-ghost" id="create-assessment-trigger" aria-haspopup="dialog">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment</button>`;
+    host.querySelector('button').addEventListener('click', event => window.capOpenCreateAssessment(event.currentTarget));
   };
 })();

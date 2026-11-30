@@ -3,8 +3,57 @@ document.addEventListener('DOMContentLoaded',()=>{
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
  const put=(key,value)=>localStorage.setItem(key,JSON.stringify(value));
  const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const model=()=>read('cogniaAssessmentTestsV1',null),forms=window.cogniaAssessmentForms||[];
+ const model=()=>read('cogniaAssessmentTestsV1',null),forms=[...(window.cogniaAssessmentForms||[]),...(window.cogniaAssessmentTemplates||[]).map(t=>({...t,dok:t.dok||{'decimals-place-value':1,'multi-digit-multiplication':1,'percents-in-context':2,'area-and-volume':2,'integers-number-line':2,'money-and-budgeting':1,'elapsed-time':1,'main-idea-details':2,'vocabulary-in-context':1,'grammar-and-usage':1,'reading-poetry':3,'supporting-an-opinion':3}[t.id]||2}))];
  const ledger=()=>read('cogniaItemLifecycleV1',{}),archive=()=>read('cogniaAssessmentArchiveV1',[]);
+
+ // 30 Nov: the body of a test's own page, shared by Tests (?test=) and an assessment's page (one per included test tab):
+ // three highlights, the facts row, then the item card with the stack of cards behind it.
+ let testBodyCount=0;
+ function testBody(form,context={}){
+  const svg=path=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+path+'</svg>';
+  const items=form.questions||form.items||[],n=items.length,uid='tb'+(++testBodyCount);
+  const grade=form.grade||context.grade,subject=form.subject||context.subject,standard=form.standard||context.standard,dok=form.dok||context.dok;
+  const minutes=Number(form.estimatedMinutes)>0?Number(form.estimatedMinutes):n*2;
+  const plural=(c,w)=>c+' '+w+(c===1?'':'s');
+  const highlights={fractions:{skills:'Addition, subtraction and equivalence.',results:'78% average score across 1,240 classes.'},algebra:{skills:'Expressions, equations and variables.',results:'74% average score across 860 classes.'},reading:{skills:'Comprehension, evidence and inference.',results:'81% average score across 1,020 classes.'},shapes:{skills:'Shapes, angles, lines and symmetry.',results:'84% average score across 690 classes.'}};
+  const key=form.libraryForm||form.id||context.id,h=highlights[key]||highlights[context.id]||{skills:standard?'Aligned to '+standard+'.':'Grade '+grade+' '+subject+'.',results:'Results show once classes take it.'};
+  const icons={cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',layers:'<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',shield:'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',zap:'<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',trend:'<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',check:'<path d="M20 6 9 17l-5-5"/>',left:'<path d="m15 18-6-6 6-6"/>',right:'<path d="m9 18 6-6-6-6"/>'};
+  const highlight=(icon,title,text)=>`<div class="tests-detail-highlight"><span class="tests-detail-highlight-icon">${svg(icons[icon])}</span><div><p class="text-body-base font-semibold">${title}</p><p class="text-body-small text-muted-foreground">${escape(text)}</p></div></div>`;
+  const fact=(icon,value,label)=>`<div class="tests-detail-fact">${svg(icons[icon])}<div><dd class="text-body-base font-semibold">${escape(value)}</dd><dt class="text-body-small text-muted-foreground">${label}</dt></div></div>`;
+  const root=document.createElement('div');root.className='tests-detail-body';
+  root.innerHTML=`<div class="tests-detail-highlights">${highlight('target','Builds core skills',h.skills)}${highlight('zap','A ready-to-use test','Spot gaps and build confidence.')}${highlight('trend','Proven results',h.results)}</div>
+   <dl class="tests-detail-facts">${fact('cap','Grade '+grade,'Grade')}${fact('grid',subject||'','Subject')}${fact('layers',plural(n,'item'),'Items')}${fact('shield',standard||'Not set','Standard')}${fact('clock','≈ '+minutes+' minutes','Duration')}</dl>
+   <div class="assessment-detail-question-content tests-detail-items"><section class="card assessment-detail-item-card" aria-label="Item preview"><div class="card-content assessment-detail-item-content"><header class="assessment-detail-item-heading"><h3 class="text-heading font-semibold assessment-detail-stem" data-detail-stem></h3><div class="text-body-small assessment-detail-question-meta" data-detail-metadata></div></header><div data-detail-question></div>
+    <div class="assessment-detail-question-footer"><div class="assessment-detail-question-navigation"><button class="btn btn-ghost" type="button" aria-label="Previous item" data-detail-prev>${svg(icons.left)}Previous item</button><span class="text-body-small" aria-live="polite" data-detail-position></span><button class="btn btn-ghost" type="button" aria-label="Next item" data-detail-next>Next item${svg(icons.right)}</button></div></div>
+   </div></section></div>`;
+  const $=sel=>root.querySelector(sel),stackRoot=$('.tests-detail-items'),card=$('.assessment-detail-item-card');
+  // Three cards always wait behind (when there is more than one item), each fainter than the last, the third fading out
+  // to nothing so the stack reads as endless. They are the next items in order, wrapping round; clicking one brings it
+  // to the front and the stack steps forward one place.
+  const stack=n>1?3:0;stackRoot.dataset.reserve=stack;
+  const layers=Array.from({length:stack},(_,k)=>{const layer=document.createElement('button');layer.type='button';layer.className='tests-detail-layer';layer.dataset.layer=k+1;layer.tabIndex=-1;return layer;});
+  stackRoot.prepend(...layers.slice().reverse());
+  let index=0,shown=0,bringForward=false;
+  const show=()=>{
+   const item=items[index],itemDok=item?.dok||dok,forward=bringForward||index>shown;
+   $('[data-detail-position]').textContent=n?(index+1)+' of '+n:'No items';
+   $('[data-detail-stem]').textContent=item?.stem||item?.question||'';
+   $('[data-detail-metadata]').innerHTML=item?'<span class="badge badge-secondary">'+plural(Number(item.marks??item.points??1),'point')+'</span>'+(itemDok?'<span class="badge badge-'+({1:'success',2:'warning',3:'destructive',4:'destructive'}[itemDok]||'secondary')+'" title="Depth of knowledge">DOK '+escape(itemDok)+'</span>':''):'';
+   const multi=/multi-select/i.test(item?.type||''),correctSet=Array.isArray(item?.correct)?item.correct:[item?.correct];
+   $('[data-detail-question]').innerHTML=item?'<div class="item-group assessment-detail-options">'+(item.options?.length?item.options.map((option,i)=>{const correct=correctSet.includes(i);return '<label class="item" style="background-color:var('+(correct?'--success-light':'--background')+')"><input class="'+(multi?'checkbox':'radio')+'" type="'+(multi?'checkbox':'radio')+'" name="'+uid+'-answer"'+(correct?' checked':'')+'><span class="text-body-base font-semibold">'+String.fromCharCode(65+i)+'</span><span class="text-body-base">'+escape(typeof option==='string'?option:option.text??option.label??option.value??'')+'</span>'+(correct?'<span class="text-body-small font-semibold text-success-value assessment-detail-correct">'+svg(icons.check)+'Correct answer</span>':'')+'</label>';}).join(''):'<div class="item"><p class="text-body-small">'+escape(item.sampleAnswer||answer(item))+'</p></div>')+'</div>':'<div class="empty-state"><p class="empty-title">No items in this test yet</p></div>';
+   $('.assessment-detail-question-footer').hidden=n<=1;
+   $('[data-detail-prev]').disabled=index===0;$('[data-detail-next]').disabled=index>=n-1;
+   layers.forEach((layer,k)=>{const target=(index+k+1)%n;layer.setAttribute('aria-label','Show item '+(target+1));layer.onclick=()=>{bringForward=true;index=target;show();};
+    if(forward){layer.classList.remove('is-shifting');void layer.offsetWidth;layer.classList.add('is-shifting');}});
+   if(forward){card.classList.remove('is-forward');void card.offsetWidth;card.classList.add('is-forward');}
+   bringForward=false;shown=index;
+  };
+  $('[data-detail-prev]').onclick=()=>{if(index>0){index--;show();}};
+  $('[data-detail-next]').onclick=()=>{if(index<n-1){index++;show();}};
+  show();
+  return root;
+ }
+ window.capRenderTestBody=testBody;
  const isQuestions=/CAP-T05-/.test(page),isReview=page==='CAP-T06-Review.dc.html';
  const questionFilter={bank:'cognia',term:'',type:'All types',grade:'',subject:'',standard:'',dok:''};
  function filterQuestions(){
@@ -286,7 +335,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    .observe(menu,{attributes:true,attributeFilter:['hidden']});
  }
  function libraryPreview(id){const f=forms.find(f=>f.id===id);if(!f)return;const d=modal(f.title,`<p>Complete Cognia form for Grade ${f.grade} ${escape(f.subject)}, standard ${escape(f.standard)}</p><p>This form is assigned as provided. Editing and customisation are not part of this proposed flow.</p>${f.questions.map((q,i)=>`<section class="client-preview-question"><h3>${i+1}. ${escape(q.stem)}</h3>${q.options?.length?'<ol type="A">'+q.options.map(o=>`<li>${escape(o)}</li>`).join('')+'</ol>':''}<details><summary>Answer key</summary><p>${escape(answer(q))}</p></details></section>`).join('')}<div class="client-dialog-actions dialog-footer"><button class="btn solid btn-lg" data-assign-form="${f.id}">Use complete assessment <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg></button></div>`);d.querySelector('[data-assign-form]').onclick=()=>startForm(id);}
- const libState={selected:(location.hash.match(/^#form-([\w-]+)$/)||[])[1]||null,term:'',grade:'',subject:'',format:'',sort:'recent',filters:false,source:['mine','banked'].includes(new URLSearchParams(location.search).get('view'))?'banked':'library'};
+ const libState={selected:new URLSearchParams(location.search).get('test')||(location.hash.match(/^#form-([\w-]+)$/)||[])[1]||null,term:'',grade:'',subject:'',format:'',sort:'recent',filters:false,source:['mine','banked'].includes(new URLSearchParams(location.search).get('view'))?'banked':'library'};
  /* 19 Nov: a Cognia test opened from Tests (#form-<id>) shows only its preview, with a back chevron to the Cognia tests tab. */
  const libSingle=!!libState.selected;
  function renderLibrary(){
@@ -327,125 +376,120 @@ document.addEventListener('DOMContentLoaded',()=>{
   const scope=form=>'Grade '+escape(form.grade)+' '+escape(form.subject);
   const select=(key,label,defaultLabel,choices)=>`
    <div class="field"><label class="label" for="form-${key}">${label}</label>
-    <span class="select-wrap"><select class="select" id="form-${key}" data-library-filter="${key}">
+    <span class="select-wrap"><select class="select select-md" id="form-${key}" data-library-filter="${key}">
      ${defaultLabel?`<option value="">${defaultLabel}</option>`:''}
      ${choices.map(([value,text])=>`<option value="${escape(value)}">${escape(text)}</option>`).join('')}
     </select></span>
    </div>`;
   const pairs=values=>values.map(value=>[value,value]);
+  // 30 Nov: Tests as cards. Title with an icon and a line of description, Create test on the right; the tabs with search
+  // and filter on the right (grade, subject, difficulty and format live in the filter); a card opens the test preview.
+  const testDescriptions={fractions:'Builds fraction fluency through addition, subtraction and equivalence.',algebra:'Introduce and practise simple algebraic expressions and equations.',reading:'Develops comprehension through short texts and inference questions.',shapes:'Explore 2D shapes, angles, lines and symmetry.'};
+  const descriptionOf=form=>form.cardDescription||testDescriptions[form.libraryForm||form.id]||form.description||(form.assessmentTitle?'From '+form.assessmentTitle+'.':'');
+  const dokTone={1:'success',2:'warning',3:'destructive',4:'destructive'};
+  // 30 Nov: each test card leads with its topic icon (Lucide), falling back to its subject.
+  const topicIcons=window.cogniaTopicIcons||{};
+  const topicIconOf=form=>{const source=forms.find(f=>f.id===(form.libraryForm||form.id));const key=form.topicIcon||source?.topicIcon;if(topicIcons[key])return topicIcons[key];const m=subjectIcons[form.subject]||(/english/i.test(form.subject)?subjectIcons.English:subjectIcons.Mathematics);return m.replace(/^<svg[^>]*>|<\/svg>$/g,'');};
+  const doks=[...new Set(allTests.map(form=>form.dok).filter(Boolean))].sort();
   root.innerHTML=`
-   <header class="al-page-heading">
-    <h1 class="text-heading font-semibold">Tests</h1>
-    <p class="text-body-base text-muted-foreground">Choose a ready-to-use test for your assessment.</p>
+   <header class="al-page-heading tests-page-heading">
+    <div class="tests-heading-title"><span class="item-media item-media-icon tests-heading-icon">${svg('<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /> <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /> <path d="M12 11h4" /> <path d="M12 16h4" /> <path d="M8 11h.01" /> <path d="M8 16h.01" />')}</span><h1 class="text-heading font-semibold">Tests</h1></div>
+    <a class="btn btn-ghost" href="CAP-T04-Setup.dc.html" data-create-test>${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create test</a>
    </header>
-   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${newTestIcon}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><a class="btn btn-ghost" href="CAP-T04-Setup.dc.html" data-create-test>${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create test</a></div>
-   <div class="al-layout" id="test-source-panel" role="tabpanel" aria-labelledby="${libState.source==='library'?'test-library-tab':'my-tests-tab'}">
-    <section aria-label="Tests"><div class="al-browser assessment-detail-test-content">
-     <div class="al-tools">
-      <div class="search search-md" role="search">
-       ${searchIcon.replace('<svg','<svg class="search-icon"')}
-       <input class="input search-input" id="form-search" type="search" placeholder="Search tests" aria-label="Search tests" autocomplete="off">
-       <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Clear search">${closeIcon}</button><span class="tooltip" role="tooltip">Clear search</span></span>
+   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" />')}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><div class="tests-toolbar-end">
+     <div class="search search-md" role="search">
+      ${searchIcon.replace('<svg','<svg class="search-icon"')}
+      <input class="input search-input" id="form-search" type="search" placeholder="${libState.source==='banked'?'Search my tests':'Search library'}" aria-label="${libState.source==='banked'?'Search my tests':'Search library'}" autocomplete="off">
+      <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Clear search">${closeIcon}</button><span class="tooltip" role="tooltip">Clear search</span></span>
+     </div>
+     <div class="popover-wrap popover-end">
+      <button type="button" class="btn btn-ghost btn-icon" data-al-filter aria-label="Filter tests" aria-haspopup="dialog" aria-expanded="false" aria-controls="al-filters">${svg('<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>')}</button>
+      <div class="popover tests-filter-popover" id="al-filters" role="dialog" aria-label="Filter tests" hidden>
+       ${select('grade','Grade','All grades',grades.map(grade=>[grade,'Grade '+grade]))}
+       ${select('subject','Subject','All subjects',pairs(subjects))}
+       ${select('dok','Difficulty','All levels',doks.map(level=>[String(level),'DOK '+level]))}
+       ${select('format','Format','All formats',pairs(formats))}
+       <button type="button" class="btn btn-ghost btn-sm" data-clear-library>Clear filters</button>
       </div>
-      <span class="tooltip-wrap">
-       <button type="button" class="btn btn-ghost btn-icon" data-al-filter aria-label="Filter tests" aria-expanded="false" aria-controls="al-filters">
-        ${svg('<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>')}
-       </button><span class="tooltip" role="tooltip">Filter tests</span>
-      </span>
      </div>
-     <div id="al-filters" class="al-filters" hidden>
-      ${select('grade','Grade','All grades',grades.map(grade=>[grade,'Grade '+grade]))}
-      ${select('subject','Subject','All subjects',pairs(subjects))}
-      ${select('format','Format','All formats',pairs(formats))}
-      ${select('sort','Sort by','',[['recent','Recently used'],['title','Title A–Z'],['grade','Grade level']])}
-     </div>
-     <div class="scroll-area tests-preview-scroll"><ul class="item-group tests-preview-list" id="form-results" aria-label="Available tests"></ul></div>
-    </div></section>
-    <section class="card assessment-detail-question-card" aria-label="Test and item preview"><div class="card-content assessment-detail-question-content" id="al-detail"></div></section>
-   </div>`;
+   </div></div>
+   <ul class="tests-card-grid" id="form-results" aria-label="Tests"></ul>`;
   const $=selector=>root.querySelector(selector);
-  const search=$('#form-search'),filters=$('#al-filters'),filterButton=$('[data-al-filter]'),panel=$('#al-detail');
+  const search=$('#form-search'),filters=$('#al-filters');
+  let panel=null;
   search.value=libState.term;
   const fields=[...filters.querySelectorAll('select')];
-  fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]);
-  const showFilters=()=>{
-   filters.hidden=!libState.filters;
-   filterButton.setAttribute('aria-expanded',String(libState.filters));
-  };
-  function detail(form){
-   panel.dataset.form=form?.id||'';
-   if(!form){panel.innerHTML='<div class="empty-state" role="status"><p class="empty-title">No test selected</p><p class="text-body-small text-muted-foreground">Choose a test from the library to preview its items.</p></div>';return;}
-   const items=form.questions;
-   panel.innerHTML=`    <header class="assessment-detail-question-header"><div class="assessment-detail-preview-title">${testFileIcon}<h2 class="text-body-base font-semibold" data-detail-test-title></h2></div><div class="dropdown dropdown-end al-use-test tests-preview-use">
-     <button type="button" class="btn" id="al-use-test-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="al-use-test-menu">Use test${chevronDown}</button>
-     <div class="menu" id="al-use-test-menu" role="menu" aria-labelledby="al-use-test-trigger" hidden>
-      <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-start-form="${escape(form.id)}">${newTestIcon}As is</button>
-      <div class="al-draft-branch" role="none"><button type="button" class="menu-item" id="al-draft-trigger" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="al-draft-menu">${chevronLeft}Add to assessment</button><div class="menu al-draft-menu" id="al-draft-menu" role="menu" aria-labelledby="al-draft-trigger" hidden></div></div>
+  fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]||'');
+  // 30 Nov: grade, subject, items and time under the test title, the same tags as an assessment on Assessments.
+  const chipIcons={cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'};
+  // 30 Nov: a test opens on its own page (?test=<id>): back arrow, title, description and tags, Use test on the right;
+  // facts underneath, then the item card with Previous and Next inside it.
+  const testUrl=id=>{const q=new URLSearchParams(location.search);q.delete('test');if(id)q.set('test',id);const s=q.toString();return location.pathname+(s?'?'+s:'');};
+  function openPreview(form){
+   const saved=read('capSavedTestsV1',[]);
+   root.className='al-library tests-detail-page';
+   root.innerHTML=`
+    <header class="tests-detail-header">
+     <a class="btn btn-ghost btn-icon tests-detail-back" href="${escape(testUrl(null))}" aria-label="Back to tests">${svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>')}</a>
+     <h1 class="text-heading font-semibold tests-detail-title">${escape(form.title)}</h1>
+     <div class="tests-detail-actions">
+      <span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon" data-save-test aria-pressed="${saved.includes(form.id)}" aria-label="Save test">${svg(saved.includes(form.id)?'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" fill="currentColor"/>':'<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}</button><span class="tooltip" role="tooltip">${saved.includes(form.id)?'Saved':'Save test'}</span></span>
+      <div class="tests-detail-use">${form.banked?`<button type="button" class="btn" data-use-banked="${escape(form.id)}">Use test</button>`:`<div class="dropdown dropdown-end al-use-test tests-preview-use">
+       <button type="button" class="btn" id="al-use-test-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="al-use-test-menu">Use test${chevronDown}</button>
+       <div class="menu" id="al-use-test-menu" role="menu" aria-labelledby="al-use-test-trigger" hidden>
+        <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-start-form="${escape(form.id)}">${newTestIcon}New assessment</button>
+        <div class="al-draft-branch" role="none"><button type="button" class="menu-item" id="al-draft-trigger" role="menuitem" tabindex="-1" aria-haspopup="menu" aria-expanded="false" aria-controls="al-draft-menu">${chevronLeft}Add to assessment</button><div class="menu al-draft-menu" id="al-draft-menu" role="menu" aria-labelledby="al-draft-trigger" hidden></div></div>
+       </div>
+      </div>`}</div>
      </div>
-    </div></header>
-    <section class="card assessment-detail-item-card" style="background-color:var(--background)" aria-label="Item preview"><div class="card-content assessment-detail-item-content"><header class="assessment-detail-item-heading"><h3 class="text-body-base font-semibold assessment-detail-stem" data-detail-stem></h3><div class="text-body-small assessment-detail-question-meta" data-detail-metadata></div></header><div data-detail-question></div></div></section>
-    <div class="assessment-detail-question-footer"><div class="assessment-detail-question-navigation"><button class="btn btn-ghost" type="button" aria-label="Previous item" data-detail-prev>${chevronLeft}Previous item</button><span class="text-body-small" aria-live="polite" data-detail-position></span><button class="btn btn-ghost" type="button" aria-label="Next item" data-detail-next>Next item${chevron}</button></div></div>
-`;
-   let index=0;
-   const showItem=()=>{
-    const item=items[index],standard=item?.standard||form.standard;
-    panel.querySelector('[data-detail-test-title]').textContent=form.title;
-    panel.querySelector('[data-detail-position]').textContent=items.length?'Item '+(index+1)+' of '+items.length:'No items';
-    panel.querySelector('[data-detail-stem]').textContent=item?.stem||'';
-    panel.querySelector('[data-detail-metadata]').innerHTML=item?'<span class="badge badge-secondary">'+pointCount(Number(item.marks??item.points??1))+'</span>'+(standard?'<span class="badge badge-warning">'+escape(standard)+'</span>':''):'';
-    panel.querySelector('[data-detail-question]').innerHTML=item?'<div class="item-group assessment-detail-options">'+(item.options?.length?item.options.map((option,i)=>{const correct=(Array.isArray(item.correct)?item.correct:[item.correct]).includes(i);return '<label class="item" style="background-color:var('+(correct?'--success-light':'--card')+')"><input class="'+(/multi-select/i.test(item.type)?'checkbox':'radio')+'" type="'+(/multi-select/i.test(item.type)?'checkbox':'radio')+'" name="test-library-preview-answer"><span class="text-body-base font-semibold">'+String.fromCharCode(65+i)+'</span><span class="text-body-base">'+escape(typeof option==='string'?option:option.text??option.label??'')+'</span>'+(correct?'<span class="text-body-small font-semibold text-success-value assessment-detail-correct">'+check+'Correct answer</span>':'')+'</label>';}).join(''):'<div class="item"><p class="text-body-small">'+escape(item.sampleAnswer||answer(item))+'</p></div>')+'</div>':'<div class="empty-state"><p class="empty-title">No items in this test yet</p></div>';
-    panel.querySelector('.assessment-detail-question-footer').hidden=items.length<=1;
-    panel.querySelector('[data-detail-prev]').disabled=index===0;
-    panel.querySelector('[data-detail-next]').disabled=index>=items.length-1;
-   };
-   panel.querySelector('[data-detail-prev]').onclick=()=>{if(index>0){index--;showItem();}};
-   panel.querySelector('[data-detail-next]').onclick=()=>{if(index<items.length-1){index++;showItem();}};
-   if(form.banked){panel.querySelector('.al-use-test').innerHTML='<button type="button" class="btn" data-use-banked="'+escape(form.id)+'">Use test</button>';}else mountLibraryDraftMenu(form.id,panel.querySelector('.al-use-test'));
-   showItem();
+    </header>`;
+   if(!form.banked)mountLibraryDraftMenu(form.id,root.querySelector('.al-use-test'));
+   root.append(testBody(form));
+   const saveBtn=root.querySelector('[data-save-test]');
+   saveBtn.onclick=()=>{const list=read('capSavedTestsV1',[]),on=!list.includes(form.id);put('capSavedTestsV1',on?[...list,form.id]:list.filter(id=>id!==form.id));openPreview(form);root.querySelector('[data-save-test]').focus();};
+   document.title='Teacher · '+form.title;
   }
   function draw(){
    const term=libState.term.trim().toLowerCase(),usage=read('cogniaLibraryUsageV1',{});
    const matches=(libState.source==='banked'?bankedTests:forms).filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))
     &&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)
-    &&(!libState.format||formatsOf(form).includes(libState.format)));
-   if(libState.sort==='title')matches.sort((a,b)=>a.title.localeCompare(b.title));
-   else if(libState.sort==='grade')matches.sort((a,b)=>Number(a.grade)-Number(b.grade)||a.title.localeCompare(b.title));
-   else matches.sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
-   const selected=matches.find(form=>form.id===libState.selected)||matches[0];
-   libState.selected=selected?.id||null;
+    &&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format)))
+    .sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
    $('#form-results').innerHTML=matches.length?matches.map(form=>`
-    <li><button class="btn btn-ghost item assessment-detail-test" type="button" data-al-select="${escape(form.id)}" aria-label="Preview test: ${escape(form.title)}" aria-pressed="${form.id===selected?.id}">${subjectIcons[form.subject]||newTestIcon}<span class="item-content"><span class="text-body-base font-semibold">${escape(form.title)}</span><span class="item-description assessment-detail-context"><span>${scope(form)}</span><span>${itemCount(form.questions.length)}</span></span></span>${chevron}</button></li>`).join(''):`
-    <li><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span>
+    <li><a class="card-link card-link-raised" href="${escape(testUrl(form.id))}" data-al-select="${escape(form.id)}" aria-label="Preview test: ${escape(form.title)}"><article class="card tests-card"><div class="card-content tests-card-body">
+     <div class="tests-card-head"><span class="item-media item-media-icon tests-card-icon">${svg(topicIconOf(form))}</span><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${escape(form.title)}">${escape(form.title)}</h2><p class="text-body-small text-muted-foreground">${scope(form)}</p></div></div>
+     ${descriptionOf(form)?`<p class="text-body-small text-muted-foreground tests-card-description">${escape(descriptionOf(form))}</p>`:''}
+     <div class="tests-card-footer"><span class="text-body-small font-semibold assessment-table-fact">${svg('<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />')}${itemCount(form.questions.length)}</span>${form.standard?`<span class="badge badge-secondary" title="Standard">${escape(form.standard)}</span>`:''}</div>
+    </div></article></a></li>`).join(''):`
+    <li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span>
      <p class="empty-title">${libState.source==='banked'&&!bankedTests.length?'No saved tests yet':'No tests match'}</p><p>${libState.source==='banked'&&!bankedTests.length?'Your saved tests will appear here.':'Try a different search or clear your filters.'}</p>
      <button type="button" class="btn btn-outline" data-clear-library>Clear filters</button>
     </div></li>`;
-   root.querySelectorAll('[data-al-select]').forEach(button=>{const active=button.dataset.alSelect===libState.selected;button.style.backgroundColor=active?'var(--accent-400)':'';button.style.color=active?'var(--primary-foreground)':'';button.classList.toggle('on-dark',active);button.querySelector('.item-description').style.color=active?'inherit':'';});
-   detail(selected);
   }
   search.addEventListener('input',()=>{libState.term=search.value;draw();});
-  filterButton.onclick=()=>{libState.filters=!libState.filters;showFilters();};
   fields.forEach(field=>field.addEventListener('change',()=>{libState[field.dataset.libraryFilter]=field.value;draw();}));
   root.onclick=event=>{
    const source=event.target.closest('[data-test-source]');
-   if(source){libState.source=source.dataset.testSource;libState.preview=false;libState.selected=null;libState.term='';libState.grade='';libState.subject='';libState.format='';renderLibrary();root.querySelector('[data-test-source="'+libState.source+'"]').focus();return;}
+   if(source){libState.source=source.dataset.testSource;libState.preview=false;libState.selected=null;libState.term='';libState.grade='';libState.subject='';libState.dok='';libState.format='';renderLibrary();root.querySelector('[data-test-source="'+libState.source+'"]').focus();return;}
    if(event.target.closest('[data-create-test]')){event.preventDefault();preserveCurrent();const id='test-'+Date.now();put('cogniaAssessmentTestsV1',{title:'New classroom assessment',active:id,origin:'builder',tests:[{id,title:'New test',grade:'5',subject:'Mathematics',standard:'5.NF.A.1',page:'CAP-T05-Questions.dc.html',state:{chosen:[],written:{},edits:{}},questions:[]}]});localStorage.removeItem('cogniaDeliverySessions');location.href='CAP-T04-Setup.dc.html';return;}
    const reuse=event.target.closest('[data-use-banked]');if(reuse){const saved=bankedTests.find(test=>test.id===reuse.dataset.useBanked);if(!saved)return;preserveCurrent();const test=JSON.parse(JSON.stringify(saved.sourceTest));test.id='test-'+Date.now();test.libraryForm=undefined;put('cogniaAssessmentTestsV1',{title:saved.assessmentTitle||saved.title,active:test.id,origin:'builder',tests:[test]});localStorage.removeItem('cogniaDeliverySessions');location.href='CAP-T04-Setup.dc.html';return;}
    const pick=event.target.closest('[data-al-select]');
    if(pick){
     event.preventDefault();
-    libState.selected=pick.dataset.alSelect;
-    draw();
+    location.href=testUrl(pick.dataset.alSelect);
+    return;
    }
    if(event.target.closest('[data-clear-library]')){
-    Object.assign(libState,{term:'',grade:'',subject:'',format:''});
+    Object.assign(libState,{term:'',grade:'',subject:'',dok:'',format:''});
     search.value='';
-    fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]);
+    fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]||'');
     search.focus();
     draw();
    }
   };
   root.querySelectorAll('[data-test-source]').forEach(tab=>tab.onkeydown=event=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const target=event.key==='Home'?'library':event.key==='End'?'banked':libState.source==='library'?'banked':'library';root.querySelector('[data-test-source="'+target+'"]').click();});
-  showFilters();
+  const opened=libState.selected&&[...forms,...bankedTests].find(form=>form.id===libState.selected);
+  if(opened){openPreview(opened);return;}
   draw();
 
  }

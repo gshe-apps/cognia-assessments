@@ -15,6 +15,9 @@
     {id: 'cognia-g7-math', group: 'cognia', name: 'Grade 7 Mathematics', match: ['Grade 7 Maths'], libraryOnly: true},
     {id: 'cognia-g8-math', group: 'cognia', name: 'Grade 8 Mathematics', match: ['Grade 8 Maths']},
     {id: 'cognia-g8-ela', group: 'cognia', name: 'Grade 8 ELA', match: ['Grade 8 ELA']},
+    // 30 Nov: Items page, Cognia banks by subject only; grades are chosen in the filter.
+    {id: 'cognia-all-math', group: 'cognia', name: 'Mathematics', match: ['Grade 4 Maths','Grade 5 Maths','Grade 6 Maths','Grade 7 Maths','Grade 8 Maths'], libraryOnly: true, subjectBank: true},
+    {id: 'cognia-all-ela', group: 'cognia', name: 'English language arts', match: ['Grade 5 ELA','Grade 6 ELA','Grade 7 ELA','Grade 8 ELA'], libraryOnly: true, subjectBank: true},
     {id:'mine-items',group:'mine',name:'My items',match:[],libraryOnly:true},
     {id: 'mine-g5-fractions', group: 'mine', name: 'My Grade 5 fractions', match: ['Grade 5 Maths']},
     {id: 'mine-g4-warmups', group: 'mine', name: 'Grade 4 warm-ups', match: ['Grade 4 Maths']},
@@ -38,15 +41,13 @@
     const {name,group}=optionsById.get(id);
     return libraryView?name:`${GROUPS.find(([key])=>key===group)[1]}: ${name}`;
    };
-   const cogniaBanks=banks.filter(bank=>bank.group==='cognia');
+   const cogniaBanks=banks.filter(bank=>bank.group==='cognia'&&(libraryView?bank.subjectBank:!bank.subjectBank));
    const removeIcon=icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
    const chevron=icon('<path d="m6 9 6 6 6-6"/>');
    const right=icon('<path d="m9 18 6-6-6-6"/>');
    const folder=icon('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z" />');
    const person=icon('<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" />');
    const people=icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" />');
-   const addBankIcon=icon('<path d="M5 12h14" /><path d="M12 5v14" />');
-   const removeBankIcon=icon('<path d="M5 12h14"/>');
    const searchIcon=icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />');
    const option=(bank,label)=>{
     const labelMarkup=`${folder}<span class="uc-bank-option-label"><span class="font-semibold" data-bank-label>${esc(label)}</span>${libraryView?'<span class="text-body-small text-muted-foreground font-normal" data-bank-count aria-hidden="true"></span>':''}</span>`;
@@ -67,20 +68,19 @@
      <div class="uc-bank-children">${options.join('')}</div>
     </details>`;
    const cogniaOptions=libraryView
-    ?[...new Set(cogniaBanks.map(gradeOf))].sort((a,b)=>Number(a)-Number(b)).map(grade=>
-     branch('Grade '+grade,folder,cogniaBanks.filter(bank=>gradeOf(bank)===grade).map(bank=>option(bank,subjectOf(bank))),true)).join('')
+    ?cogniaBanks.map(bank=>option(bank,bank.name)).join('')
     :branch('Cognia banks',folder,cogniaBanks.map(bank=>option(bank,bank.name)));
    const searchLabel=libraryView?'Search banks and folders':'Search item banks';
    const field=element(`
     <div class="field uc-bank-field">
-     <div class="uc-bank-picker command">
+     <div class="uc-bank-picker">
       <label class="sr-only" for="uc-bank-search">${searchLabel}</label>
       <div class="search search-md">
        ${searchIcon.replace('<svg','<svg class="search-icon"')}
        <input class="input search-input" id="uc-bank-search" type="search" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="uc-bank-options" placeholder="${searchLabel}" autocomplete="off">
        <button class="btn btn-ghost btn-icon btn-sm uc-bank-trigger" type="button" aria-label="Toggle item banks" aria-expanded="false" aria-controls="uc-bank-options">${chevron}</button>
       </div>
-      <div class="popover" id="uc-bank-options" role="dialog" aria-label="Item banks and collections" hidden>
+      <div class="popover command" id="uc-bank-options" role="dialog" aria-label="Item banks and collections" hidden>
        <div class="command-list">
         ${libraryView?`<details class="collapsible command-group uc-cognia-banks" open>
          <summary class="collapsible-trigger command-item">${folder}<span class="font-semibold">Cognia banks</span><span class="uc-bank-trailing">${right}</span></summary>
@@ -193,8 +193,11 @@
     for(const option of options){
      const active=selected.has(option.dataset.bankOption);
      option.setAttribute('aria-pressed',String(active));
-     option.title=active?'Remove bank':'Add bank';
-     option.querySelector('.uc-bank-trailing').innerHTML=active?removeBankIcon:addBankIcon;
+     option.title=active?'Deselect bank':'Select bank';
+     // 30 Nov: a faint empty circle when not chosen, a circle with a check when chosen (Lucide circle / circle-check).
+     option.querySelector('.uc-bank-trailing').innerHTML=active
+      ?icon('<circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" />').replace('<svg','<svg class="uc-bank-check is-on"')
+      :icon('<circle cx="12" cy="12" r="10" />').replace('<svg','<svg class="uc-bank-check"');
     }
     selection.hidden=selected.size<2;
     selection.innerHTML=[...selected].map(id=>{
@@ -246,7 +249,7 @@
    const bank=banksById.get(ids[0]);
    if(!bank)return 'All banks';
    const group=GROUPS.find(([id])=>id===bank.group)[1];
-   return [group,...(bank.group==='cognia'?['Grade '+gradeOf(bank),subjectOf(bank)]:[bank.name])].join(' / ');
+   return [group,...(bank.group==='cognia'?(bank.subjectBank?[bank.name]:['Grade '+gradeOf(bank),subjectOf(bank)]):[bank.name])].join(' / ');
   }
   window.capBankPicker={banks:BANKS,builderCollections,createDropdown,matchesLibrarySelection,libraryPath};
 
@@ -258,17 +261,18 @@
    const selected=new Set();
    try {
     const saved=sessionStorage.getItem(key);
-    const ids=saved===null?['cognia-g5-math']:saved.startsWith('[')?JSON.parse(saved):[saved];
-    ids.filter(id=>banksById.has(id)).forEach(id=>selected.add(id));
+    const ids=saved===null?['cognia-all-math']:saved.startsWith('[')?JSON.parse(saved):[saved];
+    const toSubject=id=>{const bank=banksById.get(id);return bank?.group==='cognia'&&!bank.subjectBank?(subjectOf(bank)==='ELA'?'cognia-all-ela':'cognia-all-math'):id;};
+    ids.filter(id=>banksById.has(id)).map(toSubject).forEach(id=>selected.add(id));
    } catch {}
    const sourceQuery=new URLSearchParams(location.search);
    const itemId=sourceQuery.get('item');
    const item=instance.ibData().find(entry=>entry.id===itemId);
    const initialSource=sourceQuery.get('view')==='mine'||item?.bankId?'mine':'library';
    if(initialSource==='mine'){selected.clear();selected.add('mine-items');}
-   else if([...selected].every(id=>banksById.get(id)?.group==='mine')){selected.clear();selected.add('cognia-g5-math');}
+   else if([...selected].every(id=>banksById.get(id)?.group==='mine')){selected.clear();selected.add('cognia-all-math');}
    if(item&&!matchesLibrarySelection(item,[...selected])){
-    const bank=BANKS.find(entry=>entry.group==='cognia'&&matchesLibraryBank(entry,item));
+    const bank=BANKS.find(entry=>entry.subjectBank&&matchesLibraryBank(entry,item));
     if(bank)selected.add(bank.id);
    }
 
@@ -317,9 +321,18 @@
     if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
     if(active.matches(tabSelector))document.getElementById(active.id)?.focus({preventScroll:true});
    };
-   window.capSelectItemSource=source=>{selected.clear();selected.add(source==='mine'?'mine-items':'cognia-g5-math');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}instance.setState({ibSource:source,ibBanks:[...selected],ibSel:null,ibQ:'',ibF:{},ibMs:null});};
+   window.capSelectItemSource=source=>{selected.clear();selected.add(source==='mine'?'mine-items':'cognia-all-math');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}instance.setState({ibSource:source,ibBanks:[...selected],ibSel:null,ibQ:'',ibF:{},ibMs:null});};
    document.addEventListener('keydown',event=>{const tab=event.target.closest('[data-item-source]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const source=event.key==='Home'?'library':event.key==='End'?'mine':tab.dataset.itemSource==='mine'?'library':'mine';window.capSelectItemSource(source);document.querySelector('[data-item-source="'+source+'"]')?.focus();});
    instance.setState({ibBanks:[...selected],ibSource:initialSource});
+   const bankQuestion=item=>({id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject});
+   function newAssessmentWithItem(item){
+    const question=bankQuestion(item),id='test-'+Date.now();
+    const subject=/ela|english/i.test(item.subject||'')?'English':'Mathematics';
+    const test={id,title:'New test',grade:String(item.grade||'5'),subject,standard:item.std||'',page:subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',questions:[question],state:{chosen:[question.id],written:{[question.id]:question},edits:{}}};
+    window.capPreserveAssessment?.();
+    try{localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:'New classroom assessment',active:id,origin:'builder',tests:[test]}));localStorage.removeItem('cogniaDeliverySessions');}catch{}
+    location.href='CAP-T04-Setup.dc.html';
+   }
    function addItemToTest(item,trigger){
     const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
     const entries=read('cogniaAssessmentArchiveV1',[]),current=read('cogniaAssessmentTestsV1',null);
@@ -329,7 +342,7 @@
      for(const test of current?.tests||[]){const target=targets.find(target=>target.test.id===test.id);if(target){target.model=current;target.test=test;}else targets.unshift({model:current,test});}
     }
     const contains=test=>(test.questions||[]).some(question=>question.id==='bank-'+item.id||question.stem===item.stem);
-    const dialog=element(`<dialog class="dialog" aria-label="Add item to test"><div class="dialog-header"><h2 class="dialog-title">Add item to test</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close test selection">${icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button></div><div class="dialog-body"><p class="text-body-small" role="status" aria-live="polite"></p>${targets.length?`<div class="dialog-list">${targets.map((target,index)=>`<button class="item" type="button" data-item-target="${index}" ${contains(target.test)?'disabled':''}><span class="item-content"><span class="item-title">${esc(target.test.title)}</span><span class="item-description">${esc(target.model.title)}</span></span><span class="badge badge-secondary">${contains(target.test)?'Added':'Draft'}</span></button>`).join('')}</div>`:'<div class="empty-state"><p class="empty-title">No editable tests</p><p>Create an assessment to add this item to a test.</p><a class="btn" href="CAP-T03-Assessments.dc.html">Go to assessments</a></div>'}</div></dialog>`);
+    const dialog=element(`<dialog class="dialog" aria-label="Add to assessment"><div class="dialog-header"><h2 class="dialog-title">Add to assessment</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close test selection">${icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button></div><div class="dialog-body"><p class="text-body-small" role="status" aria-live="polite"></p>${targets.length?`<div class="dialog-list">${targets.map((target,index)=>`<button class="item" type="button" data-item-target="${index}" ${contains(target.test)?'disabled':''}><span class="item-content"><span class="item-title">${esc(target.test.title)}</span><span class="item-description">${esc(target.model.title)}</span></span><span class="badge badge-secondary">${contains(target.test)?'Added':'Draft'}</span></button>`).join('')}</div>`:'<div class="empty-state"><p class="empty-title">No editable tests</p><p>Create an assessment to add this item to a test.</p><a class="btn" href="CAP-T03-Assessments.dc.html">Go to assessments</a></div>'}</div></dialog>`);
     document.body.append(dialog);
     dialog.onclose=()=>{dialog.remove();trigger.focus();};
     dialog.addEventListener('click',event=>{
@@ -366,6 +379,9 @@
    }
    document.addEventListener('click',event=>{
     if(event.target.closest('[data-create-bank-item]')){createBankItem();return;}
+    // 30 Nov: Use item, New assessment: start a new assessment whose first test holds this item, then go to Test setup.
+    const fresh=event.target.closest('[data-new-bank-assessment]');
+    if(fresh){const item=instance.ibData().find(item=>item.id===fresh.dataset.newBankAssessment);if(item)newAssessmentWithItem(item);return;}
     const add=event.target.closest('[data-add-bank-item]');
     if(add){const item=instance.ibData().find(item=>item.id===add.dataset.addBankItem);if(item)addItemToTest(item,add);return;}
     const tab=event.target.closest(tabSelector);

@@ -21,6 +21,8 @@
   limit:['Time limit',[['None','No limit'],['5 minutes','5 min'],['10 minutes','10 min'],['15 minutes','15 min'],['20 minutes','20 min']]]
  };
  const resultOptions=['After submission','After all sessions close','Do not show'];
+ // Lucide topic icons (lucide-static 1.84), keyed by the library's topicIcon.
+ const TOPIC_ICONS=window.cogniaTopicIcons||{};
  // Both library entry points use the same card content and spacing.
  function libraryCardMarkup(assessment){
   const svg=paths=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -33,8 +35,14 @@
   const minutes=explicitMinutes>0?explicitMinutes:itemCount*2;
   const descriptions={fractions:'Practise fraction equivalence, addition and subtraction.',algebra:'Solve equations and evaluate simple expressions.',reading:'Read short texts and use evidence to answer questions.',shapes:'Explore shapes, angles, lines and symmetry.'};
   const description=assessment.cardDescription||tests[0]?.cardDescription||descriptions[assessment.id]||assessment.description||tests[0]?.description||'';
+  // 30 Nov: a topic icon in the product accent, the standard as a badge, then grade and subject above the title.
+  const topics=TOPIC_ICONS;
+  const topic=assessment.topicIcon||tests[0]?.topicIcon;
+  const topicSvg=`<svg class="icon icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${topics[topic]||topics[assessment.subject==='English'?'book':'calculator']}</svg>`;
+  const standard=assessment.standard||tests[0]?.standard;
   return `<span class="card assessment-card-back" aria-hidden="true" style="background-color:var(--secondary)"><span class="card-content"></span></span><article class="card assessment-summary-card assessment-library-summary"><div class="card-content assessment-card-body">
-   <div class="assessment-card-name"><h2 class="text-body-base font-semibold" title="${esc(assessment.title)}">${esc(assessment.title)}</h2><p class="text-body-small text-muted-foreground assessment-card-context"><span>Grade ${esc(assessment.grade)}</span><span>${esc(assessment.subject)}</span></p></div>
+   <div class="assessment-library-card-head">${topicSvg}${standard?`<span class="badge badge-theme-light">${esc(standard)}</span>`:''}</div>
+   <div class="assessment-card-name"><p class="text-body-small text-muted-foreground">Grade ${esc(assessment.grade)} ${esc(assessment.subject)}</p><h2 class="text-body-base font-semibold" title="${esc(assessment.title)}">${esc(assessment.title)}</h2></div>
    ${description?'<p class="text-body-small text-muted-foreground assessment-library-description">'+esc(description)+'</p>':''}
    <div class="assessment-card-details"><div class="assessment-card-footer assessment-library-metrics"><span class="text-body-small font-semibold assessment-table-fact">${file}${count} test${count===1?'':'s'}</span><span class="separator separator-vertical" aria-hidden="true"></span><span class="text-body-small font-semibold assessment-table-fact">${help}${itemCount} item${itemCount===1?'':'s'}</span><span class="separator separator-vertical" aria-hidden="true"></span><span class="badge badge-warning" title="${explicitMinutes>0?'Estimated completion time':'Estimated completion time at 2 minutes per item'}">${clock}${minutes} min</span></div></div></div></article>`;
  }

@@ -11,12 +11,12 @@ window.cogniaAssessmentForms=[
         "id": "g5a1",
         "tier": "basic",
         "type": "Multiple choice",
-        "stem": "Find the sum: 2/3 + 1/4.",
+        "stem": "Maya poured 2/3 of a litre of juice into a jug and then added another 1/4 of a litre. How much juice is in the jug now?",
         "options": [
-          "3/7",
-          "11/12",
-          "2/12",
-          "3/12"
+          "3/7 of a litre, because you add the numerators and add the denominators",
+          "11/12 of a litre, after rewriting both fractions with a common denominator of 12",
+          "2/12 of a litre, because you multiply the numerators and add the denominators",
+          "3/12 of a litre, after adding the numerators and keeping the larger denominator"
         ],
         "correct": 1,
         "marks": 1
@@ -25,12 +25,12 @@ window.cogniaAssessmentForms=[
         "id": "g5a2",
         "tier": "basic",
         "type": "Multiple choice",
-        "stem": "Find the difference: 2 1/2 − 1 3/4.",
+        "stem": "A ribbon is 2 1/2 metres long. Sam cuts off 1 3/4 metres to wrap a present for his sister. How much ribbon is left over?",
         "options": [
-          "1/4",
-          "3/4",
-          "1 1/4",
-          "1 3/4"
+          "1/4 of a metre, after subtracting the whole numbers and the fractions separately",
+          "3/4 of a metre, after renaming 2 1/2 as 1 6/4 and then subtracting 1 3/4",
+          "1 1/4 metres, after subtracting the whole numbers and adding the fractions",
+          "1 3/4 metres, because the length that was cut off stays the same"
         ],
         "correct": 1,
         "marks": 1
@@ -39,12 +39,12 @@ window.cogniaAssessmentForms=[
         "id": "g5a3",
         "tier": "basic",
         "type": "Multiple choice",
-        "stem": "Find the sum: 3/5 + 1/4.",
+        "stem": "On Monday Leo read 3/5 of his library book and on Tuesday he read another 1/4 of it. What fraction of the book has he read altogether?",
         "options": [
-          "4/9",
-          "4/20",
-          "17/20",
-          "19/20"
+          "4/9 of the book, because you add the numerators and add the denominators",
+          "4/20 of the book, after adding the numerators over a common denominator of 20",
+          "17/20 of the book, after rewriting the fractions as 12/20 and 5/20",
+          "19/20 of the book, after rewriting the fractions as 15/20 and 4/20"
         ],
         "correct": 2,
         "marks": 1
@@ -87,12 +87,12 @@ window.cogniaAssessmentForms=[
         "id": "g5a1",
         "tier": "basic",
         "type": "Multiple choice",
-        "stem": "Find the sum: 2/3 + 1/4.",
+        "stem": "Maya poured 2/3 of a litre of juice into a jug and then added another 1/4 of a litre. How much juice is in the jug now?",
         "options": [
-          "3/7",
-          "11/12",
-          "2/12",
-          "3/12"
+          "3/7 of a litre, because you add the numerators and add the denominators",
+          "11/12 of a litre, after rewriting both fractions with a common denominator of 12",
+          "2/12 of a litre, because you multiply the numerators and add the denominators",
+          "3/12 of a litre, after adding the numerators and keeping the larger denominator"
         ],
         "correct": 1,
         "marks": 1
@@ -101,12 +101,12 @@ window.cogniaAssessmentForms=[
         "id": "g5a2",
         "tier": "basic",
         "type": "Multiple choice",
-        "stem": "Find the difference: 2 1/2 − 1 3/4.",
+        "stem": "A ribbon is 2 1/2 metres long. Sam cuts off 1 3/4 metres to wrap a present for his sister. How much ribbon is left over?",
         "options": [
-          "1/4",
-          "3/4",
-          "1 1/4",
-          "1 3/4"
+          "1/4 of a metre, after subtracting the whole numbers and the fractions separately",
+          "3/4 of a metre, after renaming 2 1/2 as 1 6/4 and then subtracting 1 3/4",
+          "1 1/4 metres, after subtracting the whole numbers and adding the fractions",
+          "1 3/4 metres, because the length that was cut off stays the same"
         ],
         "correct": 1,
         "marks": 1
@@ -115,12 +115,12 @@ window.cogniaAssessmentForms=[
         "id": "g5a3",
         "tier": "basic",
         "type": "Multiple choice",
-        "stem": "Find the sum: 3/5 + 1/4.",
+        "stem": "On Monday Leo read 3/5 of his library book and on Tuesday he read another 1/4 of it. What fraction of the book has he read altogether?",
         "options": [
-          "4/9",
-          "4/20",
-          "17/20",
-          "19/20"
+          "4/9 of the book, because you add the numerators and add the denominators",
+          "4/20 of the book, after adding the numerators over a common denominator of 20",
+          "17/20 of the book, after rewriting the fractions as 12/20 and 5/20",
+          "19/20 of the book, after rewriting the fractions as 15/20 and 4/20"
         ],
         "correct": 2,
         "marks": 1
@@ -414,12 +414,62 @@ window.cogniaAssessmentTemplates=[
    ['A team has saved $37 toward a $60 goal. How much more does it need to save?',['$13','$17','$97','$23'],3],
    ['A club has $48. It sets aside $12 for delivery, then buys workbooks at $4 each. How many workbooks can it buy?',['6','8','9','12'],2]
   ]
- }
+ },
+ // 30 Nov: twelve more ready-made assessments so the library has 20 (Mathematics and English).
+ {id:'decimals-place-value',title:'Decimals and place value',grade:'5',standard:'5.NBT.A.3',description:'Read, write and compare decimals to thousandths.',prompts:[
+  ['Which decimal is greater: 0.47 or 0.407?',['0.47','0.407','They are equal','It cannot be told'],0],
+  ['What is 3.582 rounded to the nearest tenth?',['3.5','3.6','3.58','4.0'],1],
+  ['Which shows 2 + 0.3 + 0.05 as a decimal?',['2.035','2.305','2.35','23.5'],2]]},
+ {id:'multi-digit-multiplication',title:'Multi-digit multiplication',grade:'5',standard:'5.NBT.B.5',description:'Multiply whole numbers fluently using the standard algorithm.',prompts:[
+  ['What is 34 × 12?',['398','408','418','308'],1],
+  ['A box holds 125 pencils. How many pencils are in 8 boxes?',['900','1,250','1,000','1,025'],2],
+  ['What is 206 × 15?',['3,090','3,009','2,090','3,190'],0]]},
+ {id:'percents-in-context',title:'Percents in context',grade:'6',standard:'6.RP.A.3',description:'Find percents of quantities and solve problems with percents.',prompts:[
+  ['What is 25% of 80?',['15','20','25','32'],1],
+  ['A jacket costs $40 and is 10% off. How much is taken off?',['$10','$40','$4','$0.40'],2],
+  ['12 is what percent of 48?',['25%','12%','36%','40%'],0]]},
+ {id:'area-and-volume',title:'Area and volume',grade:'6',standard:'6.G.A.2',description:'Find the area of polygons and the volume of rectangular prisms.',prompts:[
+  ['What is the area of a triangle with base 10 cm and height 6 cm?',['60 cm²','16 cm²','30 cm²','36 cm²'],2],
+  ['What is the volume of a box 4 cm long, 3 cm wide and 5 cm tall?',['60 cm³','12 cm³','47 cm³','35 cm³'],0],
+  ['A rectangle has an area of 48 m² and a width of 6 m. What is its length?',['6 m','8 m','42 m','54 m'],1]]},
+ {id:'integers-number-line',title:'Integers and the number line',grade:'7',standard:'7.NS.A.1',description:'Add and subtract positive and negative numbers.',prompts:[
+  ['What is −7 + 4?',['−11','11','−3','3'],2],
+  ['What is 5 − (−3)?',['2','8','−8','−2'],1],
+  ['The temperature was −2 °C and dropped 6 degrees. What is it now?',['−8 °C','4 °C','−4 °C','8 °C'],0]]},
+ {id:'money-and-budgeting',title:'Money and budgeting',grade:'4',standard:'4.MD.A.2',description:'Solve word problems with money using all four operations.',prompts:[
+  ['Ana has $20. She buys a book for $7.50. How much money is left?',['$13.50','$12.50','$27.50','$13.00'],1],
+  ['Pens cost $0.75 each. How much do 4 pens cost?',['$2.75','$3.75','$3.00','$4.75'],2],
+  ['Three friends share $45 equally. How much does each get?',['$15','$12','$18','$135'],0]]},
+ {id:'elapsed-time',title:'Elapsed time',grade:'4',standard:'4.MD.A.2',description:'Work out start times, end times and how long events last.',prompts:[
+  ['A film starts at 2:15 PM and lasts 1 hour 30 minutes. When does it end?',['3:30 PM','3:45 PM','4:15 PM','3:15 PM'],1],
+  ['Practice runs from 3:40 PM to 4:25 PM. How long is it?',['35 minutes','55 minutes','45 minutes','65 minutes'],2],
+  ['How many minutes are in 2 1/2 hours?',['150 minutes','120 minutes','250 minutes','130 minutes'],0]]},
+ {id:'main-idea-details',title:'Main idea and details',grade:'4',subject:'English',standard:'RI.4.2',description:'Find the main idea of a text and the details that support it.',prompts:[
+  ['A text says bees carry pollen from flower to flower, which helps plants make seeds. What is the main idea?',['Bees can sting','Bees help plants grow new seeds','Flowers are colourful','Seeds are small'],1],
+  ['Which detail best supports the idea that exercise keeps people healthy?',['Many people like music.','Running makes the heart stronger.','Shoes come in many colours.','Some parks have benches.'],1],
+  ['Where do readers often find the main idea of a paragraph?',['Only in the title','In the first or last sentence','In the page number','In a picture caption only'],1]]},
+ {id:'vocabulary-in-context',title:'Vocabulary in context',grade:'5',subject:'English',standard:'L.5.4',description:'Use context clues to work out the meaning of new words.',prompts:[
+  ['"The path was so narrow that only one person could walk on it." What does narrow mean?',['Long','Not wide','Muddy','Steep'],1],
+  ['"After the long hike, Sam was famished and ate two sandwiches." What does famished mean?',['Very tired','Very hungry','Very happy','Very cold'],1],
+  ['"The fragile vase broke when it was bumped." Which word means the same as fragile?',['Heavy','Easily broken','Old','Colourful'],1]]},
+ {id:'grammar-and-usage',title:'Grammar and usage',grade:'6',subject:'English',standard:'L.6.1',description:'Use pronouns, verb tenses and punctuation correctly.',prompts:[
+  ['Which sentence uses the pronoun correctly?',['Her and me went home.','She and I went home.','Me and she went home.','Her and I went home.'],1],
+  ['Which word completes the sentence: "Yesterday, we ___ to the museum."',['go','goes','went','going'],2],
+  ['Which sentence is punctuated correctly?',['Its raining, today.','It\'s raining today.','Its\' raining today.','It\'s, raining today.'],1]]},
+ {id:'reading-poetry',title:'Reading poetry',grade:'5',subject:'English',standard:'RL.5.5',description:'Understand stanzas, rhyme and figurative language in poems.',prompts:[
+  ['What is a group of lines in a poem called?',['A paragraph','A stanza','A chapter','A caption'],1],
+  ['"The wind whispered through the trees." What kind of language is this?',['Personification','A fact','A question','A list'],0],
+  ['Which pair of words rhymes?',['cat and dog','light and night','sun and moon','tree and leaf'],1]]},
+ {id:'supporting-an-opinion',title:'Supporting an opinion',grade:'6',subject:'English',standard:'W.6.1',description:'Back up a claim with clear reasons and evidence.',prompts:[
+  ['Which sentence states an opinion?',['School starts at 8 AM.','Recess should be longer.','There are 30 learners in the class.','The library has 500 books.'],1],
+  ['Which is the best evidence for "Students should drink more water"?',['Water is clear.','Studies show water helps learners focus.','Some bottles are blue.','I like juice.'],1],
+  ['Which word best links a reason to a claim?',['However','Because','Although','Meanwhile'],1]]}
 ].map(({prompts,...template})=>{
  const items=prompts.map(([stem,options,correct],index)=>({
   id:`${template.id}-${index+1}`,tier:'basic',type:'Multiple choice',stem,options,correct,marks:1,origin:'cognia'
  }));
- return {...template,subject:'Mathematics',page:'CAP-T05-Questions.dc.html',items,questions:items};
+ const subject=template.subject||'Mathematics';
+ return {...template,subject,page:subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',items,questions:items};
 });
 
 // Illustrative DOK metadata for prototype cards; not educator-reviewed ratings.
@@ -429,3 +479,13 @@ window.cogniaAssessmentTemplates=[
   if(assessment.dok==null&&sampleDok[assessment.id])assessment.dok=sampleDok[assessment.id];
  }
 }
+
+// 30 Nov: a Lucide topic icon for each library card (icon key, drawn by capAssessmentSetup.libraryCardMarkup).
+{
+ const topicIcon={fractions:'pie',algebra:'variable',reading:'book',shapes:'shapes',measurement:'ruler','data-graphics':'columns','ratio-proportion':'scale','word-problems':'list',
+  'decimals-place-value':'hash','multi-digit-multiplication':'calculator','percents-in-context':'percent','area-and-volume':'shapes','integers-number-line':'sigma','money-and-budgeting':'coins','elapsed-time':'clock',
+  'main-idea-details':'bookText','vocabulary-in-context':'word','grammar-and-usage':'spell','reading-poetry':'feather','supporting-an-opinion':'pen'};
+ for(const assessment of [...window.cogniaAssessmentForms,...window.cogniaAssessmentTemplates])assessment.topicIcon??=topicIcon[assessment.id];
+}
+/* 30 Nov: Lucide topic icons for assessment and test cards (Assessments, Tests). */
+window.cogniaTopicIcons={pie:'<path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z" /> <path d="M21.21 15.89A10 10 0 1 1 8 2.83" />',variable:'<path d="M8 21s-4-3-4-9 4-9 4-9" /> <path d="M16 3s4 3 4 9-4 9-4 9" /> <line x1="15" x2="9" y1="9" y2="15" /> <line x1="9" x2="15" y1="9" y2="15" />',shapes:'<path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z" /> <rect x="3" y="14" width="7" height="7" rx="1" /> <circle cx="17.5" cy="17.5" r="3.5" />',ruler:'<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z" /> <path d="m14.5 12.5 2-2" /> <path d="m11.5 9.5 2-2" /> <path d="m8.5 6.5 2-2" /> <path d="m17.5 15.5 2-2" />',columns:'<path d="M3 3v16a2 2 0 0 0 2 2h16" /> <path d="M18 17V9" /> <path d="M13 17V5" /> <path d="M8 17v-3" />',scale:'<path d="M12 3v18" /> <path d="m19 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1" /> <path d="m5 8 3 8a5 5 0 0 1-6 0zV7" /> <path d="M7 21h10" />',calculator:'<rect width="16" height="20" x="4" y="2" rx="2" /> <line x1="8" x2="16" y1="6" y2="6" /> <line x1="16" x2="16" y1="14" y2="18" /> <path d="M16 10h.01" /> <path d="M12 10h.01" /> <path d="M8 10h.01" /> <path d="M12 14h.01" /> <path d="M8 14h.01" /> <path d="M12 18h.01" /> <path d="M8 18h.01" />',book:'<path d="M12 5v16" /> <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" />',bookText:'<path d="M12 5v16" /> <path d="M16 13h2" /> <path d="M16 9h2" /> <path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z" /> <path d="M6 13h2" /> <path d="M6 9h2" />',pen:'<path d="M13 21h8" /> <path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" />',spell:'<path d="m20 15-5.5 5.5L12 18" /> <path d="m4 16 6-12 5.115 10.23" /> <path d="M6 12h8" />',feather:'<path d="M14.086 18.412A2 2 0 0112.67 19H5v-7.672a2 2 0 01.586-1.414L11.75 3.75a6 6 0 118.49 8.49z" /> <path d="M16 8 2 22" /> <path d="M17.488 15H9" />',hash:'<line x1="4" x2="20" y1="9" y2="9" /> <line x1="4" x2="20" y1="15" y2="15" /> <line x1="10" x2="8" y1="3" y2="21" /> <line x1="16" x2="14" y1="3" y2="21" />',percent:'<line x1="19" x2="5" y1="5" y2="19" /> <circle cx="6.5" cy="6.5" r="2.5" /> <circle cx="17.5" cy="17.5" r="2.5" />',coins:'<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48" /> <path d="M15 6h1v4" /> <path d="m6.134 14.768.866-.5 2 3.464" /> <circle cx="16" cy="8" r="6" />',clock:'<circle cx="12" cy="12" r="10" /> <path d="M12 6v6h4" />',sigma:'<path d="M18 7V5a1 1 0 0 0-1-1H6.5a.5.5 0 0 0-.4.8l4.5 6a2 2 0 0 1 0 2.4l-4.5 6a.5.5 0 0 0 .4.8H17a1 1 0 0 0 1-1v-2" />',word:'<circle cx="7" cy="12" r="3" /> <path d="M10 9v6" /> <circle cx="17" cy="12" r="3" /> <path d="M14 7v8" /> <path d="M22 17v1c0 .5-.5 1-1 1H3c-.5 0-1-.5-1-1v-1" />',list:'<path d="M11 5h10" /> <path d="M11 12h10" /> <path d="M11 19h10" /> <path d="M4 4h1v5" /> <path d="M4 9h2" /> <path d="M6.5 20H3.4c0-1 2.6-1.925 2.6-3.5a1.5 1.5 0 0 0-2.6-1.02" />'};

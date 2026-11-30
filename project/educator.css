@@ -5520,7 +5520,8 @@ html body .cap-root .workspace > main.main > .tf-page.rj-details{max-width:650px
 /* Test library list and item preview. */
 .al-library { max-width: calc(1320px + (var(--horizontal-padding) * 2)); margin-inline: auto; padding: var(--space-8) var(--horizontal-padding) var(--space-8); }
 .al-library :is(h1, h2, h3, p) { margin: 0; }
-.al-page-heading { display: grid; gap: var(--space-1); margin-block-end: var(--space-8); }
+/* 30 Nov: the title alone, then 24px to the tabs row, which holds the page's create button on the right (Tests, Items). */
+.al-page-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-6); margin-block-end: var(--space-6); }
 .al-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-6); }
 .al-browser, .al-detail { min-width: 0; }
 .al-browser { display: flex; flex-direction: column; gap: var(--space-4); }
@@ -6009,7 +6010,7 @@ svg:not(.text-muted-foreground):is(:has(> path[d="M12 16v-4"]), :has(> line[x1="
   border-radius: 50%;
   background: var(--destructive);
 }
-.uc-bank-picker.command { position: relative; display: block; min-width: 0; overflow: visible; background: transparent; }
+.uc-bank-picker { position: relative; display: block; min-width: 0; }
 .uc-page .library .uc-bank-picker .search-input,
 .ib-bank-slot .uc-bank-picker .search-input { width: 100%; padding-inline: var(--space-10) var(--space-10); }
 .uc-bank-picker .uc-bank-trigger { position: absolute; inset-block: 0; inset-inline-end: var(--space-2); margin-block: auto; }
@@ -6042,6 +6043,9 @@ svg:not(.text-muted-foreground):is(:has(> path[d="M12 16v-4"]), :has(> line[x1="
 .uc-bank-picker .uc-bank-branch[open] > summary { font-weight: var(--weight-semibold); }
 .uc-bank-picker :is(.uc-bank-branch, .uc-bank-subject-folder)[open] > summary .uc-bank-trailing svg { transform: rotate(90deg); }
 .uc-bank-picker .uc-bank-trailing { display: flex; margin-inline-start: auto; }
+/* 30 Nov: bank choice marker: a faint outline circle (--ring, as the check circle) or a circle with a check in the text colour. */
+.uc-bank-picker .uc-bank-check { width:20px; height:20px; color:var(--ring); }
+.uc-bank-picker .uc-bank-check.is-on { color:var(--foreground); }
 .uc-bank-picker :is(.uc-bank-trailing, .uc-bank-branch, .separator, .command-empty)[hidden] { display: none; }
 .uc-bank-picker .separator { margin-block: var(--space-1); }
 .uc-bank-picker .command-list > .uc-bank-branch > summary { min-height: var(--space-10); }
@@ -6571,6 +6575,48 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .assessment-source-switcher .tab[aria-selected="true"],
 .assessment-source-switcher .tab[aria-selected="true"]:hover { background-color:var(--card); background-image:none; color:var(--foreground); }
 .assessments-source-toolbar > .assessments-toolbar { margin-inline-start:auto; flex-wrap:nowrap; }
+/* 30 Nov: Assessments header: tabs with Create assessment, then search and filter left, status and view switch right. Layout only. */
+.assessments-filter-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-4); }
+.assessments-filter-start { display:flex; align-items:center; gap:var(--space-3); flex:1 1 24rem; max-width:32rem; min-width:0; }
+.assessments-filter-start .assessments-library-search { flex:1; width:auto; min-width:0; }
+.assessments-filter-end { display:flex; align-items:center; gap:var(--space-4); margin-inline-start:auto; }
+.assessments-filter-end > .assessments-toolbar { margin-inline-start:0; flex-wrap:nowrap; }
+/* 30 Nov: Tests page as cards. Layout only, plus the black icon on the shared grey icon tile. */
+.tests-page-heading { align-items:center; }
+.tests-heading-title { display:flex; align-items:center; gap:var(--space-3); min-width:0; }
+.tests-heading-title h1 { margin:0; }
+.tests-heading-copy { display:grid; gap:var(--space-1); }
+.tests-heading-icon.item-media-icon { width:var(--space-12); height:var(--space-12); color:var(--foreground); flex:none; background-color:var(--card); }
+.tests-toolbar-end { display:flex; align-items:center; gap:var(--space-3); margin-inline-start:auto; }
+.tests-toolbar-end .search { width:24rem; max-width:100%; }
+.tests-filter-popover { display:grid; gap:var(--space-3); width:min(20rem, calc(100vw - var(--space-8))); }
+.tests-filter-popover .field { margin:0; }
+.tests-filter-popover [data-clear-library] { justify-self:start; }
+.tests-card-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-6); margin:0; padding:0; list-style:none; }
+.tests-card-grid > li { display:flex; min-width:0; }
+.tests-card-grid > li > .card-link { flex:1; min-width:0; }
+.tests-card-empty { grid-column:1 / -1; }
+.tests-card { height:100%; }
+.tests-card-body { display:flex; flex-direction:column; gap:var(--space-4); height:100%; }
+.tests-card-head { display:flex; align-items:center; gap:var(--space-3); min-width:0; }
+.tests-card-icon.item-media-icon { color:var(--foreground); flex:none; background-color:var(--background); transition:background-color var(--duration), color var(--duration); }
+.tests-card-icon svg { color:inherit; }
+/* 30 Nov: hovering a test card fills it with Assessments accent (--accent-400); its text, icon and badges turn white and the
+   icon tile and badges become a 10% white wash, so they barely show. */
+.tests-card { transition:background-color var(--duration), color var(--duration); }
+:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible) .tests-card { background-color:var(--accent-400); color:var(--primary-foreground); }
+:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible) .tests-card :is(.text-muted-foreground, h2, p, span, .assessment-table-fact, .assessment-table-fact svg, [class*="-value"]) { color:var(--primary-foreground); }
+:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible) .tests-card :is(.tests-card-icon, .badge) { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
+.tests-card-title { display:grid; gap:0; min-width:0; }
+.tests-card-title p { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tests-card-title h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tests-card-footer { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); margin-block-start:auto; }
+.tests-preview-dialog { width:min(48rem, calc(100vw - var(--space-8))); max-width:none; }
+.tests-preview-dialog .assessment-detail-question-header { justify-content:space-between; }
+@media(max-width:1100px) { .tests-card-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:700px) { .tests-card-grid { grid-template-columns:minmax(0,1fr); } .al-source-toolbar .tests-toolbar-end { width:100%; } .tests-toolbar-end .search { flex:1; width:auto; } }
+/* Grade, subject, items and time tags under a test's title on Tests. */
+.assessment-library-chips { display:flex; flex-wrap:wrap; gap:var(--space-2); }
 .assessments-toolbar > .search { width: min(100%, 24rem); }
 .assessments-toolbar > [data-assessment-create-menu] { margin-inline-start:auto; }
 /* Ghost buttons in a table cell start where the column header does (components.md, Table). */
@@ -6601,7 +6647,8 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 /* Keep the assessment shown in the preview highlighted when the pointer moves away. */
 .assessment-library-card[aria-current="true"] { background-color:var(--accent-100); }
 
-.assessments-page-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-6); margin-block-end:var(--space-2); }
+/* 30 Nov: the title alone; the tabs row below holds search (library) or Create assessment and status (My assessments). */
+.assessments-page-heading { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:var(--space-6); margin-block-end:0; }
 
 .cap-root .workspace > main.cap-create-main { margin-block:0; padding-block-start:var(--space-8); }
 .cap-setup-page [hidden] { display:none; }
@@ -7061,7 +7108,8 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
    26 Nov (2): assessment results span the width under the chart; the count badge sits beside each list heading. */
 /* 27 Nov: always four results to a row; a fifth starts the second row. */
 :where(:root:has(.od-overview)) .od-res-main .od-res-bubbles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-:where(:root:has(.od-overview)) .od-res-main .od-res-bubble-svg { width: calc(3 * var(--space-12)); height: calc(3 * var(--space-12)); }
+/* 30 Nov: drawn at the viewBox's own 160px so the value text shows at exactly 24px. */
+:where(:root:has(.od-overview)) .od-res-main .od-res-bubble-svg { width: calc(2 * var(--space-20)); height: calc(2 * var(--space-20)); }
 :where(:root:has(.od-overview)) .od-res-list-head .od-res-title { gap: var(--space-2); }
 :where(:root:has(.od-overview)) :is(.od-res-main, .od-res-side) { display: grid; gap: var(--space-8); align-content: start; min-width: 0; }
 :where(:root:has(.od-overview)) .od-res-switcher { margin-inline-start: calc(-1 * var(--space-4)); }
@@ -7197,6 +7245,9 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 
 .assessment-library-summary .assessment-card-name { gap:var(--space-1); }
 .assessment-library-summary .assessment-card-body { gap:var(--space-6); }
+/* 30 Nov: library card head: 32px topic icon on the left, standard badge on the right. Layout only. */
+.assessment-library-card-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.assessment-library-card-head > .icon { width:var(--space-8); height:var(--space-8); flex:none; }
 .assessment-library-summary .assessment-card-context,.assessment-library-summary .assessment-card-footer p { margin:0; }
 
 .assessment-library-summary .assessment-card-body { gap:var(--space-4); }
@@ -7303,7 +7354,6 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .results-hub-nav { width:fit-content; }
 .results-hub-section { display:grid; gap:var(--space-4); }
 .results-hub-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-6); }
-.results-hub-recent { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-6); }
 .results-hub-card { display:grid; align-content:start; gap:var(--space-4); }
 .results-hub-card-heading { display:flex; align-items:center; gap:var(--space-3); }
 .results-hub-card-heading > :last-child { margin-inline-start:auto; }
@@ -7314,12 +7364,48 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .results-hub-filters .search { width:24rem; max-width:100%; }
 .results-hub-filters .select { width:12rem; }
 .results-hub-person { display:flex; align-items:center; gap:var(--space-3); white-space:nowrap; }
-.results-hub-profile { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-6); margin:0; }
-.results-hub-profile dd { margin:var(--space-2) 0 0; }
 .results-report-back { margin-bottom:var(--space-4); }
+/* 30 Nov: educator Overview, This week's priorities beside the calendar. Layout only. */
+:where(:root:has(.od-overview)) .od-home { display:grid; grid-template-columns:352px minmax(0,1fr); gap:var(--space-8); align-items:start; }
+:where(:root:has(.od-overview)) .od-home-main { display:grid; gap:var(--space-6); min-width:0; }
+:where(:root:has(.od-overview)) .od-priorities { display:grid; gap:var(--space-4); align-content:start; min-width:0; }
+:where(:root:has(.od-overview)) .od-pri-title { display:flex; align-items:center; gap:var(--space-2); margin:0; }
+:where(:root:has(.od-overview)) .od-pri-card { display:grid; gap:var(--space-2); }
+:where(:root:has(.od-overview)) .od-pri-head { display:flex; align-items:center; gap:var(--space-3); padding-block-end:var(--space-2); }
+:where(:root:has(.od-overview)) .od-pri-head h3 { margin:0; }
+:where(:root:has(.od-overview)) .od-pri-head .badge { margin-inline-start:auto; }
+:where(:root:has(.od-overview)) .od-pri-list { display:grid; gap:0; margin-inline:calc(-1 * var(--space-3)); }
+:where(:root:has(.od-overview)) .od-pri-item { padding:var(--space-2) var(--space-3); }
+:where(:root:has(.od-overview)) .od-pri-item .item-content { min-width:0; }
+:where(:root:has(.od-overview)) .od-pri-item .item-actions { display:flex; align-items:center; gap:var(--space-2); }
+:where(:root:has(.od-overview)) .od-pri-more { justify-self:start; margin-inline-start:calc(-1 * var(--space-2)); }
+@media(max-width:1199px) { :where(:root:has(.od-overview)) .od-home { grid-template-columns:1fr; } }
+/* 30 Nov: Results views (Overview, Classes, Learners). Layout only. */
+.rh-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.rh-panel { display:grid; gap:var(--space-12); min-width:0; }
+.rh-attention { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-6); }
+.rh-card-link { justify-self:start; }
+.rh-heading-count { display:flex; align-items:center; gap:var(--space-2); }
+.rh-progress { display:flex; align-items:center; gap:var(--space-3); }
+.rh-progress .progress { inline-size:8rem; flex:none; }
+.rh-progress-value, .rh-trend { white-space:nowrap; }
+.rh-trend { display:inline-flex; align-items:center; gap:var(--space-2); }
+.rh-trend .icon { inline-size:var(--space-4); block-size:var(--space-4); }
+.rh-class { display:grid; gap:var(--space-8); }
+.rh-class-head { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--space-2) var(--space-4); }
+.rh-back { grid-column:1 / -1; justify-self:start; }
+.rh-class-title { margin-inline-start:calc(-1 * var(--space-2)); }
+.rh-class .od-res-main { gap:var(--space-12); }
+.rh-learner-results { display:grid; gap:var(--space-4); }
+.rh-pagination { justify-self:center; }
 @media(max-width:800px) {
- .results-hub-actions,.results-hub-recent { grid-template-columns:1fr; }
+ .rh-attention, .results-hub-actions { grid-template-columns:1fr; }
+ .rh-class-head { grid-template-columns:1fr; }
+ .results-hub .od-res-main .od-res-bubbles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .results-hub .od-res-vchart { overflow-x:auto; }
+ .results-hub .od-res-cols { min-width:40rem; }
  .results-hub-filters { flex-wrap:wrap; }
+ .results-hub .table-wrap { overflow-x:auto; }
  .results-hub .table { min-width:48rem; }
 }
 
@@ -7344,11 +7430,33 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 
 /* Item banks use the same list and preview components as Tests. */
 .item-bank-page .item-bank-page-heading { display:flex; align-items:center; justify-content:space-between; gap:var(--space-6); }
-.item-bank-page .item-bank-page-heading > div { display:grid; gap:var(--space-1); }
+.item-bank-page .item-bank-page-heading > div:not(.tests-heading-title) { display:grid; gap:var(--space-1); }
+.item-bank-page .item-bank-page-heading .tests-heading-title h1 { margin:0; }
 .item-bank-page .item-bank-layout { gap:var(--space-6); }
 .item-bank-page .item-bank-browser { gap:var(--space-4); min-width:0; }
 .item-bank-page .assessment-detail-question-card { min-width:0; }
-.item-bank-page .item-bank-rows { display:flex; flex-direction:column; gap:var(--space-2); }
+.item-bank-page .item-bank-rows { display:flex; flex-direction:column; gap:var(--space-3); }
+/* 30 Nov: each item shows its type as an icon in the shared 40px icon tile; the preview title wraps at a readable width. */
+.item-bank-page .ib-type-icon { flex:none; }
+.item-bank-page .item-bank-rows .item-description { align-items:center; }
+.item-bank-page #ib-item-question { max-width:32rem; }
+/* 30 Nov: item rows (no fill, no border). The type icon is Assessments accent (--accent-400) on a grey (--secondary) tile; hovering a row turns the
+   tile accent with a white icon, like the analysis tiles (.ib-tile). The selected row keeps its own colours. */
+.item-bank-page .item-bank-rows .ib-type-icon { background-color:var(--secondary); color:var(--accent-400); transition:background-color var(--duration), color var(--duration); }
+.item-bank-page .item-bank-rows .item:not([aria-pressed="true"]):is(:hover, :focus-visible) .ib-type-icon { background-color:var(--accent-400); color:var(--primary-foreground); }
+.item-bank-page .item-bank-rows .item .ib-type-icon svg, .item-bank-page .item-bank-preview-header .ib-type-icon svg { color:inherit; }
+.item-bank-page .item-bank-preview-header .ib-type-icon { background-color:var(--accent-400); color:var(--primary-foreground); }
+/* Selected row: a quiet 10% white tile with a white icon, and the badges as soft white pills, so the dark row stays calm. */
+.item-bank-page .item-bank-rows .item[aria-pressed="true"] .ib-type-icon { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
+.item-bank-page .item-bank-rows .item[aria-pressed="true"] .badge { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
+/* The question box hugs its content, so Additional information follows it directly. */
+.item-bank-page .assessment-detail-item-card { flex:0 0 auto; }
+.item-bank-page .item-bank-layout .assessment-detail-question-card { align-self:start; }
+.item-bank-page .assessment-detail-question-content { height:auto; }
+/* The list's scrollbar keeps its space at all times (nothing shifts) and only shows while the pointer or focus is in the list. */
+.tests-preview-scroll { scrollbar-width:thin; scrollbar-gutter:stable; scrollbar-color:transparent transparent; }
+.tests-preview-scroll:is(:hover, :focus-within) { scrollbar-color:var(--ring) transparent; }
+.item-bank-question-tags { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
 .item-bank-page .ib-controls { display:grid; gap:var(--space-4); }
 .item-bank-page .ib-results-heading { gap:var(--space-3); }
 .item-bank-page .item-bank-wide { grid-template-columns:minmax(0,1fr); }
@@ -7360,3 +7468,88 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .item-bank-preview-header { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:start; }
 .item-bank-preview-header .assessment-detail-preview-title { align-items:flex-start; min-width:0; }
 .item-bank-question-footer { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
+
+/* 30 Nov: Tests – a test's own page (?test=<id>). Back arrow before the title, Use test on the right, facts row, item card. */
+.tests-detail-page { display:grid; gap:var(--space-10); }
+.tests-detail-body { display:grid; gap:var(--space-10); min-width:0; }
+.tests-detail-header { margin-block-end:calc(var(--space-6) - var(--space-10)); }
+.tests-detail-header { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:var(--space-2) var(--space-3); align-items:center; }
+.tests-detail-title { margin:0; min-width:0; }
+.tests-detail-back { background-color:var(--card); }
+.tests-detail-copy { grid-column:1 / -1; }
+.tests-detail-copy { display:grid; gap:var(--space-2); min-width:0; }
+.tests-detail-copy h1, .tests-detail-copy p { margin:0; }
+.tests-detail-chips { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-block-start:var(--space-1); }
+.tests-detail-facts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; margin:0; padding-block:var(--space-6); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--secondary) 40%, var(--background)); }
+.tests-detail-fact { display:flex; align-items:center; gap:var(--space-3); min-width:0; padding-inline:var(--space-6); }
+/* Faint dividers between the facts, asked for on this page. */
+.tests-detail-fact + .tests-detail-fact { border-inline-start:1px solid var(--border); }
+.tests-detail-fact > svg { width:24px; height:24px; flex:none; }
+.tests-detail-fact dd, .tests-detail-fact dt { margin:0; }
+@media(max-width:1100px) { .tests-detail-facts { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:var(--space-6); } .tests-detail-fact:nth-child(3n+1) { border-inline-start:0; } }
+@media(max-width:600px) { .tests-detail-header { grid-template-columns:auto minmax(0,1fr); } .tests-detail-actions { grid-column:1 / -1; } }
+
+/* 30 Nov: test page from the mockup. Save and more beside Use test; two highlights with round tiles; the facts plain;
+   the item card white and raised, with the cards still to come peeking out behind it at the same height. */
+.tests-detail-actions { display:flex; align-items:center; gap:var(--space-3); }
+.tests-detail-highlights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); }
+.tests-detail-highlight { display:flex; align-items:center; gap:var(--space-4); min-width:0; padding:0; }
+.tests-detail-highlight p { margin:0; }
+.tests-detail-highlight-icon { display:inline-grid; place-items:center; width:48px; height:48px; flex:none; border-radius:50%; background-color:var(--accent-100); color:var(--accent-400); }
+.tests-detail-highlight-icon svg { width:24px; height:24px; color:inherit; }
+.tests-detail-items { position:relative; }
+.tests-detail-items .assessment-detail-item-card { flex:0 0 auto; position:relative; padding:0; background-color:var(--card); box-shadow:var(--shadow-lg); }
+
+.tests-detail-items .assessment-detail-item-card.is-forward { animation:tests-card-forward calc(var(--duration) * 2) ease-out; }
+@keyframes tests-card-forward { from { transform:translateX(var(--space-8)); opacity:.6; } to { transform:none; opacity:1; } }
+.tests-detail-items .assessment-detail-item-content { padding:var(--space-8); gap:var(--space-4); }
+.tests-detail-items .assessment-detail-question-footer { padding-block-start:var(--space-4); }
+.tests-detail-items[data-reserve="1"] { margin-inline-end:var(--space-12); }
+.tests-detail-items[data-reserve="2"] { margin-inline-end:var(--space-24); }
+.tests-detail-items[data-reserve="3"] { margin-inline-end:calc(var(--space-24) + var(--space-12)); }
+.tests-detail-layer { position:absolute; inset-inline-start:0; padding:0; border:0; border-radius:var(--radius-xl); background-color:var(--card); box-shadow:var(--shadow-lg); cursor:pointer; transition:transform var(--duration) ease-out; }
+.tests-detail-layer:hover { transform:translateX(var(--space-2)); }
+.tests-detail-layer[data-layer="1"] { inset-block:10px; inset-inline-end:calc(-1 * var(--space-12)); }
+.tests-detail-layer[data-layer="2"] { inset-block:20px; inset-inline-end:calc(-1 * var(--space-24)); opacity:.7; }
+.tests-detail-layer[data-layer="3"] { inset-block:30px; inset-inline-end:calc(-1 * (var(--space-24) + var(--space-12))); opacity:1; box-shadow:none; -webkit-mask-image:linear-gradient(to right, #000 calc(100% - var(--space-12)), transparent calc(100% - var(--space-2))); mask-image:linear-gradient(to right, #000 calc(100% - var(--space-12)), transparent calc(100% - var(--space-2))); }
+/* When the stack steps forward, each card behind slides in from one place further back; the back card fades in from nothing. */
+.tests-detail-layer.is-shifting { animation:tests-layer-shift calc(var(--duration) * 2) ease-out; }
+.tests-detail-layer[data-layer="3"].is-shifting { animation-name:tests-layer-arrive; }
+@keyframes tests-layer-shift { from { transform:translateX(var(--space-12)); } }
+@keyframes tests-layer-arrive { from { transform:translateX(var(--space-12)); opacity:0; } }
+/* Next item is the quieter grey button; Use test stays the one primary action. */
+
+@media (prefers-reduced-motion: reduce) { .tests-detail-layer { transition:none; } .tests-detail-layer.is-shifting { animation:none; } .tests-detail-items .assessment-detail-item-card.is-forward { animation:none; } }
+@media(max-width:900px) { .tests-detail-highlights { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:600px) { .tests-detail-items[data-reserve] { margin-inline-end:var(--space-4); } .tests-detail-layer[data-layer] { inset-inline-end:calc(-1 * var(--space-4)); } .tests-detail-layer[data-layer="3"] { display:none; } }
+
+/* 30 Nov (later): Assessments in the Tests style. Icon and title heading with Create assessment beside it; tabs with status,
+   search and filter on the right; cards with a topic icon tile, title and grade/subject, and the paper behind that nudges up. */
+.assessments-workspace .tests-page-heading { margin-block-end:0; }
+.assessments-source-toolbar .assessments-toolbar-end { margin-inline-start:auto; }
+.assessments-toolbar-end > .assessments-toolbar { margin-inline-start:0; flex-wrap:nowrap; }
+.assessments-toolbar-end .assessments-library-search { width:24rem; max-width:100%; }
+.assessment-card-stack > .assessment-card-back { background-color:var(--secondary); transition:transform var(--duration) ease-in-out, background-color var(--duration); }
+.assessment-card-meta { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.assessment-card-facts { display:flex; align-items:center; gap:var(--space-4); }
+.assessment-card-grid .tests-card-body .assessment-card-details, .assessment-card-grid .tests-card-body .assessment-card-progress { margin-block-start:auto; }
+.assessment-progress-segments .progress { background-color:var(--secondary); }
+.assessment-progress-segments .progress-indicator { background-color:var(--accent-400); }
+.assessment-card-grid a.card-link:is(:hover, :focus-visible) .assessment-progress-segments .progress { background-color:color-mix(in srgb, var(--primary-foreground) 20%, transparent); }
+.assessment-card-grid a.card-link:is(:hover, :focus-visible) .assessment-progress-segments .progress-indicator { background-color:var(--primary-foreground); }
+.assessment-card-grid a.card-link:is(:hover, :focus-visible) .separator { background-color:color-mix(in srgb, var(--primary-foreground) 20%, transparent); }
+@media(max-width:900px) { .assessments-source-toolbar .assessments-toolbar-end { width:100%; } .assessments-toolbar-end .assessments-library-search { flex:1; width:auto; } }
+
+/* 30 Nov (later): an assessment's page follows a test's page. "Assessment" sits above the title, a line about the assessment
+   runs under the heading, its tests are tabs, and the chosen test shows the same highlights, facts and item stack. */
+.assessment-page-header { align-items:center; }
+.assessment-page-titles { display:grid; gap:0; min-width:0; }
+.assessment-page-overline { margin:0; text-transform:uppercase; letter-spacing:.06em; }
+.assessment-page-title-row { display:flex; align-items:center; gap:var(--space-3); min-width:0; }
+.assessment-page-title-row h1 { margin:0; }
+.assessment-page-bio { grid-column:1 / -1; margin:var(--space-2) 0 0; }
+.assessment-page-tests { display:grid; gap:var(--space-3); justify-items:start; }
+.assessment-page-tests > p { margin:0; }
+.assessment-page-tabs { max-width:100%; overflow-x:auto; }
+.assessment-page-test { display:grid; gap:var(--space-6); }
+.assessment-page-test-title { margin:0; }

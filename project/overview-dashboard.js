@@ -1,4 +1,6 @@
 (() => {
+ // 30 Nov: Results moved to the Results page (CAP-T13). Old links to Overview's Results tab go there.
+ if (new URLSearchParams(location.search).get('view') === 'results') { location.replace('CAP-T13-Results.dc.html'); return; }
  function ready() {
   const root = document.querySelector('.od-dashboard');
   if (!root || root.dataset.overviewReady) return;

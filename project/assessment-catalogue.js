@@ -2,9 +2,10 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!location.pathname.endsWith('CAP-T03-Assessments.dc.html'))return;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const read=(k,f)=>{try{return JSON.parse(localStorage.getItem(k))||f}catch{return f}};
- const paths={layers:'<path d="m12.83 2.18 8.6 3.91a1 1 0 0 1 0 1.82l-8.6 3.91a2 2 0 0 1-1.66 0l-8.6-3.91a1 1 0 0 1 0-1.82l8.6-3.91a2 2 0 0 1 1.66 0Z"/><path d="m2 12 9.17 4.18a2 2 0 0 0 1.66 0L22 12M2 17l9.17 4.18a2 2 0 0 0 1.66 0L22 17"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',right:'<path d="m9 18 6-6-6-6"/>',left:'<path d="m15 18-6-6 6-6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>'};
+ const paths={help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',check:'<path d="M20 6 9 17l-5-5"/>',folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',list:'<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>',plus:'<path d="M12 5v14"/><path d="M5 12h14"/>',layers:'<path d="m12.83 2.18 8.6 3.91a1 1 0 0 1 0 1.82l-8.6 3.91a2 2 0 0 1-1.66 0l-8.6-3.91a1 1 0 0 1 0-1.82l8.6-3.91a2 2 0 0 1 1.66 0Z"/><path d="m2 12 9.17 4.18a2 2 0 0 0 1.66 0L22 12M2 17l9.17 4.18a2 2 0 0 0 1.66 0L22 17"/>',file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>',search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',right:'<path d="m9 18 6-6-6-6"/>',left:'<path d="m15 18-6-6 6-6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',more:'<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',calendar:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>'};
+ Object.assign(paths,{clipboardCheck:'<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',listRows:'<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>'});
  const icon=n=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[n]||paths.file}</svg>`;
- const library=(window.cogniaAssessmentForms||[]).map(f=>({id:f.id,title:f.title,grade:f.grade,subject:f.subject,description:{fractions:'Assess learners’ understanding of adding and subtracting fractions with unlike denominators.',algebra:'Check understanding of expressions, equations and foundational algebra.',reading:'Review reading comprehension, evidence and understanding of a text.',shapes:'Explore shapes, their attributes and geometric reasoning.'}[f.id]||'Review understanding with this ready-to-use assessment.',tests:[f]}));
+ const library=[...(window.cogniaAssessmentForms||[]),...(window.cogniaAssessmentTemplates||[])].map(f=>({id:f.id,title:f.title,grade:f.grade,subject:f.subject,standard:f.standard,topicIcon:f.topicIcon,template:(window.cogniaAssessmentTemplates||[]).includes(f),description:{fractions:'Assess learners’ understanding of adding and subtracting fractions with unlike denominators.',algebra:'Check understanding of expressions, equations and foundational algebra.',reading:'Review reading comprehension, evidence and understanding of a text.',shapes:'Explore shapes, their attributes and geometric reasoning.'}[f.id]||f.description||'Review understanding with this ready-to-use assessment.',tests:[f]}));
  const fractions=library.find(assessment=>assessment.id==='fractions');
  if(fractions){
   const source=fractions.tests[0],questions=source.questions||source.items||[];
@@ -47,9 +48,9 @@ document.addEventListener('DOMContentLoaded',()=>{
  const page=document.querySelector('main>.page');if(!page)return;page.className='page assessments-workspace';
  if(params.has('savedAssessment')){const row=assessments().find(row=>row.id===params.get('savedAssessment'));renderLibraryDetail(row?{...row,subject:row.tests[0]?.subject||'',grade:row.grade}:null,row||null);return;}
  if(params.has('assessment')){renderLibraryDetail(library.find(assessment=>assessment.id===params.get('assessment')));return;}
- page.innerHTML=`<header class="assessments-page-heading"><div><h1 class="text-heading font-semibold">Assessments</h1><p class="text-body-base text-muted-foreground">Find your recent assessments or build new ones from our library.</p></div><div data-assessment-create-menu></div></header><div class="tabs-list" role="tablist" aria-label="Assessment source"><button class="tab" id="assessment-tab-library" role="tab" aria-controls="assessment-panel-library" data-source="library">${icon('layers').replace('class="icon"','')}Assessment library</button><button class="tab" id="assessment-tab-mine" role="tab" aria-controls="assessment-panel-mine" data-source="mine">${icon('bookmark').replace('class="icon"','')}My assessments</button></div>
+ page.innerHTML=`<header class="assessments-page-heading tests-page-heading"><div class="tests-heading-title"><span class="item-media item-media-icon tests-heading-icon">${icon('clipboardCheck')}</span><h1 class="text-heading font-semibold">Assessments</h1></div><div data-assessment-create-menu></div></header><div class="tabs-list" role="tablist" aria-label="Assessment source"><button class="tab" id="assessment-tab-library" role="tab" aria-controls="assessment-panel-library" data-source="library">${icon('folder').replace('class="icon"','')}Assessment library</button><button class="tab" id="assessment-tab-mine" role="tab" aria-controls="assessment-panel-mine" data-source="mine">${icon('bookmark').replace('class="icon"','')}My assessments</button></div>
  <section class="assessments-panel" id="assessment-panel-mine" role="tabpanel" aria-labelledby="assessment-tab-mine"><div class="assessments-panel-content"><div class="assessments-toolbar"><span class="select-wrap"><select class="select select-md" aria-label="Assessment status" id="assessment-status"><option value="all">All statuses</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="completed">Completed</option><option value="banked">Banked</option></select></span></div><div class="assessment-card-grid" id="assessment-cards"></div><div id="assessment-empty" class="empty-state" role="status" hidden><span class="empty-media">${icon('search')}</span><p class="empty-title">No assessments match</p><p>Choose another status to see your assessments.</p><button class="btn btn-outline" data-clear>Clear filters</button></div></div></section>
- <section class="assessments-panel" id="assessment-panel-library" role="tabpanel" aria-labelledby="assessment-tab-library" hidden><div class="assessments-panel-content"><div class="assessments-library-search">${search('assessment-library-search','Search library')}</div><div class="assessment-card-grid" id="assessment-library-list"></div></div></section>`;
+ <section class="assessments-panel" id="assessment-panel-library" role="tabpanel" aria-labelledby="assessment-tab-library" hidden><div class="assessments-panel-content"><div class="assessment-card-grid" id="assessment-library-list"></div></div></section>`;
  window.capMountAssessmentCreateMenu(page);const $=s=>page.querySelector(s);
  const sourceToolbar=document.createElement('div');
  sourceToolbar.className='assessments-source-toolbar';
@@ -60,24 +61,30 @@ document.addEventListener('DOMContentLoaded',()=>{
  sourceToolbar.append(sourceTabs,mineFilters);
  const libraryFilters=document.createElement('div');
  libraryFilters.className='assessments-library-toolbar';
- const librarySearch=page.querySelector('.assessments-library-search');
- libraryFilters.append(librarySearch);
+ const librarySearch=document.createElement('div');librarySearch.className='assessments-library-search';librarySearch.innerHTML=search('assessment-library-search','Search assessments');
+ /* 30 Nov: one search for both tabs, in the row under the tabs. */
  const filterControl=document.createElement('div');filterControl.className='popover-wrap popover-end';
  const filterFields=[['grade','Grade level',assessment=>assessment.grade],['subject','Subject',assessment=>assessment.subject],['standard','Standard',assessment=>assessment.tests.map(test=>test.standard).filter(Boolean)]];
- filterControl.innerHTML=`<button class="btn btn-ghost btn-icon" type="button" aria-label="Filter assessment library" aria-haspopup="dialog" aria-expanded="false" aria-controls="assessment-library-filters"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4"/></svg><span class="sr-only" data-active-filter-count></span></button><div class="popover assessment-library-filters" id="assessment-library-filters" role="dialog" aria-label="Filter assessment library" hidden>
+ filterControl.innerHTML=`<button class="btn btn-ghost btn-icon" type="button" data-al-filter aria-label="Filter assessments" aria-haspopup="dialog" aria-expanded="false" aria-controls="assessment-library-filters"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg><span class="sr-only" data-active-filter-count></span></button><div class="popover assessment-library-filters" id="assessment-library-filters" role="dialog" aria-label="Filter assessment library" hidden>
  ${filterFields.map(([key,label,value])=>`<div class="field"><label class="label" for="library-filter-${key}">${label}</label><select class="select select-sm" id="library-filter-${key}" data-library-filter="${key}"><option value="">All ${key==='grade'?'grades':key==='subject'?'subjects':'standards'}</option>${[...new Set(library.flatMap(value))].sort().map(option=>`<option value="${esc(option)}">${key==='grade'?'Grade ':''}${esc(option)}</option>`).join('')}</select></div>`).join('')}
  <button class="btn btn-ghost btn-sm" type="button" data-reset-library-filters>Clear filters</button></div>`;
- libraryFilters.append(filterControl);sourceToolbar.append(libraryFilters);
+ libraryFilters.append(filterControl);
+ /* 30 Nov: under the title, the tabs with Create assessment on the right; below them search and filter on the left,
+    then the status filter (My assessments) or the subject filter (Assessment library) on the right. */
+ // 30 Nov (later): as on Tests, Create assessment sits by the title; the tabs on the left and, on the right, the status
+ // filter (My assessments), search and the filter popover, which holds grade, subject and standard.
+ const toolbarEnd=document.createElement('div');toolbarEnd.className='tests-toolbar-end assessments-toolbar-end';
+ toolbarEnd.append(mineFilters,librarySearch,filterControl);sourceToolbar.append(toolbarEnd);
  filterControl.addEventListener('change',event=>{
   const key=event.target.dataset.libraryFilter;
   if(key==='grade')libraryGrade=event.target.value;
   if(key==='subject')librarySubject=event.target.value;
   if(key==='standard')libraryStandard=event.target.value;
-  drawLibrary();
+  draw();
  });
  filterControl.querySelector('[data-reset-library-filters]').onclick=()=>{
   libraryGrade=librarySubject=libraryStandard='';
-  filterControl.querySelectorAll('select').forEach(select=>{select.value='';});drawLibrary();
+  filterControl.querySelectorAll('select').forEach(select=>{select.value='';});draw();
  };
  function setTab(value){active=value;term='';$('#assessment-library-search').value='';page.querySelectorAll('[data-source]').forEach(b=>{const on=b.dataset.source===active;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});$('#assessment-panel-mine').hidden=active!=='mine';$('#assessment-panel-library').hidden=active!=='library';const u=new URL(location.href);if(active==='library')u.searchParams.set('view','library');else if(!['drafts','completed','banked','ready'].includes(u.searchParams.get('view')))u.searchParams.set('view','mine');history.replaceState(null,'',u);draw()}
  function openAssessment(row){if(!row)return;if(row.entry&&window.capOpenSaved)return window.capOpenSaved(row.id);if(row.event)localStorage.setItem('cogniaScheduledAssessmentTests',JSON.stringify(calendarModel(row.event)));location.href=row.href||'CAP-T06-Review.dc.html'}
@@ -104,20 +111,33 @@ document.addEventListener('DOMContentLoaded',()=>{
   const tone=average>=70?'success':average>=50?'warning':'destructive';
   return `<span class="text-body-small font-semibold text-${tone}-value assessment-performance" aria-label="Class average: ${average}%" title="Class average across ${plural(scores.length,'scored submission')}">${average}% average</span>`;
  }
+ // 30 Nov (later): cards in the Tests style. A topic icon tile, the title with grade and subject under it, then the details.
+ const topicIcons=window.cogniaTopicIcons||{};
+ const subjectIcon=subject=>/english/i.test(subject||'')?topicIcons.book:topicIcons.calculator;
+ const sourceForms=[...(window.cogniaAssessmentForms||[]),...(window.cogniaAssessmentTemplates||[])];
+ const topicOf=a=>{const t=a.tests?.[0]||{},f=sourceForms.find(f=>f.id===a.id||f.id===t.libraryForm||f.id===t.id||f.title===t.title);return topicIcons[a.topicIcon||f?.topicIcon]||subjectIcon(a.subject||t.subject);};
+ const cardHead=(a,title,context,badge='')=>`<div class="tests-card-head"><span class="item-media item-media-icon tests-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${topicOf(a)}</svg></span><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${esc(title)}">${esc(title)}</h2><p class="text-body-small text-muted-foreground">${esc(context)}</p></div>${badge}</div>`;
+ const backCard='<span class="card assessment-card-back" aria-hidden="true"><span class="card-content"></span></span>';
+ function libraryCard(a){
+  const tests=a.tests||[],items=tests.reduce((t,test)=>t+(test.questions||test.items||[]).length,0),standard=a.standard||tests[0]?.standard;
+  const description=a.description||tests[0]?.description||'';
+  return `${backCard}<article class="card tests-card assessment-summary-card"><div class="card-content tests-card-body">${cardHead(a,a.title,'Grade '+a.grade+' '+a.subject)}${description?`<p class="text-body-small text-muted-foreground tests-card-description">${esc(description)}</p>`:''}<div class="tests-card-footer"><span class="assessment-card-facts"><span class="text-body-small font-semibold assessment-table-fact">${icon('file')}${plural(tests.length,'test')}</span><span class="text-body-small font-semibold assessment-table-fact">${icon('listRows')}${plural(items,'item')}</span></span>${standard?`<span class="badge badge-secondary" title="Standard">${esc(standard)}</span>`:''}</div></div></article>`;
+ }
  function progressMarkup(row){
   const progress=draftProgress(row);
   const current=progress.step+1;
-  return `<div class="assessment-card-progress"><div class="assessment-progress-segments" role="progressbar" aria-label="Assessment setup progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${current}" aria-valuetext="Step ${current} of 5: ${progress.label}">${Array.from({length:5},(_,index)=>`<div class="progress" aria-hidden="true" style="--value:${index<current?100:0}%;background-color:var(--secondary)"><div class="progress-indicator" style="background-color:var(--accent-400)"></div></div>`).join('')}</div><div class="progress-label assessment-progress-caption"><span class="font-semibold">${current} / 5</span><span class="separator separator-vertical" role="separator" aria-orientation="vertical"></span><span class="text-body-small">${progress.label}</span></div></div>`;
+  return `<div class="assessment-card-progress"><div class="assessment-progress-segments" role="progressbar" aria-label="Assessment setup progress" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${current}" aria-valuetext="Step ${current} of 5: ${progress.label}">${Array.from({length:5},(_,index)=>`<div class="progress" aria-hidden="true" style="--value:${index<current?100:0}%"><div class="progress-indicator"></div></div>`).join('')}</div><div class="progress-label assessment-progress-caption"><span class="font-semibold">${current} / 5</span><span class="separator separator-vertical" role="separator" aria-orientation="vertical"></span><span class="text-body-small">${progress.label}</span></div></div>`;
  }
  function drawMine(){
   ownRows=assessments();
-  const rows=ownRows.filter(row=>(status==='all'||row.status===status)&&(row.title+' '+row.tests.map(test=>test.title).join(' ')+' '+row.classLabel).toLowerCase().includes(term));
+  const rows=ownRows.filter(row=>(status==='all'||row.status===status)&&(!libraryGrade||String(row.grade)===libraryGrade)&&(!librarySubject||row.tests.some(test=>test.subject===librarySubject))&&(row.title+' '+row.tests.map(test=>test.title).join(' ')+' '+row.classLabel).toLowerCase().includes(term));
   $('#assessment-empty').hidden=!!rows.length;$('#assessment-status').value=status;
   $('#assessment-cards').innerHTML=rows.map(row=>{
    const tone={draft:'warning',scheduled:'info',completed:'success'}[row.status]||'secondary';
-   return `<a class="card-link card-link-raised card-stack assessment-card-stack" href="CAP-T03-Assessments.dc.html?view=mine&amp;savedAssessment=${encodeURIComponent(row.id)}" data-assessment-card="${esc(row.id)}" aria-label="View ${esc(row.title)}, ${statusLabel(row)}"><span class="card assessment-card-back" aria-hidden="true" style="background-color:var(--secondary)"><span class="card-content"></span></span><article class="card assessment-summary-card"><div class="card-content assessment-card-body">
-    <div class="assessment-card-name"><div class="assessment-card-title-row"><h2 class="text-body-base font-semibold" title="${esc(row.title)}">${esc(row.title)}</h2><span class="badge badge-${tone}">${statusLabel(row)}</span></div><p class="text-body-small text-muted-foreground assessment-card-context"><span>${esc(row.classLabel||'Grade '+row.grade)}</span><span>${esc(row.tests[0]?.subject||'')}</span></p></div>
-    ${row.status==='draft'?progressMarkup(row):`<div class="assessment-card-details"><hr class="separator">${row.status==='completed'?`<div class="assessment-card-completed assessment-table-fact"><span class="assessment-completed-icon" style="color:var(--success)">${icon('check')}</span><span class="text-body-small">${plural(row.tests.length,'test')}</span><span class="separator separator-vertical" role="separator" aria-orientation="vertical"></span>${performanceMarkup(row)}</div>`:`<div class="assessment-card-schedule"><p class="text-body-small assessment-table-fact">${icon('calendar')}<span>${esc(date(row.date))}</span></p><span class="separator separator-vertical" role="separator" aria-orientation="vertical"></span><p class="text-body-small font-semibold assessment-table-fact">${icon('users')}${row.learners?plural(row.learners,'learner'):'Not assigned'}</p></div>`}</div>`}
+   return `<a class="card-link card-link-raised card-stack assessment-card-stack" href="CAP-T03-Assessments.dc.html?view=mine&amp;savedAssessment=${encodeURIComponent(row.id)}" data-assessment-card="${esc(row.id)}" aria-label="View ${esc(row.title)}, ${statusLabel(row)}">${backCard}<article class="card tests-card assessment-summary-card"><div class="card-content tests-card-body">
+    ${cardHead({...row,subject:row.tests[0]?.subject},row.title,(row.classLabel||'Grade '+row.grade)+' '+(row.tests[0]?.subject||''))}
+    <div class="assessment-card-meta"><span class="text-body-small font-semibold assessment-table-fact">${icon('file')}${plural(row.tests.length,'test')}</span><span class="badge badge-${tone}">${statusLabel(row)}</span></div>
+    ${row.status==='draft'?progressMarkup(row):`<div class="assessment-card-details">${row.status==='completed'?`<div class="assessment-card-completed assessment-table-fact"><span class="assessment-completed-icon text-success-value">${icon('check')}</span><span class="text-body-small">${plural(row.tests.length,'test')}</span><span class="separator separator-vertical" role="separator" aria-orientation="vertical"></span>${performanceMarkup(row)}</div>`:`<div class="assessment-card-schedule"><p class="text-body-small assessment-table-fact">${icon('calendar')}<span>${esc(date(row.date))}</span></p><span class="separator separator-vertical" role="separator" aria-orientation="vertical"></span><p class="text-body-small font-semibold assessment-table-fact">${icon('users')}${row.learners?plural(row.learners,'learner'):'Not assigned'}</p></div>`}</div>`}
    </div></article></a>`;
   }).join('');
  }
@@ -222,8 +242,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   filterControl.querySelector('[data-active-filter-count]').textContent=count?count+' filters active':'';
   filterControl.querySelector('[aria-haspopup]').setAttribute('aria-label',count?'Filter assessment library, '+count+' active':'Filter assessment library');
   const matches=library.filter(assessment=>(!libraryGrade||assessment.grade===libraryGrade)&&(!librarySubject||assessment.subject===librarySubject)&&(!libraryStandard||assessment.tests.some(test=>test.standard===libraryStandard))&&(assessment.title+' '+assessment.subject+' Grade '+assessment.grade+' '+assessment.tests.map(test=>test.standard).join(' ')).toLowerCase().includes(term));
-  $('#assessment-library-list').innerHTML=matches.length?matches.map(assessment=>`<a class="card-link card-link-raised card-stack assessment-card-stack" href="CAP-T03-Assessments.dc.html?view=library&amp;assessment=${encodeURIComponent(assessment.id)}" data-library-card="${esc(assessment.id)}" aria-label="Preview ${esc(assessment.title)}">${window.capAssessmentSetup.libraryCardMarkup(assessment)}</a>`).join(''):'<div class="empty-state" role="status"><p class="empty-title">No assessments match</p><p>Try another search.</p></div>';
+  $('#assessment-library-list').innerHTML=matches.length?matches.map(assessment=>`<a class="card-link card-link-raised card-stack assessment-card-stack" href="CAP-T03-Assessments.dc.html?view=library&amp;assessment=${encodeURIComponent(assessment.id)}" data-library-card="${esc(assessment.id)}" aria-label="Preview ${esc(assessment.title)}">${libraryCard(assessment)}</a>`).join(''):'<div class="empty-state" role="status"><p class="empty-title">No assessments match</p><p>Try another search.</p></div>';
  }
+ // 30 Nov: counts for the list view.
+ const testItems=test=>test.questions||test.items||[];
+ const minutesOf=(items,explicit)=>Number(explicit)>0?Number(explicit):items*2;
+ function libraryFacts(a){const tests=a.tests||[];const items=tests.reduce((t,test)=>t+testItems(test).length,0);return {tests:tests.length,items,minutes:minutesOf(items,a.estimatedMinutes??tests[0]?.estimatedMinutes)};}
  function renderLibraryDetail(assessment,personal=null){
   page.classList.add('assessment-detail-page');
   const personalPage=params.has('savedAssessment');
@@ -235,40 +259,32 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!assessment){page.innerHTML=back+'<div class="empty-state"><h1 class="text-heading font-semibold">Assessment not found</h1><p class="text-body-small text-muted-foreground">Return to the library to choose an assessment.</p></div>';return;}
   document.title=assessment.title+(personalPage?' · My assessments':' · Assessment library');
   const tests=assessment.tests||[],items=test=>test.questions||test.items||[],points=test=>items(test).reduce((sum,item)=>sum+Number(item.marks??item.points??1),0);
-  let testIndex=0,itemIndex=0;
-  page.innerHTML=`<header class="assessment-detail-header">
-   <div class="assessment-detail-heading"><div class="assessment-detail-title"><a class="btn btn-ghost btn-icon" href="${backHref}" aria-label="Back to assessments" title="Back to assessments">${icon('back').replace('class="icon"','')}</a><h1 class="text-heading font-semibold">${esc(assessment.title)}</h1><span class="badge badge-${statusTone}">${personalStatus||'Ready to use'}</span></div><div class="assessment-detail-meta-row"><p class="text-body-base text-muted-foreground assessment-detail-context"><span>${esc(assessment.subject)}</span><span>Grade ${esc(assessment.grade)}</span>${tests[0]?.assessmentType?'<span>'+esc(tests[0].assessmentType)+'</span>':''}</p></div>
-   </div>
-   <div class="assessment-detail-actions">${personal?`<div class="dropdown dropdown-end"><button class="btn btn-ghost btn-icon" type="button" aria-label="Assessment actions" aria-haspopup="menu" aria-expanded="false">${icon('more').replace('class="icon"','')}</button><div class="menu" role="menu" hidden><button class="menu-item menu-item-destructive" role="menuitem" type="button" data-delete-detail>Delete assessment</button></div></div>`:''}<button class="btn btn-lg" type="button" data-use-detail>${actionLabel} ${icon('arrow').replace('class="icon"','')}</button></div>
+  // 30 Nov (later): an assessment's page is laid out like a test's page. Back arrow, "Assessment" above the title and
+  // the main action on the right; a line about the assessment; its tests as tabs, and the chosen test shown exactly as
+  // on Tests (highlights, facts and the item card stack).
+  const source=[...(window.cogniaAssessmentForms||[]),...(window.cogniaAssessmentTemplates||[])].find(f=>f.id===assessment.id)||{};
+  page.className='page assessments-workspace assessment-page tests-detail-page';
+  page.innerHTML=`<header class="tests-detail-header assessment-page-header">
+   <a class="btn btn-ghost btn-icon tests-detail-back" href="${backHref}" aria-label="Back to assessments">${icon('back').replace('class="icon"','')}</a>
+   <div class="assessment-page-titles"><p class="text-body-small font-semibold text-muted-foreground assessment-page-overline">Assessment</p><div class="assessment-page-title-row"><h1 class="text-heading font-semibold">${esc(assessment.title)}</h1>${personal?`<span class="badge badge-${statusTone}">${personalStatus}</span>`:''}</div></div>
+   <div class="tests-detail-actions">${personal?`<div class="dropdown dropdown-end"><button class="btn btn-ghost btn-icon" type="button" aria-label="Assessment actions" aria-haspopup="menu" aria-expanded="false">${icon('more').replace('class="icon"','')}</button><div class="menu" role="menu" hidden><button class="menu-item menu-item-destructive" role="menuitem" type="button" data-delete-detail>Delete assessment</button></div></div>`:''}<button class="btn" type="button" data-use-detail>${actionLabel}</button></div>
   </header>
-  <div class="assessment-detail-layout">
-   <section class="card assessment-detail-test-card" aria-labelledby="assessment-detail-tests"><div class="card-content assessment-detail-test-content"><div class="assessment-detail-section-heading"><h2 class="text-body-base font-semibold" id="assessment-detail-tests">Included tests</h2></div><div class="item-group" role="group" aria-label="Included tests">${tests.map((test,index)=>`<button class="btn btn-ghost item assessment-detail-test" type="button" data-detail-test="${index}" aria-pressed="${index===0}">${icon('layers').replace('class="icon"','')}<span class="item-content"><span class="text-body-base font-semibold">${esc(test.title)}</span><span class="item-description assessment-detail-context"><span>${plural(items(test).length,'item')}</span><span>${plural(points(test),'point')}</span></span></span>${icon('right').replace('class="icon"','')}</button>`).join('')}</div></div></section>
-   <section class="card assessment-detail-question-card" aria-label="Test and item preview"><div class="card-content assessment-detail-question-content">
-    <header class="assessment-detail-question-header"><div class="assessment-detail-preview-title">${icon('layers').replace('class="icon"','')}<h2 class="text-body-base font-semibold" data-detail-test-title></h2></div><span class="text-body-base assessment-table-fact">${icon('list')}<span aria-live="polite" data-detail-position></span></span></header>
-    <section class="card assessment-detail-item-card" style="background-color:var(--background)" aria-label="Item preview"><div class="card-content assessment-detail-item-content"><header class="assessment-detail-item-heading"><h3 class="text-body-base font-semibold assessment-detail-stem" data-detail-stem></h3><div class="text-body-small assessment-detail-question-meta" data-detail-metadata></div></header><div data-detail-question></div></div></section>
-    <div class="assessment-detail-question-footer"><div class="assessment-detail-question-navigation"><button class="btn btn-ghost" type="button" aria-label="Previous item" data-detail-prev>${icon('left').replace('class="icon"','')}Previous item</button><nav class="assessment-detail-dots" aria-label="Choose preview item" data-detail-dots></nav><button class="btn btn-ghost" type="button" aria-label="Next item" data-detail-next>Next item${icon('right').replace('class="icon"','')}</button></div></div>
-   </div></section>
-  </div>`;
-  function drawItem(){
-   const test=tests[testIndex],questions=test?items(test):[],question=questions[itemIndex],standard=question?.standard||question?.standardCode||test?.standard;
-   const correctOptions=Array.isArray(question?.correct)?question.correct:Number.isInteger(question?.correct)?[question.correct]:[];
-   page.querySelector('[data-detail-test-title]').textContent=test?.title||'New test';
-   page.querySelector('[data-detail-metadata]').innerHTML=`${question?'<span class="badge badge-secondary">'+plural(Number(question.marks??question.points??1),'point')+'</span>':''}${question&&standard?'<span class="separator separator-vertical" aria-hidden="true"></span>':''}${standard?'<span class="badge badge-warning">'+esc(standard)+'</span>':''}`;
-   page.querySelector('[data-detail-question]').innerHTML=question?`<div class="item-group assessment-detail-options">${question.options?.length?question.options.map((option,index)=>`<label class="item" style="background-color:var(${correctOptions.includes(index)?'--success-light':'--card'})"><input class="${/multi-select/i.test(question.type)?'checkbox':'radio'}" type="${/multi-select/i.test(question.type)?'checkbox':'radio'}" name="assessment-detail-answer"><span class="text-body-base font-semibold">${String.fromCharCode(65+index)}</span><span class="text-body-base">${esc(typeof option==='string'?option:option.text??option.label??option.value??'')}</span>${correctOptions.includes(index)?'<span class="text-body-small font-semibold text-success-value assessment-detail-correct">'+icon('check').replace('class="icon"','class="icon icon-success"')+'Correct answer</span>':''}</label>`).join(''):'<div class="item item-muted"><p class="text-body-small">'+(question.type==='Extended text'?'Learners write an extended response.':'Learners enter their answer.')+'</p></div>'}</div>`:'<div class="empty-state"><p class="empty-title">No items in this test yet</p></div>';
-   page.querySelector('[data-detail-stem]').textContent=question?(question.stem||question.question||'Untitled item'):'';
-   page.querySelector('[data-detail-position]').textContent=questions.length?'Item '+(itemIndex+1)+' of '+questions.length:'No items';
-   page.querySelector('[data-detail-dots]').innerHTML=questions.map((_,index)=>`<button class="btn btn-ghost btn-icon" type="button" data-detail-dot="${index}" aria-label="Go to item ${index+1}" ${index===itemIndex?'aria-current="page"':''}><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="color:var(${index===itemIndex?'--primary':'--accent-100'})"><circle cx="12" cy="12" r="8"/></svg></button>`).join('');
-   page.querySelectorAll('[data-detail-dot]').forEach(button=>button.onclick=()=>{itemIndex=Number(button.dataset.detailDot);drawItem();});
-   page.querySelector('.assessment-detail-question-footer').hidden=questions.length<=1;
-   page.querySelector('[data-detail-prev]').disabled=itemIndex===0;
-   page.querySelector('[data-detail-next]').disabled=itemIndex>=questions.length-1;
-   page.querySelectorAll('[data-detail-test]').forEach(button=>{const selected=Number(button.dataset.detailTest)===testIndex;button.classList.toggle('card-selected',selected);button.setAttribute('aria-pressed',String(selected));button.style.backgroundColor=selected?'var(--accent-400)':'';button.style.color=selected?'var(--primary-foreground)':'';button.classList.toggle('on-dark',selected);button.querySelector('.item-description').style.color=selected?'inherit':'';});
+  <section class="assessment-page-tests" aria-labelledby="assessment-tests-label">
+   <p class="text-body-base font-semibold" id="assessment-tests-label">Tests included</p>
+   <div class="tabs-list assessment-source-switcher assessment-page-tabs" role="tablist" aria-labelledby="assessment-tests-label">${tests.map((test,index)=>`<button class="tab" type="button" role="tab" id="assessment-test-tab-${index}" aria-controls="assessment-test-panel" aria-selected="${index===0}" tabindex="${index===0?0:-1}" data-assessment-tab="${index}">${icon('file').replace('class="icon"','')}${esc(test.title)}</button>`).join('')}</div>
+  </section>
+  <section class="assessment-page-test" id="assessment-test-panel" role="tabpanel" aria-labelledby="assessment-test-tab-0"></section>`;
+  const panel=page.querySelector('#assessment-test-panel'),tabs=[...page.querySelectorAll('[data-assessment-tab]')];
+  function showTest(index){
+   tabs.forEach((tab,k)=>{const on=k===index;tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;});
+   panel.setAttribute('aria-labelledby','assessment-test-tab-'+index);
+   const test=tests[index];if(!test){panel.innerHTML='<div class="empty-state"><p class="empty-title">No tests in this assessment yet</p></div>';return;}
+   panel.innerHTML='';
+   panel.append(window.capRenderTestBody({...test,questions:items(test)},{id:assessment.id,grade:test.grade||assessment.grade,subject:test.subject||assessment.subject,standard:test.standard||assessment.standard,dok:test.dok||source.dok}));
   }
-  page.querySelectorAll('[data-detail-test]').forEach(button=>button.onclick=()=>{testIndex=Number(button.dataset.detailTest);itemIndex=0;drawItem();});
-  page.querySelector('[data-detail-prev]').onclick=()=>{if(itemIndex>0){itemIndex--;drawItem();}};
-  page.querySelector('[data-detail-next]').onclick=()=>{if(itemIndex<items(tests[testIndex]).length-1){itemIndex++;drawItem();}};
+  tabs.forEach((tab,index)=>{tab.onclick=()=>showTest(index);tab.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(index+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;tabs[next].focus();showTest(next);};});
   page.querySelector('[data-use-detail]').onclick=()=>{
-   if(!personal){window.capStartLibraryForm(assessment.id,{title:assessment.title,tests:assessment.tests});return;}
+   if(!personal){window.capStartLibraryForm(assessment.id,{title:assessment.title,tests:assessment.tests,directAssignment:Boolean(assessment.template)});return;}
    if(personal.status==='draft'){
     const step=draftProgress(personal).step;
     if(window.capRestoreWork&&(step===0||step>=3)){window.capRestoreWork(personal.id,null,step===0?'CAP-T04-Setup.dc.html':step===3?'CAP-T08-AudienceDelivery.dc.html':'CAP-T09-ConfirmAssignment.dc.html');return;}
@@ -280,19 +296,19 @@ document.addEventListener('DOMContentLoaded',()=>{
    openAssessment(personal);
   };
   page.querySelector('[data-delete-detail]')?.addEventListener('click',()=>confirmDelete(personal,page));
-  drawItem();
+  showTest(0);
  }
- function draw(){mineFilters.hidden=active!=='mine';libraryFilters.hidden=active!=='library';if(active!=='library'){filterControl.querySelector('.popover').hidden=true;filterControl.querySelector('[aria-haspopup]').setAttribute('aria-expanded','false');}active==='mine'?drawMine():drawLibrary()}
+ function draw(){mineFilters.hidden=active!=='mine';filterControl.querySelector('.popover').hidden=true;filterControl.querySelector('[aria-haspopup]').setAttribute('aria-expanded','false');active==='mine'?drawMine():drawLibrary()}
  page.querySelectorAll('[data-source]').forEach(b=>{b.onclick=()=>setTab(b.dataset.source);b.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();setTab(e.key==='Home'?'library':e.key==='End'?'mine':active==='mine'?'library':'mine');page.querySelector('[data-source="'+active+'"]').focus()}});
- $('#assessment-library-search').oninput=e=>{term=e.target.value.trim().toLowerCase();drawLibrary()};$('#assessment-status').onchange=e=>{status=e.target.value;drawMine()};
+ $('#assessment-library-search').oninput=e=>{term=e.target.value.trim().toLowerCase();draw()};$('#assessment-status').onchange=e=>{status=e.target.value;drawMine()};
  page.addEventListener('click',e=>{const libraryCard=e.target.closest('[data-library-card]');if(libraryCard){e.preventDefault();location.assign(libraryCard.href);return;}const card=e.target.closest('[data-assessment-card]');if(card){e.preventDefault();location.assign(card.href);return;}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-clear')){term='';status='all';drawMine()}if(b.dataset.open)openAssessment(ownRows.find(r=>r.id===b.dataset.open));if(b.dataset.tests){const r=ownRows.find(r=>r.id===b.dataset.tests),d=modal(r.title,`<p class="text-body-small text-muted-foreground">${plural(r.tests.length,'test')} in this assessment</p><div class="item-group">${r.tests.map((t,i)=>`<button class="item item-outline al-test" data-included="${i}"><span class="item-media item-media-icon">${icon('file')}</span><span class="item-content"><span class="text-body-base font-semibold">${esc(t.title)}</span><span class="item-description">${plural((t.questions||[]).length,'item')}</span></span><span class="item-actions">${icon('right')}</span></button>`).join('')}</div>`,b);d.querySelectorAll('[data-included]').forEach(button=>button.onclick=()=>preview(r.tests[Number(button.dataset.included)],button))}if(b.dataset.librarySelect){selected=b.dataset.librarySelect;drawLibrary()}if(b.hasAttribute('data-preview-test'))preview(library.find(a=>a.id===selected).tests[Number(b.dataset.previewTest)],b);if(b.dataset.useAssessment)window.capStartLibraryForm(b.dataset.useAssessment)});
  const backAnimations=new WeakMap();
  function highlightBack(card,highlight){
-  const front=card.querySelector('.assessment-summary-card');if(front)front.style.boxShadow=highlight?'var(--shadow-lg)':'';
+  
   const back=card.querySelector('.assessment-card-back');if(!back)return;
   const previous=getComputedStyle(back).backgroundColor;
   backAnimations.get(back)?.cancel();
-  back.style.backgroundColor=highlight?'var(--accent-400)':'var(--secondary)';
+  back.style.backgroundColor=highlight?'color-mix(in srgb, var(--accent-400) 45%, var(--card))':'';
   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)backAnimations.set(back,back.animate([{backgroundColor:previous},{backgroundColor:getComputedStyle(back).backgroundColor}],{duration:200}));
  }
  for(const type of ['pointerover','pointerout','focusin','focusout'])page.addEventListener(type,event=>{

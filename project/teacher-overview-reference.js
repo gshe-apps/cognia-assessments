@@ -51,6 +51,15 @@
  }
 
  window.capUpdateOverviewDraftStack = apply;
+ // 30 Nov: the drafts for Overview's priorities panel, each with where it opens (the same as a Drafts row).
+ window.capOverviewDrafts = () => getDrafts().map(draft => {
+  const test = draft.model.tests.find(test => test.id === draft.model.active) || draft.model.tests[0];
+  const inReview = opensInReview(draft);
+  return {id:draft.id, title:draft.title, updatedAt:draft.updatedAt,
+   context:draft.classLabel || [test.grade && 'Grade ' + test.grade, test.subject].filter(Boolean).join(' '),
+   href:inReview ? reviewPage : (test.page || 'CAP-T05-Questions.dc.html'),
+   open:inReview && !draft.step ? {overviewSampleReview:draft.id} : {restoreWork:draft.id}};
+ });
  document.addEventListener('click', event => {
   const sample = event.target.closest('[data-overview-sample-review]');
   if (!sample) return;

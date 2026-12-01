@@ -161,6 +161,16 @@ window.capTeacherClasses = function() {
   return {below, total:totalLearners, lowestClass:{name:lowestClass.name, pct:Math.round(lowestClass.at / lowestClass.total * 100), below:lowestClass.total - lowestClass.at}};
  };
 
+ // 1 Dec: the educator Overview's Class performance card: the average learner score this term, overall and by class.
+ window.capClassPerformance = () => {
+  const roster = classes.flatMap((c, k) => namesOf(c.name, c.total).map((name, i) => {
+   const below = i < c.total - c.at;
+   return {cls:c.name, avg:below ? (lowest[name] ?? 49 - (i % 6)) : 50 + ((i * 37 + k * 11) % 43)};
+  }));
+  const mean = list => Math.round(list.reduce((t, l) => t + l.avg, 0) / list.length);
+  return {overall:mean(roster), classes:classes.map(c => ({name:c.name, pct:mean(roster.filter(l => l.cls === c.name))}))};
+ };
+
  // ---------- Overview: the dashboard moved from the educator Overview ----------
  function barChart() {
   const dim = dimensions[state.dim];

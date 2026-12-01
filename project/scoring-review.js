@@ -76,6 +76,9 @@
    return {id:entry.id, title:entry.title, classLabel:entry.classLabel, href:queueLink(entry), scored:total - left, total, left};
   }).filter(test => test.left > 0),
   isScoreChange: event => event.key === null || assessments.some(entry => event.key.startsWith(scorePrefixFor(entry))),
+  // 1 Dec: each response still to score, for Overview's Needs scoring list.
+  responses: () => assessments.flatMap(entry => pending(entry).map(response => ({name:response.name, photo:response.photo, title:entry.title,
+   classLabel:entry.classLabel, href:scorePage + '?response=' + response.id + (entry === fractions ? '' : '&assessment=' + entry.id)}))),
  };
 
  function mountQueue(list) {

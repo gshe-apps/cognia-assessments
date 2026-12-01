@@ -31,8 +31,8 @@
   const fullDate = new Intl.DateTimeFormat('en-US', {month:'short', day:'numeric', year:'numeric'});
   const monthName = new Intl.DateTimeFormat('en-US', {month:'long', year:'numeric'});
   const longDate = new Intl.DateTimeFormat('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'});
-  let first = weekStart;
-  let view = 'week';
+  let view = 'month';
+  let first = new Date(today.getFullYear(), today.getMonth(), 1);
 
   const workdays = 5;
   const eventsOn = date => data.events.filter(item=>+data.date(item)===+date).sort((a,b)=>a.start-b.start);
@@ -55,7 +55,8 @@
   const listTone = {check:'success',review:'warning',pending:'theme-light',pencil:'secondary'};
   const hero = root.querySelector('.od-hero');
   const title = hero.querySelector('h1');
-  title.textContent = 'Good afternoon, Sara';
+  // 1 Dec: the page is titled Overview, with the calendar on the left and Class performance and Needs scoring on the right.
+  title.textContent = 'Overview';
   const heading = document.createElement('div');
   title.before(heading);
   heading.append(title);
@@ -64,16 +65,20 @@
   calendar.removeAttribute('aria-labelledby');
   calendar.setAttribute('aria-label', 'Assessment calendar');
 
+  // 1 Dec: a month picker with previous and next buttons on the left, and the Week / Month switch on the right.
+  const monthOptions = Array.from({length:12}, (_, i) => new Date(2026, 7 + i, 1));
+  calendar.classList.add('card', 'od-cal-card');
   calendar.innerHTML = `
-   <div class="od-week-toolbar">
-    <div class="od-date-controls" aria-label="Calendar navigation">
-     ${weekButton(-1,'left','Previous week')}
-     <button type="button" class="btn btn-ghost od-week-range" data-calendar-today aria-label="Return to the current week">${icon('calendar')}<span data-week-range aria-live="polite"></span></button>
-     ${weekButton(1,'right','Next week')}
+   <div class="od-week-toolbar od-cal-toolbar">
+    <div class="od-date-controls od-cal-controls" aria-label="Calendar navigation">
+     <select class="select select-md od-cal-month" aria-label="Month" data-calendar-month>${monthOptions.map(d => `<option value="${d.getFullYear()}-${d.getMonth()}">${monthName.format(d)}</option>`).join('')}</select>
+     <span class="text-body-base font-semibold od-cal-range" data-week-range aria-live="polite"></span>
+     ${weekButton(-1,'left','Previous month')}
+     ${weekButton(1,'right','Next month')}
     </div>
-    <div class="button-group button-group-segmented od-week-view" role="group" aria-label="Calendar view">
-     <button type="button" class="btn btn-ghost btn-sm" aria-pressed="true" data-calendar-view="week">Week</button>
-     <button type="button" class="btn btn-ghost btn-sm" aria-pressed="false" data-calendar-view="month">Month</button>
+    <div class="tabs-list od-cal-view" role="group" aria-label="Calendar view">
+     <button type="button" class="tab" aria-pressed="false" data-calendar-view="week">Week</button>
+     <button type="button" class="tab" aria-pressed="true" data-calendar-view="month">Month</button>
     </div>
    </div>
    <div class="od-week-viewport"><div class="od-week-grid" data-overview-days></div></div>`;
@@ -164,41 +169,51 @@
    dialog.showModal();
   }
 
+  // 1 Dec: the month is a 7-day grid of day tiles. A day with an assessment is filled (lavender, or grey for a draft)
+  // and opens its preview; it shows two learner photos and how many more are assigned. More than one on a day: "+N more".
+  const learnerPhotos = ['learner-maria-gonzalez.png','learner-jack-alfredo.png','learner-kathrine-benedict.png'];
+  const learnersOf = item => item.learnerCount || item.scores?.length || 24;
+  const avatars = item => {
+   const k = [...item.id].reduce((t, c) => t + c.charCodeAt(0), 0) % learnerPhotos.length;
+   const pics = [learnerPhotos[k], learnerPhotos[(k + 1) % learnerPhotos.length]];
+   return `<span class="od-avatars" aria-hidden="true">${pics.map(src => `<span class="avatar avatar-sm"><img src="assets/avatars/${src}" alt=""></span>`).join('')}<span class="avatar avatar-sm od-avatars-more text-body-small font-semibold">+${Math.max(0, learnersOf(item) - 2)}</span></span>`;
+  };
   function monthGrid() {
    const start = new Date(first.getFullYear(), first.getMonth(), 1);
    const offset = (start.getDay() + 6) % 7;
-   const skipWeekend = offset >= workdays;
-   const startOfGrid = addDays(start, (skipWeekend ? 7 : 0) - offset);
+   const startOfGrid = addDays(start, -offset);
    const end = new Date(first.getFullYear(), first.getMonth() + 1, 0);
-   const rowCount = Math.ceil((offset + end.getDate()) / 7) - Number(skipWeekend);
-   const eventTile = (item, showDetails = false) => {
-    const time = showDetails ? timeOf(item) : '';
-    const label = showDetails ? [item.title, time, item.classLabel, statusLabels[item.status]] : [item.title, statusLabels[item.status]];
-    return `<a class="od-month-event" data-status="${item.status}" href="${esc(eventLink(item))}" data-overview-event="${esc(item.id)}" aria-haspopup="dialog"
-     aria-label="${esc(label.join(', '))}" title="${esc(item.title)}">
-     ${icon(statusIcon[item.status])}${showDetails ? `<div class="od-month-event-details">
+   const rowCount = Math.ceil((offset + end.getDate()) / 7);
+   const eventTile = item => `<a class="od-month-event" data-status="${item.status}" href="${esc(eventLink(item))}" data-overview-event="${esc(item.id)}" aria-haspopup="dialog"
+     aria-label="${esc([item.title, timeOf(item), item.classLabel, statusLabels[item.status]].join(', '))}">
+     ${icon(statusIcon[item.status])}<div class="od-month-event-details">
       <strong class="text-body-small font-semibold">${esc(item.title)}</strong>
-      <span class="card-description">${esc(time)}</span>
+      <span class="card-description">${esc(timeOf(item))}</span>
       <span class="card-description">${esc(item.classLabel)}</span>
-     </div>` : `<span class="od-month-event-title text-body-small">${esc(item.title)}</span>`}
-    </a>`;
-   };
-   return `<div class="od-month-grid" aria-label="${monthName.format(start)}">
-    ${Array.from({length:workdays},(_,index)=>`<div class="od-month-weekday text-body-small" aria-hidden="true">${dayName.format(addDays(startOfGrid,index))}</div>`).join('')}
-    ${Array.from({length:rowCount * workdays},(_,index)=>{
-     const date = addDays(startOfGrid,Math.floor(index / workdays) * 7 + index % workdays);
+     </div></a>`;
+   return `<div class="od-month-grid od-mgrid" aria-label="${monthName.format(start)}">
+    ${Array.from({length:7},(_,index)=>`<div class="od-month-weekday text-body-base" aria-hidden="true">${dayName.format(addDays(startOfGrid,index))}</div>`).join('')}
+    ${Array.from({length:rowCount * 7},(_,index)=>{
+     const date = addDays(startOfGrid,index);
      const inMonth = date.getMonth() === start.getMonth();
      const items = inMonth ? eventsOn(date) : [];
-     return `<section class="od-month-day${inMonth?'':' od-month-outside'}" aria-label="${longDate.format(date)}">
-      <span class="od-month-date text-body-small" ${+date===+today?'aria-current="date"':''}>${date.getDate()}</span>
-      ${items.slice(0,2).map(item => eventTile(item)).join('')}
-      ${items.length>2?`<div class="od-month-more">
-       <button type="button" class="btn btn-ghost btn-sm" popovertarget="od-month-more-${index}">+${items.length-2} more</button>
+     const main = items[0];
+     const isToday = +date === +today;
+     const label = (inMonth && date.getDate() !== 1) ? String(date.getDate()) : shortDate.format(date);
+     const dateEl = `<span class="od-mcell-date text-body-base font-semibold" ${isToday ? 'aria-current="date"' : ''}>${esc(label)}</span>`;
+     return `<section class="od-mcell${inMonth ? '' : ' od-month-outside'}${main ? ' has-event' : ''}${isToday ? ' is-today' : ''}"${main ? ` data-status="${main.status}"` : ''} aria-label="${longDate.format(date)}">
+      ${main ? `<a class="od-mcell-link" href="${esc(eventLink(main))}" data-overview-event="${esc(main.id)}" aria-haspopup="dialog"
+        aria-label="${esc([main.title, main.classLabel, timeOf(main), statusLabels[main.status], longDate.format(date)].join(', '))}">
+        <span class="od-mcell-top">${dateEl}${avatars(main)}</span>
+        <span class="od-mcell-copy"><span class="text-body-base font-semibold od-mcell-title">${esc(main.title)}</span><span class="text-body-small text-muted-foreground">${esc(main.classLabel)}</span></span>
+       </a>` : `<span class="od-mcell-top">${dateEl}</span>`}
+      ${items.length > 1 ? `<div class="od-month-more">
+       <button type="button" class="btn btn-ghost btn-xs" popovertarget="od-month-more-${index}">+${items.length - 1} more</button>
        <div class="popover od-month-popover" id="od-month-more-${index}" popover aria-label="More assessments on ${longDate.format(date)}">
         <p class="label">${dayName.format(date)} ${shortDate.format(date)}</p>
-        ${items.slice(2).map(item => eventTile(item, true)).join('')}
+        ${items.slice(1).map(eventTile).join('')}
        </div>
-      </div>`:''}
+      </div>` : ''}
      </section>`;
     }).join('')}
    </div>`;
@@ -260,8 +275,12 @@
 
   function draw() {
    const last = addDays(first,4);
-   calendar.querySelector('[data-week-range]').textContent = view==='month' ? monthName.format(first) : shortDate.format(first)+' – '+fullDate.format(last);
-   calendar.querySelector('[data-calendar-today]').setAttribute('aria-label','Return to the current '+view);
+   const month = calendar.querySelector('[data-calendar-month]');
+   const range = calendar.querySelector('[data-week-range]');
+   month.value = `${first.getFullYear()}-${first.getMonth()}`;
+   month.hidden = view !== 'month';
+   range.hidden = view === 'month';
+   range.textContent = view === 'month' ? '' : shortDate.format(first)+' – '+fullDate.format(last);
    calendar.querySelectorAll('[data-week-step]').forEach(button=>{
     const label = (Number(button.dataset.weekStep)<0?'Previous ':'Next ')+view;
     button.setAttribute('aria-label',label);
@@ -272,6 +291,13 @@
    days.dataset.view = view;
    days.innerHTML = view==='month' ? monthGrid() : weekGrid();
   }
+  calendar.addEventListener('change', event => {
+   const pick = event.target.closest('[data-calendar-month]');
+   if (!pick) return;
+   const [y, m] = pick.value.split('-').map(Number);
+   first = new Date(y, m, 1);
+   draw();
+  });
 
   calendar.addEventListener('click', event => {
    const trigger=event.target.closest('[data-overview-event]');
@@ -293,12 +319,47 @@
     if (nextView==='week' && first.getDay()!==1) {
      first = monthName.format(first)===monthName.format(today) ? weekStart : addDays(first,(8-first.getDay())%7);
     }
+    if (nextView==='month') first = new Date(first.getFullYear(), first.getMonth(), 1);
     view = nextView;
    } else if (event.target.closest('[data-calendar-today]')) first = view==='month' ? today : weekStart;
    else return;
    draw();
   });
   draw();
+  side();
+ }
+
+ // 1 Dec: the right-hand column: Class performance (average score this term, by class, the same learners as Results)
+ // and Needs scoring (the responses still to score, each opening its response, then the scoring queue).
+ function side() {
+  const home = document.querySelector('.od-home');
+  if (!home) return;
+  home.querySelector('[data-overview-priorities]')?.remove();
+  home.classList.add('has-side');
+  home.querySelector('#od-calendar-heading')?.classList.add('sr-only');
+  const esc = text => String(text ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const chevron = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>';
+  const perf = window.capClassPerformance?.();
+  const todo = window.capScoringQueue?.responses?.() || [];
+  let aside = home.querySelector('[data-overview-side]');
+  if (!aside) { aside = document.createElement('aside'); aside.className = 'od-side'; aside.setAttribute('aria-label', 'Class summary'); aside.dataset.overviewSide = ''; home.append(aside); }
+  aside.innerHTML = `${perf ? `<section class="card od-perf" aria-labelledby="od-perf-title"><div class="card-content od-perf-body">
+    <h2 class="text-body-base font-semibold" id="od-perf-title">Class performance</h2>
+    <p class="od-perf-value"><span class="text-heading font-semibold">${perf.overall}%</span><span class="text-body-small">Average score this term</span></p>
+    <ul class="od-perf-list" role="list">${perf.classes.map(c => `<li class="od-perf-row">
+     <span class="text-body-small">${esc(c.name)}</span><span class="text-body-small font-semibold">${c.pct}%</span>
+     <span class="progress od-perf-bar" role="progressbar" aria-label="${esc(c.name)} average score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}" style="--value: ${c.pct}%"><span class="progress-indicator"></span></span>
+    </li>`).join('')}</ul>
+   </div></section>` : ''}
+   <section class="card od-scoring" aria-labelledby="od-scoring-title"><div class="card-content od-scoring-body">
+    <div class="od-scoring-head"><h2 class="text-body-base font-semibold" id="od-scoring-title">Needs scoring</h2>${todo.length ? `<span class="badge badge-secondary">${todo.length}</span>` : ''}</div>
+    ${todo.length ? `<div class="item-group item-group-divided od-scoring-list" role="list">${todo.slice(0, 3).map(t => `<div role="listitem"><a class="item od-scoring-item" href="${esc(t.href)}">
+      <span class="avatar avatar-lg" aria-hidden="true"><img src="${esc(t.photo)}" alt=""></span>
+      <span class="item-content"><span class="item-title">${esc(t.name)}</span><span class="item-description">${esc(t.title)}</span></span>
+      <span class="item-actions">${chevron}</span>
+     </a></div>`).join('')}</div>` : '<p class="text-body-small text-muted-foreground">Nothing to score right now.</p>'}
+    <a class="btn btn-lg od-scoring-cta" href="CAP-T14-ScoringQueue.dc.html">Open scoring queue</a>
+   </div></section>`;
  }
  function mount(){
   ready();

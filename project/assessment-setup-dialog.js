@@ -23,30 +23,22 @@
  const resultOptions=['After submission','After all sessions close','Do not show'];
  // Lucide topic icons (lucide-static 1.84), keyed by the library's topicIcon.
  const TOPIC_ICONS=window.cogniaTopicIcons||{};
- // Both library entry points use the same card content and spacing.
+ // 1 Dec: the library cards here are the same as on the Assessments screen (assessment-catalogue.js libraryCard):
+ // a topic icon tile with the title and grade and subject, the description, then tests, items and the standard.
  function libraryCardMarkup(assessment){
   const svg=paths=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   const file=svg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>');
-  const help=svg('<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3m.08 4h.01"/>');
-  const clock=svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>');
+  const rows=svg('<path d="M3 5h.01"/><path d="M3 12h.01"/><path d="M3 19h.01"/><path d="M8 5h13"/><path d="M8 12h13"/><path d="M8 19h13"/>');
   const tests=assessment.tests||[assessment],count=assessment.testCount??tests.length;
   const itemCount=tests.reduce((total,test)=>total+(test.questions||test.items||[]).length,0);
-  const explicitMinutes=Number(assessment.estimatedMinutes??tests[0]?.estimatedMinutes);
-  const minutes=explicitMinutes>0?explicitMinutes:itemCount*2;
-  const descriptions={fractions:'Practise fraction equivalence, addition and subtraction.',algebra:'Solve equations and evaluate simple expressions.',reading:'Read short texts and use evidence to answer questions.',shapes:'Explore shapes, angles, lines and symmetry.'};
-  const description=assessment.cardDescription||tests[0]?.cardDescription||descriptions[assessment.id]||assessment.description||tests[0]?.description||'';
-  // 30 Nov: a topic icon in the product accent, the standard as a badge, then grade and subject above the title.
-  const topics=TOPIC_ICONS;
+  const plural=(n,word)=>n+' '+word+(n===1?'':'s');
+  const description={fractions:'Assess learners’ understanding of adding and subtracting fractions with unlike denominators.',algebra:'Check understanding of expressions, equations and foundational algebra.',reading:'Review reading comprehension, evidence and understanding of a text.',shapes:'Explore shapes, their attributes and geometric reasoning.'}[assessment.id]||assessment.description||tests[0]?.description||'Review understanding with this ready-to-use assessment.';
   const topic=assessment.topicIcon||tests[0]?.topicIcon;
-  const topicSvg=`<svg class="icon icon-theme" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${topics[topic]||topics[assessment.subject==='English'?'book':'calculator']}</svg>`;
+  const topicPaths=TOPIC_ICONS[topic]||TOPIC_ICONS[/english/i.test(assessment.subject||'')?'book':'calculator'];
   const standard=assessment.standard||tests[0]?.standard;
-  return `<span class="card assessment-card-back" aria-hidden="true" style="background-color:var(--secondary)"><span class="card-content"></span></span><article class="card assessment-summary-card assessment-library-summary"><div class="card-content assessment-card-body">
-   <div class="assessment-library-card-head">${topicSvg}${standard?`<span class="badge badge-theme-light">${esc(standard)}</span>`:''}</div>
-   <div class="assessment-card-name"><p class="text-body-small text-muted-foreground">Grade ${esc(assessment.grade)} ${esc(assessment.subject)}</p><h2 class="text-body-base font-semibold" title="${esc(assessment.title)}">${esc(assessment.title)}</h2></div>
-   ${description?'<p class="text-body-small text-muted-foreground assessment-library-description">'+esc(description)+'</p>':''}
-   <div class="assessment-card-details"><div class="assessment-card-footer assessment-library-metrics"><span class="text-body-small font-semibold assessment-table-fact">${file}${count} test${count===1?'':'s'}</span><span class="separator separator-vertical" aria-hidden="true"></span><span class="text-body-small font-semibold assessment-table-fact">${help}${itemCount} item${itemCount===1?'':'s'}</span><span class="separator separator-vertical" aria-hidden="true"></span><span class="badge badge-warning" title="${explicitMinutes>0?'Estimated completion time':'Estimated completion time at 2 minutes per item'}">${clock}${minutes} min</span></div></div></div></article>`;
+  return `<span class="card assessment-card-back" aria-hidden="true"><span class="card-content"></span></span><article class="card tests-card assessment-summary-card"><div class="card-content tests-card-body"><div class="tests-card-head"><span class="item-media item-media-icon tests-card-icon">${svg(topicPaths||'')}</span><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${esc(assessment.title)}">${esc(assessment.title)}</h2><p class="text-body-small text-muted-foreground">Grade ${esc(assessment.grade)} ${esc(assessment.subject)}</p></div></div>${description?`<p class="text-body-base text-muted-foreground tests-card-description">${esc(description)}</p>`:''}<div class="tests-card-footer"><span class="assessment-card-facts"><span class="text-body-small font-semibold assessment-table-fact">${file}${plural(count,'test')}</span><span class="text-body-small font-semibold assessment-table-fact">${rows}${plural(itemCount,'item')}</span></span>${standard?`<span class="badge badge-secondary" title="Standard">${esc(standard)}</span>`:''}</div></div></article>`;
  }
- function create({host, initial, onSubmit, onClose, onDelete, heading, submitLabel, showSettings=true, showAssessmentTitle=false, allowLibrary=false, asPage=false, onName, onBack}) {
+ function create({host, initial, onSubmit, onClose, onDelete, heading, submitLabel, showSettings=true, showAssessmentTitle=false, allowLibrary=false, asPage=false, onName, onBack, showLibraryChoice=true}) {
   const entryModal=asPage&&Boolean(onName);
   /* Assessment title shows when the first test of a new assessment is created and whenever a test is edited. */
   const forms=window.cogniaAssessmentForms||[];
@@ -180,7 +172,7 @@
    const documentIcon=icon('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>');
    const assessment=make(`<section class="cap-entry-name" aria-labelledby="cap-assessment-details-title" data-entry-title>
     <div class="cap-entry-name-heading">
-     <span class="icon-accent cap-entry-name-icon" aria-hidden="true">${documentIcon}</span>
+     ${entryModal?'':`<span class="icon-accent cap-entry-name-icon" aria-hidden="true">${documentIcon}</span>`}
      <h2 class="text-subheading font-semibold" id="cap-assessment-details-title">Name your assessment</h2>
     </div>
    </section>`);
@@ -331,8 +323,16 @@
    modal.setAttribute('aria-labelledby','cap-setup-page-title');
    modal.querySelector('[data-setup-view="standard"] [data-close-setup]').remove();
    modal.querySelector('#cap-source-scratch').innerHTML=`${documentIcon}New assessment`;
-   modal.querySelector('#cap-source-library').innerHTML=`${layersIcon}Assessment library`;
+   // 1 Dec: the same toggle as the Assessments screen (shared tabs, white selected tab on grey), Assessment library first.
+   const libraryTab=modal.querySelector('#cap-source-library');
+   libraryTab.innerHTML=`${icon('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Assessment library`;
+   libraryTab.parentElement.prepend(libraryTab);
+   libraryTab.parentElement.classList.add('assessment-source-switcher');
   }
+  // 1 Dec: the pop-up opens on document.body, outside the page's themed root, so it takes the Assessments theme itself
+  // (its cards and toggle then use the same accent as the Assessments screen).
+  if(entryModal)modal.classList.add('theme-assessments');
+  if(entryModal&&!showLibraryChoice)modal.classList.add('cap-create-entry-name-only');
   host.append(modal);
   if(entryModal){
    const scrollPanels=[...modal.querySelectorAll('[role="tabpanel"]')];
@@ -374,7 +374,8 @@
    if(!asPage)return;
    find('[data-entry-title]').hidden=showTestDetails;
    find('[data-entry-details]').hidden=!showTestDetails;
-   find('.cap-setup-source-tabs').hidden=showTestDetails;
+   // 1 Dec: from the Assessments screen (already on the library) the pop-up only names a new assessment.
+   find('.cap-setup-source-tabs').hidden=showTestDetails||!showLibraryChoice;
    const scratch=find('#cap-source-scratch-panel');
    scratch.setAttribute('aria-labelledby',showTestDetails?'cap-setup-page-title':'cap-source-scratch');
    if(showTestDetails)scratch.removeAttribute('role');
@@ -382,7 +383,7 @@
    find('.cap-setup-page-heading h1').textContent=showTestDetails?'Test setup':'Create assessment';
    find('.cap-setup-page-heading p').textContent=showTestDetails
     ?'Add the test details and choose settings for how learners take the test.'
-    :'Start a new assessment or choose a ready-made one from the library.';
+    :showLibraryChoice?'Start a new assessment or choose a ready-made one from the library.':'Give your new assessment a name to get started.';
    const progress=find('[data-entry-progress]');
    if(progress)progress.hidden=!showTestDetails;
    if(showTestDetails)progress.querySelector('[data-tf-summary-title]').textContent=title.value.trim();
@@ -390,7 +391,8 @@
    const actions=find('.cap-setup-buttons');
    actions.hidden=!entryModal&&source==='scratch';
    actions.classList.toggle('cap-entry-library-actions',source==='library');
-   submitButton.disabled=source==='library'&&!find('[name="cap-library-test"]:checked');
+   // 1 Dec: in the pop-up, Next: Test details only turns on once the new assessment has a title of at least 4 characters.
+   submitButton.disabled=source==='library'?!find('[name="cap-library-test"]:checked'):entryModal&&!showTestDetails&&title.value.trim().length<4;
   }
   if(asPage&&!entryModal&&window.ResizeObserver){
    const progress=find('[data-entry-progress]');
@@ -420,6 +422,7 @@
     next.click();next.focus();
    };
   });
+  if(entryModal)title.addEventListener('input',renderEntryStage);
   const librarySearch=find('#cap-setup-library-search');
   function filterLibrary(){
    const query=librarySearch.value.trim().toLowerCase();
@@ -430,27 +433,17 @@
     row.hidden=!row.dataset.librarySearch.includes(query)
      || Boolean(subjectFilter&&subjectFilter!==row.dataset.subject)
      || Boolean(gradeFilter&&gradeFilter!==row.dataset.grade);
-    if(asPage&&row.hidden){row.querySelector('input').checked=false;row.querySelector('.assessment-summary-card')?.classList.remove('card-selected');row.removeAttribute('aria-current');}
+    if(asPage&&row.hidden){row.querySelector('input').checked=false;row.removeAttribute('aria-current');}
    }
    find('[data-library-no-results]').hidden=rows.some(row=>!row.hidden);
    renderEntryStage();
   }
   find('[data-clear-entry-filters]')?.addEventListener('click',()=>{modal.querySelectorAll('[data-library-filter]').forEach(select=>{select.value='';});filterLibrary();});
-  const hoverAnimations=new WeakMap();
-  for(const type of ['pointerover','pointerout','focusin','focusout'])modal.addEventListener(type,event=>{
-   const card=event.target.closest('.cap-setup-library-choice.assessment-card-stack');
-   if(!card||card.contains(event.relatedTarget))return;
-   const highlighted=type==='pointerover'||type==='focusin'||(type==='pointerout'?card.matches(':focus-within'):card.matches(':hover'));
-   const front=card.querySelector('.assessment-summary-card'),back=card.querySelector('.assessment-card-back');
-   front.style.boxShadow=highlighted?'var(--shadow-lg)':'';
-   const previous=getComputedStyle(back).backgroundColor;hoverAnimations.get(back)?.cancel();
-   back.style.backgroundColor=highlighted?'var(--accent-400)':'var(--secondary)';
-   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)hoverAnimations.set(back,back.animate([{backgroundColor:previous},{backgroundColor:getComputedStyle(back).backgroundColor}],{duration:200,easing:'ease-in-out'}));
-  });
+  // 1 Dec: hover and the picked card are styled like the Assessments screen cards (educator.css), not here.
   librarySearch?.addEventListener('input',filterLibrary);
   modal.querySelectorAll('[data-library-filter]').forEach(filter=>filter.addEventListener('change',filterLibrary));
   modal.querySelectorAll('[name="cap-library-test"]').forEach(input=>input.onchange=()=>{
-   modal.querySelectorAll('.cap-setup-library-choice').forEach(row=>{const on=row.querySelector('input').checked;row.setAttribute('aria-current',String(on));row.querySelector('.assessment-summary-card')?.classList.toggle('card-selected',on);});
+   modal.querySelectorAll('.cap-setup-library-choice').forEach(row=>{const on=row.querySelector('input').checked;row.setAttribute('aria-current',String(on));});
    find('[data-library-error]').hidden=true;
    renderEntryStage();
   });

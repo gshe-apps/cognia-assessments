@@ -20,6 +20,7 @@
     { key: 'type', label: 'Type' },
   ];
   const BANKS = { cognia: 'Cognia banks', teacher: 'My banks', specialist: 'Content specialist banks' };
+  const NOTES = { bank: 'Select which item banks to include in your results.', grade: 'Select the grades to include.', subject: 'Select the subjects to include.', dok: 'Select the depth of knowledge levels to include.', standard: 'Select the standards to include.', type: 'Select the item types to include.' };
   const SUBJECTS = { Mathematics: 'Mathematics', English: 'English language arts' };
   const label = (key, value) => key === 'bank' ? BANKS[value] || value : key === 'grade' ? 'Grade ' + value : key === 'subject' ? SUBJECTS[value] || value : key === 'dok' ? 'DOK ' + value : value;
   const empty = () => Object.fromEntries(CATEGORIES.map(({ key }) => [key, []]));
@@ -146,6 +147,9 @@
       library.focus({ preventScroll: true });
     });
     function openGroups() {
+      // 1 Dec: the Choose a group pop-up no longer opens. The Item bank filter in Filters does the same job,
+      // so Add your items opens straight on the full item list.
+      return;
       if (groupDone || applied.bank.length || choice.open) return;
       if (library.closest('[hidden]') || page.classList.contains('uc-locked') || document.querySelector('dialog[open]')) return;
       drawCards();
@@ -231,7 +235,7 @@
       <div class="uc-filters-body">
         <nav class="uc-filters-nav" aria-label="Filter by" data-nav></nav>
         <section class="uc-filters-panel" aria-labelledby="uc-filters-panel-title">
-          <h3 class="text-body-base font-semibold" id="uc-filters-panel-title" data-panel-title></h3>
+          <div class="uc-filters-head"><h3 class="text-body-base font-semibold" id="uc-filters-panel-title" data-panel-title></h3><p class="text-body-small text-muted-foreground" data-panel-note></p></div>
           <fieldset class="uc-filters-options" data-options><legend class="sr-only" data-panel-legend></legend></fieldset>
         </section>
       </div>
@@ -254,6 +258,8 @@
       drawNav();
       const category = CATEGORIES.find((c) => c.key === current);
       dialog.querySelector('[data-panel-title]').textContent = category.label;
+      // 1 Dec: a one-line description under the heading, as on the Items page's Filters pop-up.
+      dialog.querySelector('[data-panel-note]').textContent = NOTES[current] || '';
       dialog.querySelector('[data-panel-legend]').textContent = category.label;
       // Every value found in the item list, plus any already ticked, with how many items it would show.
       const values = [...new Set([...all.flatMap((r) => r.values[current]), ...draft[current]])].sort((a, b) => label(current, a).localeCompare(label(current, b), undefined, { numeric: true }));

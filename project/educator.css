@@ -4814,11 +4814,11 @@ html body.item-method-reference .cap-root .btn.solid {
 }
 .scoring-queue-response { gap:var(--space-3); padding:var(--space-4); }
 @media (hover: hover) {
-  :is(.scoring-queue-response, .cap-setup-library-choice:where(.cap-setup-modal *)):hover { box-shadow:var(--shadow-sm); }
+  .scoring-queue-response:hover { box-shadow:var(--shadow-sm); }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  :is(.scoring-queue-response, .cap-setup-library-choice:where(.cap-setup-modal *)) { transition:transform var(--duration) ease-out, box-shadow var(--duration) ease-out; }
-  :is(.scoring-queue-response, .cap-setup-library-choice:where(.cap-setup-modal *)):hover { transform:translateY(calc(-1 * var(--space-1))); }
+  .scoring-queue-response { transition:transform var(--duration) ease-out, box-shadow var(--duration) ease-out; }
+  .scoring-queue-response:hover { transform:translateY(calc(-1 * var(--space-1))); }
 }
 .scoring-queue-response > .btn {
   justify-content:space-between;
@@ -5876,8 +5876,9 @@ svg:not(.text-muted-foreground):is(:has(> path[d="M12 16v-4"]), :has(> line[x1="
 .ib-question-actions { display:flex; justify-content:flex-end; align-items:center; gap:var(--space-1); }
 .ib-support { container-type:inline-size; }
 .ib-information-disclosure { border-radius:var(--radius); }
-.ib-information-trigger { display:flex; justify-content:space-between; box-sizing:border-box; width:100%; padding:var(--space-2) var(--space-4); border-radius:var(--radius); background-color:color-mix(in srgb, var(--secondary) 25%, var(--card)); }
-.ib-information-disclosure[open] { background-color:color-mix(in srgb, var(--secondary) 25%, var(--card)); }
+.ib-information-trigger { display:flex; justify-content:space-between; box-sizing:border-box; width:100%; padding:var(--space-2) var(--space-4); border-radius:var(--radius); }
+/* 1 Dec: Additional information has no fill. */
+.ib-information-disclosure[open] { background-color:transparent; }
 .ib-information-disclosure[open] > summary svg { transform:rotate(180deg); }
 .ib-information-disclosure > .ib-support-content { padding:0 var(--space-4) var(--space-4); }
 .ib-support-tabs .tab[aria-selected="false"] { border-color:transparent; background-color:var(--card); }
@@ -5891,6 +5892,10 @@ svg:not(.text-muted-foreground):is(:has(> path[d="M12 16v-4"]), :has(> line[x1="
 .ib-analysis-highlight { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); min-height:var(--space-16); }
 .ib-analysis-highlight .item { padding:var(--space-2) var(--space-3); }
 .ib-analysis-highlight .item { white-space:nowrap; }
+/* 1 Dec: the Item analysis values (12, 110, 120 ft²) sit on the card with no grey fill. */
+.ib-analysis-highlight .item.item-muted { background-color:transparent; background-image:none; padding-inline:0; }
+/* 1 Dec: the Associated assessments cards have no list bullets. */
+.ib-associated-list { padding:0; list-style:none; }
 @container (max-width: 560px) {
  .ib-analysis-details { grid-template-columns:minmax(0,1fr); }
 }
@@ -6601,12 +6606,12 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .tests-card-head { display:flex; align-items:center; gap:var(--space-3); min-width:0; }
 .tests-card-icon.item-media-icon { color:var(--foreground); flex:none; background-color:var(--background); transition:background-color var(--duration), color var(--duration); }
 .tests-card-icon svg { color:inherit; }
-/* 30 Nov: hovering a test card fills it with Assessments accent (--accent-400); its text, icon and badges turn white and the
+/* 30 Nov: hovering a test card (and, from 1 Dec, hovering or picking a card in the Create assessment pop-up) fills it with Assessments accent (--accent-400); its text, icon and badges turn white and the
    icon tile and badges become a 10% white wash, so they barely show. */
 .tests-card { transition:background-color var(--duration), color var(--duration); }
-:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible) .tests-card { background-color:var(--accent-400); color:var(--primary-foreground); }
-:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible) .tests-card :is(.text-muted-foreground, h2, p, span, .assessment-table-fact, .assessment-table-fact svg, [class*="-value"]) { color:var(--primary-foreground); }
-:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible) .tests-card :is(.tests-card-icon, .badge) { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
+:is(:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible), .cap-setup-library-list .cap-setup-library-choice:is(:hover, :focus-within, [aria-current="true"])) .tests-card { background-color:var(--accent-400); color:var(--primary-foreground); }
+:is(:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible), .cap-setup-library-list .cap-setup-library-choice:is(:hover, :focus-within, [aria-current="true"])) .tests-card :is(.text-muted-foreground, h2, p, span, .assessment-table-fact, .assessment-table-fact svg, [class*="-value"]) { color:var(--primary-foreground); }
+:is(:is(.tests-card-grid, .assessment-card-grid) a.card-link:is(:hover, :focus-visible), .cap-setup-library-list .cap-setup-library-choice:is(:hover, :focus-within, [aria-current="true"])) .tests-card :is(.tests-card-icon, .badge) { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
 .tests-card-title { display:grid; gap:0; min-width:0; }
 .tests-card-title p { margin:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .tests-card-title h2 { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
@@ -6857,6 +6862,13 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .uc-filters-nav-item { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3); border: 0; border-radius: var(--radius); background: transparent; color: var(--foreground); font: inherit; font-size: var(--text-body-base); text-align: left; cursor: pointer; }
 .uc-filters-nav-item:hover { background-image: linear-gradient(var(--hover-overlay), var(--hover-overlay)); }
 .uc-filters-nav-item[aria-current="true"] { background-image: linear-gradient(var(--hover-overlay), var(--hover-overlay)); font-weight: 600; }
+/* 1 Dec: same look as the Items Filters pop-up: a very light grey side panel, the chosen filter in accent-400 with white text,
+   and a one-line description under the filter's heading. */
+.uc-filters-nav { background-color:color-mix(in srgb, var(--secondary) 50%, var(--background)); }
+.uc-filters-nav-item[aria-current="true"], .uc-filters-nav-item[aria-current="true"]:hover { background-color:var(--accent-400); background-image:none; color:var(--primary-foreground); }
+.uc-filters-nav-item[aria-current="true"] .badge { background-color:var(--card); color:var(--foreground); }
+.uc-filters-head { display:grid; gap:var(--space-1); }
+.uc-filters-head :is(h3,p) { margin:0; }
 .uc-filters-panel { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; min-height: 0; }
 .uc-filters-options { display: flex; flex-direction: column; flex: 1; gap: var(--space-3); min-height: 0; margin: 0; padding: 0; border: 0; overflow-y: auto; }
 .uc-filters-option { align-items: center; }
@@ -7166,7 +7178,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .cap-view-toggle > .btn .icon { color:inherit; }
 .cap-view-toggle .btn:focus-visible { outline-offset: calc(-1 * var(--space-1)); }
 .cap-create-entry-dialog {
- width:min(60rem,calc(100% - var(--space-8)));
+ width:min(68rem,calc(100% - var(--space-8)));
  max-width:none;
  height:min(42rem,calc(100dvh - var(--space-8)));
  padding:var(--space-10);
@@ -7175,8 +7187,15 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .cap-create-entry-dialog .cap-setup-page-heading { flex-shrink:0; }
 .cap-create-entry-dialog .cap-setup-fields { grid-template-rows:auto minmax(0,1fr); overflow:hidden; }
 .cap-create-entry-dialog .cap-setup-source-tabs { justify-self:start; }
+/* 1 Dec: from the Assessments screen the pop-up only names a new assessment, so it is smaller. */
+.cap-create-entry-dialog.cap-create-entry-name-only { width:min(40rem,calc(100% - var(--space-8))); height:min(30rem,calc(100dvh - var(--space-8))); }
+/* 1 Dec: the pop-up's library cards are the Assessments screen cards (the pop-up is 68rem wide so they get the same width); if a column is still narrower, so the facts stay on one line each and the standard drops below when there is no room. */
+.cap-setup-library-list .assessment-table-fact { white-space:nowrap; }
+.cap-setup-library-list .assessment-card-facts { gap:var(--space-3); }
+.cap-setup-library-list .tests-card-footer { flex-wrap:wrap; gap:var(--space-2); }
 .cap-create-entry-dialog [role="tabpanel"] { min-height:0; overflow:auto; padding:var(--space-2); }
-.cap-create-entry-dialog #cap-source-scratch-panel:not([hidden]) { display:grid; align-items:safe center; padding-block-end:var(--space-12); }
+/* 1 Dec: the New assessment step (no icon) sits in the vertical middle of the pop-up. */
+.cap-create-entry-dialog #cap-source-scratch-panel:not([hidden]) { display:grid; align-items:safe center; padding-block-end:var(--space-20); }
 .cap-create-entry-dialog .cap-entry-name { inline-size:min(100%,40rem); }
 .cap-create-entry-dialog .cap-setup-library-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); padding-block-start:var(--space-3); }
 .cap-create-entry-dialog .cap-entry-library-paper { gap:var(--space-2); padding:var(--space-4); }
@@ -7187,6 +7206,14 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .cap-create-entry-dialog .cap-entry-library-tools { grid-template-columns:minmax(0,1fr) auto; }
 .cap-create-entry-dialog .cap-entry-library-tools > .search { grid-column:auto; }
 .cap-create-entry-dialog .cap-setup-library-list { padding-block-start:var(--space-6); }
+/* 1 Dec: library cards get 32px between rows so the folded tab of a card never touches the card above. The list scrolls
+   down to the bottom of the Use assessment button, which floats over the cards at the bottom right. */
+.cap-create-entry-dialog .cap-setup-library-list { row-gap:var(--space-8); }
+.cap-create-entry-dialog:has(.cap-entry-library-actions:not([hidden])) .cap-setup-view { position:relative; }
+.cap-create-entry-dialog .cap-setup-buttons.cap-entry-library-actions { position:absolute; inset-inline-end:var(--space-2); inset-block-end:0; z-index:10; }
+.cap-create-entry-dialog #cap-source-library-panel { padding-block-end:var(--space-16); }
+/* The pop-up's disabled main button (Use assessment, Next: Test details) stays solid: grey with muted text instead of see-through. */
+.cap-create-entry-dialog [data-submit-setup]:disabled { opacity:1; background-color:var(--secondary); color:var(--muted-foreground); }
 .cap-setup-page .cap-setup-library-choice.assessment-card-stack { display:flex; }
 .cap-setup-library-choice .assessment-summary-card { flex:1; min-width:0; }
 
@@ -7349,7 +7376,8 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .classes-roster .cl-acc { justify-content:flex-end; min-inline-size:var(--space-6); }
 
 /* Results landing view and its class / learner destinations. */
-.results-hub { display:grid; gap:var(--space-8); padding-block:var(--space-4); }
+/* 1 Dec: the same 1320px page width as Items, Tests and Assessments. */
+.results-hub { display:grid; gap:var(--space-8); padding-block:var(--space-4); width:100%; max-width:1320px; margin-inline:auto; box-sizing:border-box; }
 .results-hub :is(h1,h2,h3,p) { margin:0; }
 .results-hub-nav { width:fit-content; }
 .results-hub-section { display:grid; gap:var(--space-4); }
@@ -7383,6 +7411,65 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 /* 30 Nov: Results views (Overview, Classes, Learners). Layout only. */
 .rh-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); }
 .rh-panel { display:grid; gap:var(--space-12); min-width:0; }
+/* 1 Dec: Results Overview: the view switch with the task pills on its right; Results by class and by topic on the page,
+   Key takeaways and Learners below benchmark in cards beside them. */
+.rh-pills { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-4); }
+.rh-pill.alert { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-2) var(--space-4) var(--space-2) var(--space-2); border-radius:var(--rounded-full); color:var(--foreground); text-decoration:none; }
+.rh-pill.alert > svg { margin:0; color:var(--foreground); }
+.rh-pill-icon { display:inline-grid; place-items:center; width:var(--space-10); height:var(--space-10); flex:none; border-radius:var(--rounded-full); }
+.rh-pill-icon svg { width:var(--space-6); height:var(--space-6); }
+.rh-pill-icon.is-warning { background-color:color-mix(in srgb, var(--warning) 18%, var(--card)); color:var(--warning); }
+.rh-pill-icon.is-success { background-color:color-mix(in srgb, var(--success) 14%, var(--card)); color:var(--success); }
+.rh-ov.rh-ov-grid { gap:var(--space-12) var(--space-10); align-items:start; min-width:0; }
+.rh-side-card.card { padding-block:var(--space-8); }
+.rh-side-card > .card-content { padding-inline:var(--space-6); }
+.rh-side-card .rh-heading-count { white-space:nowrap; }
+/* Everything in the side cards stays inside the card. */
+.rh-side-card { min-width:0; }
+.rh-side-card > .rh-ov-section { grid-template-columns:minmax(0,1fr); min-width:0; }
+.rh-ov-titles { display:grid; gap:var(--space-1); min-width:0; }
+.rh-ov-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:var(--space-12) var(--space-16); }
+.rh-ov-section { display:grid; align-content:start; gap:var(--space-6); min-width:0; }
+.rh-ov-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); }
+.rh-ov-link svg { width:var(--space-4); height:var(--space-4); }
+/* Bars: one series on a 0 to 100% axis; below the benchmark in destructive red, otherwise the accent; 4px rounded tops. */
+.rh-bars { display:grid; grid-template-columns:auto minmax(0,1fr); grid-template-rows:14rem auto; column-gap:var(--space-4); row-gap:var(--space-2); padding-inline-end:calc(var(--space-24) + var(--space-12)); }
+.rh-bars-axis { position:relative; min-width:var(--space-10); }
+.rh-bars-axis > span { position:absolute; inset-inline-end:0; bottom:calc(var(--at) * 1%); transform:translateY(50%); line-height:1; }
+.rh-bars-plot { position:relative; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--space-4); align-items:end; border-bottom:1px solid var(--border); }
+.rh-bars-grid { position:absolute; inset-inline:0; bottom:calc(var(--at) * 1%); border-top:1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.rh-bars-bench { position:absolute; inset-inline:0; bottom:calc(var(--at) * 1%); z-index:10; border-top:1px dashed var(--muted-foreground); pointer-events:none; }
+.rh-bars-bench-label { position:absolute; left:calc(100% + var(--space-3)); top:0; transform:translateY(-50%); white-space:nowrap; }
+.rh-bars-col { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:var(--space-2); height:100%; min-width:0; }
+.rh-bars-bar { position:relative; width:100%; max-width:6rem; height:calc(var(--at) * 1%); min-height:var(--space-1); padding:0; border:0; border-radius:4px 4px 0 0; cursor:pointer; }
+.rh-bars-value { line-height:1; }
+.rh-bars-bar.is-above { background-color:var(--accent-400); }
+.rh-bars-bar.is-below { background-color:color-mix(in srgb, var(--destructive) 30%, var(--card)); }
+.rh-bars-bar:is(:hover, :focus-visible).is-above { background-color:color-mix(in srgb, var(--accent-400) 85%, var(--foreground)); }
+.rh-bars-bar:is(:hover, :focus-visible).is-below { background-color:color-mix(in srgb, var(--destructive) 50%, var(--card)); }
+.rh-bars-tip { position:absolute; bottom:calc(100% + var(--space-2)); left:50%; transform:translateX(-50%); display:grid; gap:var(--space-1); width:max-content; text-align:start; opacity:0; visibility:hidden; pointer-events:none; z-index:30; }
+.rh-bars-bar:is(:hover, :focus-visible) .rh-bars-tip { opacity:1; visibility:visible; }
+.rh-bars-names { grid-column:2; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--space-4); text-align:center; }
+/* Key takeaways and learners below benchmark: divided rows with a tinted icon tile or an avatar. */
+.rh-takes { margin:0; padding:0; list-style:none; }
+.rh-take { display:flex; align-items:center; gap:var(--space-4); padding-block:var(--space-4); }
+.rh-take:first-child { padding-block-start:0; }
+.rh-take p { margin:0; }
+.rh-take-icon { display:inline-grid; place-items:center; width:var(--space-12); height:var(--space-12); flex:none; border-radius:var(--radius-xl); }
+.rh-take-icon svg { width:var(--space-6); height:var(--space-6); }
+.rh-take-icon.is-destructive { background-color:var(--destructive-light); color:var(--destructive); }
+.rh-take-icon.is-success { background-color:var(--success-light); color:var(--success); }
+.rh-take-icon.is-accent { background-color:var(--accent-100); color:var(--accent-400); }
+.rh-topics { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:0; padding:0; list-style:none; }
+.rh-topics > li { padding-inline:var(--space-3); }
+.rh-topics > li + li { border-inline-start:1px solid color-mix(in srgb, var(--border) 60%, transparent); }
+.rh-topic { display:grid; justify-items:center; gap:var(--space-1); text-align:center; color:inherit; text-decoration:none; border-radius:var(--radius); }
+.rh-topic-ring.progress-ring { width:7rem; height:7rem; margin-block-end:var(--space-3); }
+.rh-topic-ring .progress-ring-track { stroke:var(--secondary); }
+.rh-below { margin:0; padding:0; list-style:none; }
+.rh-below-row.item { padding-inline:0; padding-block:var(--space-3); }
+@media(max-width:1100px) { .rh-ov-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:700px) { .rh-topics { grid-template-columns:repeat(2,minmax(0,1fr)); } .rh-bars { padding-inline-end:0; } .rh-bars-bench-label { display:none; } }
 .rh-attention { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-6); }
 .rh-card-link { justify-self:start; }
 .rh-heading-count { display:flex; align-items:center; gap:var(--space-2); }
@@ -7436,19 +7523,36 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .item-bank-page .item-bank-browser { gap:var(--space-4); min-width:0; }
 .item-bank-page .assessment-detail-question-card { min-width:0; }
 .item-bank-page .item-bank-rows { display:flex; flex-direction:column; gap:var(--space-3); }
+/* 1 Dec: each question row sits on a white card; the button fills it edge to edge, so the selected fill follows the card's corners. */
+.item-bank-page .item-bank-rows .ib-row-card { padding:0; gap:0; overflow:hidden; }
+/* 1 Dec: rows show the question on up to two lines, with its type and DOK badges on the right before the chevron (no type icon). */
+.item-bank-page .item-bank-rows .item { align-items:center; gap:var(--space-4); padding:var(--space-4) var(--space-6); }
+.item-bank-page .item-bank-rows .ib-row-stem { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; }
+/* 1 Dec: each row shows its item type as a small grey eyebrow above the question. */
+.item-bank-page .item-bank-rows .item-content { gap:var(--space-1); }
+.item-bank-page .item-bank-rows .item[aria-pressed="true"] .ib-row-stem { color:inherit; }
+.item-bank-page .item-bank-rows .item[aria-pressed="true"] .ib-row-type { color:color-mix(in srgb, var(--primary-foreground) 80%, transparent); }
+/* The row chevron matches the Additional information chevron (16px, muted grey); on the selected row it stays white. */
+.item-bank-page .item-bank-rows .item > svg { width:var(--space-4); height:var(--space-4); flex:none; color:var(--muted-foreground); }
+.item-bank-page .item-bank-rows .item[aria-pressed="true"] > svg { color:inherit; }
+/* 1 Dec: the question list flows down the page (no inner scroll box); the preview sticks below the top while you scroll the list. */
+.item-bank-page .tests-preview-scroll { max-height:none; overflow:visible; }
+.item-bank-page .item-bank-layout .assessment-detail-question-card { position:sticky; inset-block-start:var(--space-6); }
+@media(max-width:800px) { .item-bank-page .item-bank-layout .assessment-detail-question-card { position:static; } }
 /* 30 Nov: each item shows its type as an icon in the shared 40px icon tile; the preview title wraps at a readable width. */
 .item-bank-page .ib-type-icon { flex:none; }
 .item-bank-page .item-bank-rows .item-description { align-items:center; }
 .item-bank-page #ib-item-question { max-width:32rem; }
 /* 30 Nov: item rows (no fill, no border). The type icon is Assessments accent (--accent-400) on a grey (--secondary) tile; hovering a row turns the
    tile accent with a white icon, like the analysis tiles (.ib-tile). The selected row keeps its own colours. */
-.item-bank-page .item-bank-rows .ib-type-icon { background-color:var(--secondary); color:var(--accent-400); transition:background-color var(--duration), color var(--duration); }
+.item-bank-page .item-bank-rows .ib-type-icon { background-color:var(--secondary); color:var(--accent-400); transition:none; }
 .item-bank-page .item-bank-rows .item:not([aria-pressed="true"]):is(:hover, :focus-visible) .ib-type-icon { background-color:var(--accent-400); color:var(--primary-foreground); }
 .item-bank-page .item-bank-rows .item .ib-type-icon svg, .item-bank-page .item-bank-preview-header .ib-type-icon svg { color:inherit; }
 .item-bank-page .item-bank-preview-header .ib-type-icon { background-color:var(--accent-400); color:var(--primary-foreground); }
 /* Selected row: a quiet 10% white tile with a white icon, and the badges as soft white pills, so the dark row stays calm. */
 .item-bank-page .item-bank-rows .item[aria-pressed="true"] .ib-type-icon { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
 .item-bank-page .item-bank-rows .item[aria-pressed="true"] .badge { background-color:color-mix(in srgb, var(--primary-foreground) 10%, transparent); color:var(--primary-foreground); }
+
 /* The question box hugs its content, so Additional information follows it directly. */
 .item-bank-page .assessment-detail-item-card { flex:0 0 auto; }
 .item-bank-page .item-bank-layout .assessment-detail-question-card { align-self:start; }
@@ -7459,7 +7563,56 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .item-bank-question-tags { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
 .item-bank-page .ib-controls { display:grid; gap:var(--space-4); }
 .item-bank-page .ib-results-heading { gap:var(--space-3); }
+.item-bank-page .item-bank-layout { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
 .item-bank-page .item-bank-wide { grid-template-columns:minmax(0,1fr); }
+/* 1 Dec: like Tests and Assessments, the bank search and an icon-only Filters button sit on the right of the source tabs. */
+.item-bank-page .ib-toolbar-end .ib-bank-slot { width:24rem; max-width:100%; }
+.item-bank-page .ib-bank-slot .ib-item-search { width:100%; }
+/* 1 Dec: the Items Filters pop-up: the filters as tabs down a light grey side panel (
+   with how many are picked; the chosen one is accent-400 with white text), the chosen filter's checkbox list with item counts on the right, then the actions. */
+.ib-filter-dialog.dialog { width:min(46rem,calc(100% - var(--space-8))); max-width:none; }
+.ib-filter-dialog .dialog-header { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.ib-filter-body { display:grid; grid-template-columns:13rem minmax(0,1fr); gap:var(--space-6); align-items:start; }
+.ib-filter-tabs.tabs-list { display:grid; gap:var(--space-1); width:auto; height:auto; padding:var(--space-2); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--secondary) 50%, var(--background)); }
+.ib-filter-tabs .tab { display:flex; justify-content:space-between; width:100%; height:var(--space-10); padding-inline:var(--space-3); border:0; border-radius:var(--radius); background-color:transparent; color:var(--foreground); box-shadow:none; }
+.ib-filter-tabs .tab[aria-selected="true"], .ib-filter-tabs .tab[aria-selected="true"]:hover { background-color:var(--accent-400); background-image:none; color:var(--primary-foreground); }
+.ib-filter-count.badge { min-width:var(--space-6); justify-content:center; background-color:var(--secondary); color:var(--foreground); }
+.ib-filter-tabs .tab[aria-selected="true"] .ib-filter-count { background-color:var(--card); color:var(--foreground); }
+.ib-filter-panel { display:grid; align-content:start; gap:var(--space-4); min-width:0; }
+.ib-filter-head { display:grid; gap:var(--space-1); }
+.ib-filter-head :is(h3,p) { margin:0; }
+.ib-filter-options { max-height:18rem; overflow-y:auto; gap:0; }
+.ib-filter-option.item { gap:var(--space-3); padding:var(--space-2); cursor:pointer; }
+.ib-filter-option .item-content { flex:1; }
+.ib-filter-footer { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.ib-filter-actions { display:flex; align-items:center; gap:var(--space-3); }
+@media(max-width:600px) { .ib-filter-body { grid-template-columns:minmax(0,1fr); } }
+/* 1 Dec: a small coral dot on the Filters icon while any filter is applied. */
+.item-bank-page .ib-filter-trigger { position:relative; }
+.item-bank-page .ib-filter-dot { position:absolute; inset-block-start:var(--space-2); inset-inline-end:var(--space-2); width:var(--space-2); height:var(--space-2); border-radius:50%; background-color:var(--brand-coral); }
+.item-bank-page .item-bank-browser { align-self:start; }
+/* 1 Dec: with the filters closed their empty slot takes no gap, so the first question lines up with the top of the preview card. */
+.item-bank-page .item-bank-browser > .ib-controls:not(.has-any) { display:none; }
+@media(max-width:700px) { .item-bank-page .ib-toolbar-end { width:100%; } .item-bank-page .ib-toolbar-end .ib-bank-slot { flex:1; width:auto; } }
+
+/* 1 Dec: under the answers, points, item type, DOK and standard each sit in a very light grey tile with an icon, sharing the width equally. */
+.item-bank-page .item-bank-question-facts { display:flex; align-items:stretch; gap:var(--space-2); margin:0; }
+.item-bank-page .item-bank-question-facts .item-bank-question-fact.item-muted { padding:var(--space-3) var(--space-2); background-color:color-mix(in srgb, var(--secondary) 50%, var(--background)); }
+.item-bank-page .item-bank-question-facts > sc-if { display:contents; }
+.item-bank-page .item-bank-question-facts .item-bank-question-fact { flex:1 1 0; display:flex; justify-content:center; min-width:0; }
+.item-bank-page .item-bank-question-facts .separator-vertical { height:var(--space-6); flex:none; }
+/* 1 Dec: the answers sit straight on the preview card (no grey box): only the correct one is filled (green). */
+.item-bank-page .item-bank-answers [data-bank-option] { background-color:transparent; }
+/* 1 Dec: a very faint line between answer options. */
+.item-bank-page .item-bank-answers .assessment-detail-options { gap:0; }
+.item-bank-page .item-bank-answers [data-bank-option] + [data-bank-option] { border-top:1px solid color-mix(in srgb, var(--border) 50%, transparent); }
+/* 1 Dec: more breathing room in the preview: 32px between the question and the answers, and between the answers and the facts. */
+.item-bank-page .assessment-detail-question-content > .item-bank-answers { margin-block:var(--space-4); }
+.item-bank-page .item-bank-answers [data-bank-option="true"] { background-color:var(--success-light); }
+.item-bank-page .item-bank-question-fact dd { display:flex; align-items:center; gap:var(--space-2); margin:0; min-width:0; white-space:nowrap; }
+.item-bank-page .item-bank-question-fact dd > sc-if { display:contents; }
+.item-bank-page .item-bank-question-fact svg { width:calc(var(--space-4) + var(--space-1)); height:calc(var(--space-4) + var(--space-1)); flex:none; }
+@media(max-width:800px) { .item-bank-page .item-bank-layout { grid-template-columns:minmax(0,1fr); } }
 .item-bank-page .ib-filters { grid-template-columns:minmax(0,1fr); }
 .item-bank-page .ib-support-content { padding-block-start:var(--space-4); }
 @media(max-width:800px) { .item-bank-page .item-bank-page-heading { flex-wrap:wrap; } }
@@ -7472,7 +7625,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 /* 30 Nov: Tests – a test's own page (?test=<id>). Back arrow before the title, Use test on the right, facts row, item card. */
 .tests-detail-page { display:grid; gap:var(--space-10); }
 .tests-detail-body { display:grid; gap:var(--space-10); min-width:0; }
-.tests-detail-header { margin-block-end:calc(var(--space-6) - var(--space-10)); }
+/* 1 Dec: the title keeps the full 40px page gap above the content below it (was pulled up to 24px), so the data breathes. */
 .tests-detail-header { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:var(--space-2) var(--space-3); align-items:center; }
 .tests-detail-title { margin:0; min-width:0; }
 .tests-detail-back { background-color:var(--card); }
@@ -7480,13 +7633,17 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .tests-detail-copy { display:grid; gap:var(--space-2); min-width:0; }
 .tests-detail-copy h1, .tests-detail-copy p { margin:0; }
 .tests-detail-chips { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-block-start:var(--space-1); }
-.tests-detail-facts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0; margin:0; padding-block:var(--space-6); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--secondary) 40%, var(--background)); }
-.tests-detail-fact { display:flex; align-items:center; gap:var(--space-3); min-width:0; padding-inline:var(--space-6); }
-/* Faint dividers between the facts, asked for on this page. */
-.tests-detail-fact + .tests-detail-fact { border-inline-start:1px solid var(--border); }
-.tests-detail-fact > svg { width:24px; height:24px; flex:none; }
+.tests-detail-facts { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:var(--space-4); margin:0; }
+/* 1 Dec: each fact is its own light grey tile (shared .item-muted), value only, no dividers. */
+.tests-detail-fact { flex-direction:row; align-items:center; gap:var(--space-3); min-width:0; padding:var(--space-4) var(--space-6); }
+/* 1 Dec: the fact tiles are a hint darker than the page (half way from --background to --secondary). */
+.tests-detail-facts .tests-detail-fact.item-muted { background-color:color-mix(in srgb, var(--secondary) 50%, var(--background)); }
+.tests-detail-fact > svg { width:var(--space-6); height:var(--space-6); flex:none; }
+.tests-detail-fact dd { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.tests-detail-fact > div { min-width:0; }
 .tests-detail-fact dd, .tests-detail-fact dt { margin:0; }
-@media(max-width:1100px) { .tests-detail-facts { grid-template-columns:repeat(3,minmax(0,1fr)); row-gap:var(--space-6); } .tests-detail-fact:nth-child(3n+1) { border-inline-start:0; } }
+@media(max-width:1100px) { .tests-detail-facts { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@media(max-width:600px) { .tests-detail-facts { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:600px) { .tests-detail-header { grid-template-columns:auto minmax(0,1fr); } .tests-detail-actions { grid-column:1 / -1; } }
 
 /* 30 Nov: test page from the mockup. Save and more beside Use test; two highlights with round tiles; the facts plain;
@@ -7495,9 +7652,37 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .tests-detail-highlights { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); }
 .tests-detail-highlight { display:flex; align-items:center; gap:var(--space-4); min-width:0; padding:0; }
 .tests-detail-highlight p { margin:0; }
-.tests-detail-highlight-icon { display:inline-grid; place-items:center; width:48px; height:48px; flex:none; border-radius:50%; background-color:var(--accent-100); color:var(--accent-400); }
+.tests-detail-highlight-icon { display:inline-grid; place-items:center; width:48px; height:48px; flex:none; border-radius:50%; background-color:var(--accent-400); color:var(--primary-foreground); }
 .tests-detail-highlight-icon svg { width:24px; height:24px; color:inherit; }
+/* 1 Dec: an assessment's page: "About this test" (copy and two stats) on the left, the facts in a light grey panel on the right. */
+.tests-about { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(18rem,1fr); gap:var(--space-10); align-items:stretch; }
+/* Both sides share one height: the copy sits at the top and the stats line up with the bottom of the grey panel. */
+.tests-about-copy { display:flex; flex-direction:column; gap:var(--space-2); min-width:0; }
+.tests-about-copy h2, .tests-about-copy p { margin:0; }
+.tests-about-copy > p { max-width:40rem; }
+.tests-about-stats { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-8); margin-block-start:auto; padding-block-start:var(--space-6); }
+.tests-about-stat { display:flex; align-items:center; gap:var(--space-4); }
+.tests-about-stat p { margin:0; }
+.tests-about-stat-icon { display:inline-grid; place-items:center; width:var(--space-16); height:var(--space-16); flex:none; border-radius:var(--radius-xl); background-color:var(--success-light); color:var(--success); }
+.tests-about-stat-icon svg { width:var(--space-8); height:var(--space-8); }
+.tests-about-stats > .separator-vertical { height:var(--space-12); align-self:center; }
+.tests-about-panel.card { background-color:color-mix(in srgb, var(--secondary) 50%, var(--background)); padding-block:var(--space-3); }
+/* The panel is compact (14px rows) so the left side sets the shared height; its rows spread evenly to fill it. */
+.tests-about-facts { display:grid; grid-auto-rows:1fr; gap:0; margin:0; flex:1; }
+.tests-about-row { display:grid; grid-template-columns:var(--space-6) minmax(0,1fr) minmax(0,1fr); align-items:center; gap:var(--space-4); padding-block:var(--space-1); }
+.tests-about-row svg { width:var(--space-6); height:var(--space-6); }
+.tests-about-row dt, .tests-about-row dd { margin:0; }
+/* Each value sits in a small white pill (shared .card, padding only). */
+.tests-about-row .tests-about-value { padding:var(--space-1) var(--space-4); gap:0; }
+.assessment-detail-q { margin-inline-end:var(--space-1); }
+@media(max-width:900px) { .tests-about { grid-template-columns:minmax(0,1fr); gap:var(--space-6); } }
+/* 1 Dec: on an assessment's page the chosen test's content sits 24px under the test tabs (the title keeps 40px above the tabs). */
+.assessment-page-tests + .assessment-page-test { margin-block-start:calc(var(--space-6) - var(--space-10)); }
+/* 1 Dec: the answer options are read-only (no radio buttons); each letter sits in a small icon tile. */
+.tests-option-letter.item-media-icon { width:var(--space-8); height:var(--space-8); background-color:var(--card); }
 .tests-detail-items { position:relative; }
+/* 1 Dec: half the usual section gap (40px to 20px) between the facts row and the question card. */
+.tests-detail-facts + .tests-detail-items { margin-block-start:calc(var(--space-10) / -2); }
 .tests-detail-items .assessment-detail-item-card { flex:0 0 auto; position:relative; padding:0; background-color:var(--card); box-shadow:var(--shadow-lg); }
 
 .tests-detail-items .assessment-detail-item-card.is-forward { animation:tests-card-forward calc(var(--duration) * 2) ease-out; }
@@ -7514,7 +7699,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .tests-detail-layer[data-layer="3"] { inset-block:30px; inset-inline-end:calc(-1 * (var(--space-24) + var(--space-12))); opacity:1; box-shadow:none; -webkit-mask-image:linear-gradient(to right, #000 calc(100% - var(--space-12)), transparent calc(100% - var(--space-2))); mask-image:linear-gradient(to right, #000 calc(100% - var(--space-12)), transparent calc(100% - var(--space-2))); }
 /* When the stack steps forward, each card behind slides in from one place further back; the back card fades in from nothing. */
 .tests-detail-layer.is-shifting { animation:tests-layer-shift calc(var(--duration) * 2) ease-out; }
-.tests-detail-layer[data-layer="3"].is-shifting { animation-name:tests-layer-arrive; }
+.tests-detail-layer[data-layer="2"].is-shifting { animation-name:tests-layer-arrive; }
 @keyframes tests-layer-shift { from { transform:translateX(var(--space-12)); } }
 @keyframes tests-layer-arrive { from { transform:translateX(var(--space-12)); opacity:0; } }
 /* Next item is the quieter grey button; Use test stays the one primary action. */
@@ -7539,6 +7724,15 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .assessment-card-grid a.card-link:is(:hover, :focus-visible) .assessment-progress-segments .progress-indicator { background-color:var(--primary-foreground); }
 .assessment-card-grid a.card-link:is(:hover, :focus-visible) .separator { background-color:color-mix(in srgb, var(--primary-foreground) 20%, transparent); }
 @media(max-width:900px) { .assessments-source-toolbar .assessments-toolbar-end { width:100%; } .assessments-toolbar-end .assessments-library-search { flex:1; width:auto; } }
+/* 1 Dec: Assessments on phones. Tighter page margins, the header nav scrolls sideways without a visible scrollbar,
+   and the two source tabs share one row (icons hidden) instead of stacking. */
+@media(max-width:600px) {
+ html:where(:has(.assessments-source-toolbar)) body .cap-root .workspace > main.main { padding-inline:var(--space-4); }
+ :where(:root:has(.assessments-source-toolbar)) .shell-nav { scrollbar-width:none; }
+ :where(:root:has(.assessments-source-toolbar)) .assessment-source-switcher { flex-wrap:nowrap; width:100%; }
+ :where(:root:has(.assessments-source-toolbar)) .assessment-source-switcher .tab { flex:1 1 0; min-width:0; }
+ :where(:root:has(.assessments-source-toolbar)) .assessment-source-switcher .tab svg { display:none; }
+}
 
 /* 30 Nov (later): an assessment's page follows a test's page. "Assessment" sits above the title, a line about the assessment
    runs under the heading, its tests are tabs, and the chosen test shows the same highlights, facts and item stack. */

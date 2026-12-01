@@ -144,12 +144,13 @@
   window.capOpenCreateAssessment = (trigger) => {
     const from=location.pathname.endsWith('/CAP-T01-Overview.dc.html')?'&from=overview':'';
     const setup=window.capAssessmentSetup.create({
-      host:document.body,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,
+      host:document.body,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,showLibraryChoice:Boolean(from),
       onName:title=>location.assign(setupUrl+'scratch'+from+'&title='+encodeURIComponent(title)),
       onSubmit:continueSetup,
       onClose:()=>{setup.remove();trigger?.isConnected&&trigger.focus();}
     });
-    setup.open(initialSetup,{initialSource:'scratch'});
+    // 1 Dec: Overview opens on the library; the Assessments screen (already showing the library) only names a new one.
+    setup.open(initialSetup,{initialSource:from?'library':'scratch'});
   };
 
   window.capMountAssessmentCreateMenu = (root) => {

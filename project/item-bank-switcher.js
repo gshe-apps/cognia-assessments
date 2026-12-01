@@ -70,7 +70,7 @@
    const cogniaOptions=libraryView
     ?cogniaBanks.map(bank=>option(bank,bank.name)).join('')
     :branch('Cognia banks',folder,cogniaBanks.map(bank=>option(bank,bank.name)));
-   const searchLabel=libraryView?'Search banks and folders':'Search item banks';
+   const searchLabel='Search item banks';
    const field=element(`
     <div class="field uc-bank-field">
      <div class="uc-bank-picker">
@@ -276,16 +276,58 @@
     if(bank)selected.add(bank.id);
    }
 
-   const dropdown=createDropdown({
-    selected,
-    libraryView:true,
-    countFor:bank=>instance.ibData().filter(item=>matchesLibraryBank(bank,item)).length,
-    onChange(){
-     const ids=[...selected];
-     try{sessionStorage.setItem(key,JSON.stringify(ids));}catch {}
-     instance.setState({ibBanks:ids,ibSource:ids.length&&ids.every(id=>banksById.get(id)?.group==='mine')?'mine':'library'});
-    },
-   });
+   // 1 Dec: the Items search is a plain text search (no bank dropdown); banks are chosen in the Filters pop-up.
+   const search=element(`<div class="search search-md ib-item-search" role="search">${icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />').replace('<svg','<svg class="search-icon"')}<input class="input search-input" type="search" id="ib-item-search" placeholder="Search item banks" aria-label="Search items" autocomplete="off"></div>`);
+   const searchInput=search.querySelector('input');
+   searchInput.addEventListener('input',()=>instance.setState({ibQ:searchInput.value,ibSel:null}));
+   const dropdown={field:search,selection:document.createComment(''),refresh(){if(searchInput.value!==(instance.state?.ibQ||''))searchInput.value=instance.state?.ibQ||'';}};
+
+   // 1 Dec: the Filters pop-up. The filters are tabs down a grey side panel (with how many are picked); the chosen filter's
+   // checkbox list with item counts sits on the right;
+   // then Reset all, Cancel and Apply filters. Nothing changes until Apply.
+   window.capOpenItemFilters=()=>{
+    const model=window.capItemFilterModel;if(!model)return;
+    const trigger=document.getElementById('ib-filters-trigger');
+    let draft=JSON.parse(JSON.stringify(model.picked||{}));
+    let active=model.groups[0].k;
+    const close=icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+    const dialog=element(`<dialog class="dialog ib-filter-dialog theme-assessments" aria-labelledby="ib-filter-title">
+     <div class="dialog-header"><h2 class="dialog-title" id="ib-filter-title">Filters</h2><button type="button" class="btn btn-ghost btn-icon" data-filter-cancel aria-label="Close filters">${close}</button></div>
+     <div class="dialog-body ib-filter-body"><div class="tabs-list ib-filter-tabs" role="tablist" aria-orientation="vertical" aria-label="Filter by"></div><div class="ib-filter-panel" role="tabpanel"></div></div>
+     <div class="dialog-footer ib-filter-footer"><button type="button" class="btn btn-ghost" data-filter-reset>Reset all</button><span class="ib-filter-actions"><button type="button" class="btn btn-ghost" data-filter-cancel>Cancel</button><button type="button" class="btn" data-filter-apply>Apply filters</button></span></div>
+    </dialog>`);
+    const tabs=dialog.querySelector('.ib-filter-tabs'),panel=dialog.querySelector('.ib-filter-panel');
+    const draw=focusTab=>{
+     tabs.innerHTML=model.groups.map(g=>{const n=(draft[g.k]||[]).length,on=g.k===active;return `<button type="button" class="tab" role="tab" id="ib-ft-${g.k}" aria-selected="${on}" tabindex="${on?0:-1}" aria-controls="ib-filter-panel" data-filter-tab="${g.k}">${esc(g.label)}${n?`<span class="badge ib-filter-count">${n}</span>`:''}</button>`;}).join('');
+     const g=model.groups.find(x=>x.k===active),picked=draft[g.k]||[];
+     panel.id='ib-filter-panel';panel.setAttribute('aria-labelledby','ib-ft-'+g.k);
+     panel.innerHTML=`<div class="ib-filter-head"><h3 class="text-body-base font-semibold">${esc(g.label)}</h3><p class="text-body-small text-muted-foreground">${esc(g.note)}</p></div>
+      <div class="item-group ib-filter-options" role="group" aria-label="${esc(g.label)}">${g.opts.map((o,i)=>`<label class="item ib-filter-option"><input type="checkbox" class="checkbox" value="${esc(o.v)}"${picked.includes(o.v)?' checked':''}><span class="item-content text-body-base">${esc(o.name)}</span><span class="text-body-small text-muted-foreground">${o.count} ${o.count===1?'item':'items'}</span></label>`).join('')}</div>`;
+     if(focusTab)tabs.querySelector('[aria-selected="true"]').focus();
+    };
+    dialog.addEventListener('change',event=>{
+     const box=event.target.closest('.ib-filter-option input');if(!box)return;
+     const list=new Set(draft[active]||[]);box.checked?list.add(box.value):list.delete(box.value);
+     draft[active]=[...list];
+     draw();
+     dialog.querySelector(`.ib-filter-option input[value="${CSS.escape(box.value)}"]`)?.focus();
+    });
+    dialog.addEventListener('click',event=>{
+     const tab=event.target.closest('[data-filter-tab]');
+     if(tab){active=tab.dataset.filterTab;draw(true);return;}
+     if(event.target.closest('[data-filter-reset]')){draft={};draw();return;}
+     if(event.target.closest('[data-filter-cancel]')){dialog.close();return;}
+     if(event.target.closest('[data-filter-apply]')){instance.setState({ibF:draft,ibSel:null,ibMs:null});dialog.close();}
+    });
+    tabs.addEventListener('keydown',event=>{
+     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
+     const keys=model.groups.map(g=>g.k),i=keys.indexOf(active),step=['ArrowDown','ArrowRight'].includes(event.key)?1:-1;
+     active=keys[event.key==='Home'?0:event.key==='End'?keys.length-1:(i+step+keys.length)%keys.length];draw(true);
+    });
+    dialog.addEventListener('close',()=>{dialog.remove();document.getElementById('ib-filters-trigger')?.focus();},{once:true});
+    document.body.append(dialog);draw();dialog.showModal();
+    dialog.querySelector('[aria-selected="true"]').focus();
+   };
    const tabSelector='.ib-support-tabs [role="tab"]';
    let activeTab='ib-analysis-tab';
    function syncItemTabs(){

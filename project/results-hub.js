@@ -263,36 +263,105 @@ window.capTeacherClasses = function() {
   </div></section>`;
  }
 
+ // 1 Dec: the Overview follows the approved mock: two action banners, Results by class with Key takeaways beside it,
+ // then Results by topic with the learners below benchmark beside it. The old summary, bubbles and task cards stay
+ // available to the class view (classDetail) but are no longer on the Overview.
+ Object.assign(paths, {
+  clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />',
+  sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" />',
+  arrow: '<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />',
+  cap: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /><path d="M22 10v6" /><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />'
+ });
+ const listJoin = parts => parts.length < 2 ? parts.join('') : parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1];
+ const sectionHead = (id, title, action = '') => `<div class="rh-ov-head"><h2 class="text-body-base font-semibold" id="${id}">${title}</h2>${action}</div>`;
+ const linkButton = (label, attrs) => `<button type="button" class="btn btn-ghost btn-sm rh-ov-link" ${attrs}>${label}${icon('arrow')}</button>`;
+
+ // 1 Dec: the two tasks are compact pills at the top right of the page: how many tests need scoring and how many
+ // new results are in, each opening the first one. A pill disappears when there is nothing to do.
+ function pills() {
+  const tests = (window.capScoringQueue?.tests() || []).filter(t => t.left > 0);
+  const results = calendar().results, ready = (results?.entries || []).filter(e => !results.isReviewed(e));
+  const pill = (tone, ic, label, href, aria) => `<a class="alert alert-${tone} rh-pill" href="${esc(href)}" aria-label="${esc(aria)}"><span class="rh-pill-icon is-${tone}" aria-hidden="true">${icon(ic)}</span><span class="text-body-base font-semibold">${esc(label)}</span>${icon('arrow')}</a>`;
+  const list = [
+   tests.length ? pill('warning', 'clipboard', `${tests.length} need scoring`, tests[0].href, `${tests.length} ${tests.length === 1 ? 'assessment needs' : 'assessments need'} scoring. Continue scoring`) : '',
+   ready.length ? pill('success', 'chart', `${ready.length} new ${ready.length === 1 ? 'result' : 'results'}`, results.href(ready[0]), `${ready.length} new ${ready.length === 1 ? 'result is' : 'results are'} in. Review results`) : ''
+  ].filter(Boolean);
+  return list.length ? `<div class="rh-pills">${list.join('')}</div>` : '';
+ }
+
+ // Each class's share of learners at or above benchmark, on a 0 to 100% axis with the 50% benchmark dashed across.
+ function classBars() {
+  const items = dimensions.cls.items;
+  const ticks = [100, 75, 50, 25, 0];
+  return `<div class="chart rh-bars">
+   <div class="rh-bars-axis text-body-small text-muted-foreground" aria-hidden="true">${ticks.map(t => `<span style="--at:${t}">${t}%</span>`).join('')}</div>
+   <div class="rh-bars-plot" role="list" aria-label="Learners at or above the ${BENCHMARK}% benchmark, by class">
+    ${ticks.slice(0, -1).map(t => `<span class="rh-bars-grid" style="--at:${t}" aria-hidden="true"></span>`).join('')}
+    <span class="rh-bars-bench" style="--at:${BENCHMARK}" aria-hidden="true"><span class="rh-bars-bench-label text-body-small text-muted-foreground">Benchmark (${BENCHMARK}%)</span></span>
+    ${items.map(i => {
+     const below = i.pct < BENCHMARK;
+     return `<div class="rh-bars-col" role="listitem">
+      <span class="text-body-base font-semibold rh-bars-value" aria-hidden="true">${i.pct}%</span>
+      <button type="button" class="rh-bars-bar ${below ? 'is-below' : 'is-above'}" style="--at:${i.pct}" data-open-class="${esc(i.key)}" aria-label="${esc(i.name)}: ${i.pct}% at or above benchmark, ${below ? 'below' : 'at or above'} the ${BENCHMARK}% benchmark. Open class">
+       <span class="chart-tooltip rh-bars-tip" aria-hidden="true"><span class="font-semibold">${esc(i.name)}</span><span>${i.pct}% at or above benchmark</span><span>${i.below}% of learners below</span></span>
+      </button>
+     </div>`;
+    }).join('')}
+   </div>
+   <span aria-hidden="true"></span>
+   <div class="rh-bars-names text-body-small" aria-hidden="true">${items.map(i => `<span>${esc(i.name)}</span>`).join('')}</div>
+  </div>`;
+ }
+
+ function takeaways() {
+  const items = dimensions.cls.items;
+  const belowList = items.filter(i => i.pct < BENCHMARK).sort((a, b) => a.pct - b.pct);
+  const best = items.slice().sort((a, b) => b.change - a.change)[0];
+  const low = lowestStandard(assessmentsFor());
+  const row = (tone, ic, title, text) => `<li class="rh-take"><span class="rh-take-icon is-${tone}" aria-hidden="true">${icon(ic)}</span><div><p class="text-body-base font-semibold">${esc(title)}</p><p class="text-body-base text-muted-foreground">${esc(text)}</p></div></li>`;
+  return `<ul class="item-group item-group-divided rh-takes" role="list">
+   ${belowList.length ? row('destructive', 'trendDown', `${belowList.length} ${belowList.length === 1 ? 'class' : 'classes'} below benchmark`, `${listJoin(belowList.map(i => `${i.name} (${i.pct}%)`))} ${belowList.length === 1 ? 'needs' : 'need'} support.`) : row('success', 'trendUp', 'All classes at benchmark', `Every class is at or above ${BENCHMARK}%.`)}
+   ${best ? row(best.change > 0 ? 'success' : 'destructive', best.change > 0 ? 'trendUp' : 'trendDown', 'Most improved class', best.change > 0 ? `${best.name} improved by ${signed(best.change)}.` : `${best.name} held steady.`) : ''}
+   ${low ? row('accent', 'cap', 'Lowest scoring standard', `${low.code} at ${low.pct}% success rate.`) : ''}
+  </ul>`;
+ }
+
+ function topicRings(list) {
+  if (!list.length) return empty('Nothing to show', `No assessment results ${state.period === 'week' ? 'this week' : 'this month'}.`);
+  const href = a => calendar().results ? calendar().results.href(a) : '#';
+  return `<ul class="rh-topics" role="list">${list.map(a => {
+   const above = a.pct >= BENCHMARK;
+   return `<li><a class="rh-topic" href="${esc(href(a))}" aria-label="${esc(a.title)}, ${esc(a.cls)}: ${a.pct}%, ${above ? 'at or above' : 'below'} the ${BENCHMARK}% benchmark. View results">
+    <span class="progress-ring progress-ring-${above ? 'success' : 'destructive'} rh-topic-ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100" style="--value:${a.pct}"/></svg><span class="text-heading font-semibold rh-topic-value">${a.pct}%</span></span>
+    <span class="text-body-base font-semibold">${esc(a.title)}</span>
+    <span class="text-body-base text-muted-foreground">${esc(a.cls)}</span>
+   </a></li>`;
+  }).join('')}</ul>`;
+ }
+
+ function belowLearners() {
+  const list = rosterFor().filter(l => l.below).sort((a, b) => a.avg - b.avg).slice(0, 3);
+  if (!list.length) return empty('Nothing to show', 'No learners are below benchmark.');
+  return `<ul class="item-group item-group-divided rh-below" role="list">${list.map(l => `<li class="item rh-below-row">
+   <span class="item-media">${avatar(l.name)}</span>
+   <span class="item-content"><span class="text-body-base font-semibold">${esc(l.name)}</span><span class="text-body-base text-muted-foreground">${esc(l.cls)}</span></span>
+   <span class="text-heading font-semibold text-destructive-value" aria-label="${l.avg}% average">${l.avg}%</span>
+  </li>`).join('')}</ul>`;
+ }
+
  function overview() {
   const results = assessmentsFor().sort((a, b) => a.pct - b.pct);
   const belowCount = rosterFor().filter(l => l.below).length;
-  const more = (n, max, label, attrs) => n > max ? `<button type="button" class="btn btn-ghost btn-sm" ${attrs}>${label}</button>` : '';
-  return `<div class="od-res-snap">
-   <div class="od-res-main">
-    <section class="card card-ghost od-res-trend" aria-labelledby="od-res-trend-title">
-     <div class="od-res-section-head">
-      <h2 class="text-body-base font-semibold od-res-title" id="od-res-trend-title"><span class="dropdown">
-       <button type="button" class="btn btn-ghost text-body-base font-semibold od-res-switcher" id="od-res-group" aria-haspopup="menu" aria-expanded="false" aria-controls="od-res-group-menu">Overview of results by ${esc(dimensions[state.dim].label)}${icon('chevronsUpDown')}</button>
-       <span class="menu" role="menu" id="od-res-group-menu" aria-labelledby="od-res-group" hidden>${Object.entries(dimensions).map(([key, d]) => `<button type="button" class="menu-item${state.dim === key ? ' font-semibold' : ''}" role="menuitemradio" aria-checked="${state.dim === key}" tabindex="-1" data-dim="${key}">${esc(d.label)}${state.dim === key ? icon('check', 'menu-item-check') : ''}</button>`).join('')}</span>
-      </span></h2>
-     </div>
-     ${barChart()}
-    </section>
-    <section class="od-res-section" aria-labelledby="od-res-assess-title">
-     <div class="od-res-list-head od-res-bubble-head"><h2 class="text-body-small font-semibold od-res-title" id="od-res-assess-title">Assessment results${count(results.length)}</h2>${bubbleKey}</div>
-     ${assessmentBubbles(results.slice(0, MAX_RESULTS))}
-    </section>
-   </div>
-   <div class="od-res-side">
-    <p class="od-hero-status od-res-status"><span class="text-body-small font-semibold text-foreground">${completionFor()}% learner completion</span><span class="badge ${overallFor() >= BENCHMARK ? 'badge-success' : 'badge-destructive'}">${overallFor() >= BENCHMARK ? 'Above' : 'Below'} benchmark at ${overallFor()}%</span></p>
-    ${summary()}
-    <section class="od-res-section" aria-labelledby="od-res-learn-title">
-     <div class="od-res-list-head"><h2 class="text-body-small font-semibold od-res-title" id="od-res-learn-title">Learners below benchmark${count(belowCount)}</h2>${more(belowCount, MAX_LEARNERS, 'View all', 'data-view-below aria-label="View all learners below benchmark"')}</div>
-     ${learnerCards()}
-    </section>
-   </div>
-  </div>
-  ${attention()}`;
+  const TOPICS = 4;
+  const intro = (id, title, sub, action = '', over = '') => `<div class="rh-ov-head"><div class="rh-ov-titles"><h2 class="text-body-base font-semibold" id="${id}">${title}</h2>${sub ? `<p class="text-body-small text-muted-foreground">${sub}</p>` : ''}</div>${action}</div>`;
+  const side = (id, title, body, action = '') => `<section class="card rh-side-card" aria-labelledby="${id}"><div class="card-content rh-ov-section">${intro(id, title, '', action)}${body}</div></section>`;
+  return `<div class="rh-ov rh-ov-grid">
+   <section class="rh-ov-section" aria-labelledby="rh-class-title">${intro('rh-class-title', 'Results by class', 'Overall learner performance across your classes.', linkButton('View classes', 'data-tab="classes"'))}${classBars()}</section>
+   ${side('rh-take-title', 'Key takeaways', takeaways())}
+   <section class="rh-ov-section" aria-labelledby="rh-topic-title">${intro('rh-topic-title', 'Results by topic', 'Performance by key topics in recent assessments.', results.length > TOPICS ? linkButton(state.allTopics ? 'Show fewer' : 'View topics', 'data-all-topics') : '')}${topicRings(state.allTopics ? results : results.slice(0, TOPICS))}</section>
+   ${side('rh-below-title', `<span class="rh-heading-count">Learners below benchmark${count(belowCount)}</span>`, belowLearners(), belowCount ? linkButton('View all', 'data-view-below aria-label="View all learners below benchmark"') : '')}
+  </div>`;
  }
 
  // ---------- Classes ----------
@@ -410,13 +479,11 @@ window.capTeacherClasses = function() {
  }
  function render(root) {
   dimensions = dimensionsFor();
+  // 1 Dec: no This week / This month toggle (the page shows this week); the task pills sit at the top right.
   root.innerHTML = `<header class="results-hub-heading"><h1 class="text-heading font-semibold">Results</h1></header>
   <div class="rh-toolbar">
-   <div class="tabs-list" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
-   <div class="button-group button-group-segmented rh-period" role="group" aria-label="Results period">
-    <button type="button" class="btn btn-ghost btn-sm" aria-pressed="${state.period === 'week'}" data-period="week">This week</button>
-    <button type="button" class="btn btn-ghost btn-sm" aria-pressed="${state.period === 'month'}" data-period="month">This month</button>
-   </div>
+   <div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
+   ${pills()}
   </div>
   <div class="rh-panel od-results" id="rh-panel" role="tabpanel" aria-labelledby="rh-tab-${state.tab}">${panel()}</div>`;
  }
@@ -472,8 +539,9 @@ window.capTeacherClasses = function() {
    go(keys[next], '', `#rh-tab-${keys[next]}`);
   });
   root.addEventListener('click', event => {
-   const t = event.target.closest('[data-tab], [data-period], [data-dim], [data-open-class], [data-back-classes], [data-view-below], [data-page], [data-clear-learners]');
+   const t = event.target.closest('[data-tab], [data-period], [data-dim], [data-open-class], [data-back-classes], [data-view-below], [data-page], [data-clear-learners], [data-all-topics]');
    if (!t || t.disabled) return;
+   if (t.hasAttribute('data-all-topics')) { state.allTopics = !state.allTopics; rerender('[data-all-topics]'); return; }
    if (t.dataset.tab) { if (t.dataset.tab !== state.tab || state.cls) go(t.dataset.tab, '', `#rh-tab-${t.dataset.tab}`); return; }
    if (t.dataset.period) { if (t.dataset.period !== state.period) { state.period = t.dataset.period; state.page = 1; rerender(`[data-period="${state.period}"]`); } return; }
    if (t.dataset.dim) { if (t.dataset.dim !== state.dim) { state.dim = t.dataset.dim; rerender('#od-res-group'); } return; }

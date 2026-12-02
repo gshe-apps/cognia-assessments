@@ -407,9 +407,9 @@
   if (!aside) { aside = document.createElement('aside'); aside.className = 'od-side'; aside.id = 'od-side'; aside.setAttribute('aria-label', 'Class summary'); aside.dataset.overviewSide = ''; home.append(aside); }
   aside.innerHTML = `${perf ? `<section class="card od-perf" aria-labelledby="od-perf-title"><div class="card-content od-perf-body">
     <div class="od-card-head"><span class="item-media item-media-icon">${tileIcon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')}</span>
-     <h2 class="text-subheading font-semibold" id="od-perf-title">Class performance</h2></div>
+     <h2 class="text-body-base font-semibold" id="od-perf-title">Class performance</h2></div>
     <div class="od-perf-value">
-     <p class="od-perf-figure"><span class="text-title-page">${perf.overall}%</span>${Number.isFinite(perf.trend) && perf.trend !== 0 ? `<span class="badge badge-success od-perf-trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6 20 18H4z" fill="currentColor"/></svg>${perf.trend > 0 ? '+' : ''}${perf.trend}%<span class="sr-only"> since last term</span></span>` : ''}</p>
+     <p class="od-perf-figure"><span class="text-heading font-semibold">${perf.overall}%</span>${Number.isFinite(perf.trend) && perf.trend !== 0 ? `<span class="badge badge-success od-perf-trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6 20 18H4z" fill="currentColor"/></svg>${perf.trend > 0 ? '+' : ''}${perf.trend}%<span class="sr-only"> since last term</span></span>` : ''}</p>
      <p class="text-body-base">Average score this term</p>
     </div>
     <hr class="separator od-perf-rule">
@@ -422,7 +422,7 @@
    <section class="card od-results" aria-labelledby="od-results-title"><div class="card-content od-results-body">
     <div class="od-card-head">
      <span class="item-media item-media-icon">${tileIcon('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>')}</span>
-     <span class="text-subheading font-semibold">Results</span>
+     <span class="text-body-base font-semibold">Results</span>
      ${a > 0 && photos.length ? `<span class="od-avatars od-results-people" aria-hidden="true">${photos.map(src => `<span class="avatar avatar-lg"><img src="${esc(src)}" alt=""></span>`).join('')}</span>` : ''}
     </div>
     <div class="od-results-text">

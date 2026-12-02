@@ -388,7 +388,9 @@
   /* Grade level and Subject are multi-selects (23 Nov): several grades and subjects per test. The first of each is
      still saved as grade and subject, for the screens that show one; the full lists are grades and subjects. */
   const ticked=box=>[...box.querySelectorAll('[data-options] input:checked')].map(input=>input.value);
-  const setOptions=(box,options,chosen)=>{box.querySelector('[data-options]').innerHTML=options.map(([value,text])=>`<label class="menu-item"><input class="checkbox" type="checkbox" value="${esc(value)}" ${chosen.includes(value)?'checked':''}>${esc(text)}</label>`).join('')};
+  const syncOptionTicks=box=>box.querySelectorAll('[data-options] label').forEach(row=>{const checked=row.querySelector('input').checked;row.setAttribute('aria-selected',String(checked));row.querySelector('.menu-item-check').toggleAttribute('hidden',!checked);});
+  const setOptions=(box,options,chosen)=>{box.querySelector('[data-options]').innerHTML=options.map(([value,text])=>`<label class="menu-item cap-setup-option" role="option" aria-selected="${chosen.includes(value)}"><input class="sr-only" type="checkbox" value="${esc(value)}" ${chosen.includes(value)?'checked':''}>${esc(text)}<svg class="menu-item-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" ${chosen.includes(value)?'':'hidden'}><path d="M20 6 9 17l-5-5"/></svg></label>`).join('');};
+  [gradeBox,subjectBox,find('#cap-setup-bank')].forEach(box=>box.addEventListener('change',()=>queueMicrotask(()=>syncOptionTicks(box))));
   setOptions(gradeBox,grades.map(g=>[g,'Grade '+g]),[]);
   const bankBox=find('#cap-setup-bank');
   const banks=window.capBankPicker?.builderCollections||[];

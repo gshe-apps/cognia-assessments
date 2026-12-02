@@ -2618,6 +2618,8 @@ html body :is(.brand,.hubbrand) :is(.logo,.hublogo) img {
 @media (min-width: 768px) { .cap-create-choice .cap-create-choice-actions { flex-direction: row; } }
 .od-week-status[data-status="check"] .icon, .od-month-event[data-status="check"] .icon { color: var(--success); }
 .od-week-status .tooltip { inset-inline: auto 0; transform: none; z-index: 30; }
+/* 2 Dec (QA-402): the side panel toggle sits at the page's right edge, so its tooltip ends at the button instead of centring past it. */
+.od-cal-actions .tooltip-wrap:has(> .od-side-toggle) > .tooltip { inset-inline: auto 0; transform: none; }
 .od-event-summary { display:flex; justify-content:space-between; align-items:center; gap:var(--space-2); flex-wrap:wrap; }
 .od-event-preview h3, .od-event-preview p, .od-event-preview :is(dl,dd) { margin:0; }
 .od-event-preview .od-event-metrics { display:flex; flex-wrap:wrap; gap:var(--space-3) var(--space-6); }
@@ -7177,7 +7179,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 
 }
 .ov-main { position:relative; flex:1; padding:0; background:var(--background); }
-.cap-root.theme-assessments .workspace > .ov-main { padding-inline:0; }
+/* 2 Dec (QA-404): the Overview keeps the standard educator page gutter from main (--space-8), as the other educator pages do. */
 .button-group.cap-view-toggle { justify-self:start; gap:var(--space-1); padding:var(--space-1); border:0; border-radius:var(--rounded-full); background-color:var(--secondary); }
 .button-group.cap-view-toggle > .btn { border:0; border-radius:var(--rounded-full); color:var(--muted-foreground); }
 .cap-view-toggle > .btn:is([aria-pressed="true"],[aria-selected="true"]) { background-color:var(--card); background-image:none; color:var(--foreground); }
@@ -7197,32 +7199,48 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .cap-create-entry-dialog.cap-create-entry-name-only { width:min(40rem,calc(100% - var(--space-8))); height:min(30rem,calc(100dvh - var(--space-8))); }
 /* 1 Dec: the pop-up's library cards are the Assessments screen cards (the pop-up is 68rem wide so they get the same width); if a column is still narrower, so the facts stay on one line each and the standard drops below when there is no room. */
 .cap-setup-library-list .assessment-table-fact { white-space:nowrap; }
-.cap-setup-library-list .assessment-card-facts { gap:var(--space-3); }
-.cap-setup-library-list .tests-card-footer { flex-wrap:wrap; gap:var(--space-2); }
-.cap-create-entry-dialog [role="tabpanel"] { min-height:0; overflow:auto; padding:var(--space-2); }
+.cap-setup-library-list .assessment-card-facts { display:contents; }
+.cap-setup-library-list .tests-card-footer { flex-wrap:nowrap; justify-content:space-between; gap:var(--space-2); }
+.cap-create-entry-dialog :is([role="tabpanel"], .cap-entry-panel) { min-height:0; overflow:auto; padding:var(--space-2); }
 /* 1 Dec: the New assessment step (no icon) sits in the vertical middle of the pop-up. */
-.cap-create-entry-dialog #cap-source-scratch-panel:not([hidden]) { display:grid; align-items:safe center; padding-block-end:var(--space-20); }
+.cap-create-entry-dialog #cap-source-scratch-panel:not([hidden]) { display:grid; align-items:safe center; }
 .cap-create-entry-dialog .cap-entry-name { inline-size:min(100%,40rem); }
-.cap-create-entry-dialog .cap-setup-library-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); padding-block-start:var(--space-3); }
+.cap-create-entry-dialog .cap-setup-library-list { grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-6); padding-block-start:var(--space-3); }
 .cap-create-entry-dialog .cap-entry-library-paper { gap:var(--space-2); padding:var(--space-4); }
 .cap-create-entry-dialog .cap-setup-buttons { justify-content:flex-end; flex-shrink:0; }
 @media(max-width:760px) { .cap-create-entry-dialog {padding:var(--space-6);} .cap-create-entry-dialog .cap-setup-library-list {grid-template-columns:repeat(2,minmax(0,1fr));} }
 @media(max-width:520px) { .cap-create-entry-dialog .cap-setup-library-list {grid-template-columns:minmax(0,1fr);} }
 
+/* 2 Dec design: a wide search and one square filter button (the popover holds Grade, Subject and Standards). */
 .cap-create-entry-dialog .cap-entry-library-tools { grid-template-columns:minmax(0,1fr) auto; }
+.cap-create-entry-dialog .cap-entry-library-tools .search-input { border-radius:var(--rounded-full); }
 .cap-create-entry-dialog .cap-entry-library-tools > .search { grid-column:auto; }
-.cap-create-entry-dialog .cap-setup-library-list { padding-block-start:var(--space-6); }
-/* 1 Dec: library cards get 32px between rows so the folded tab of a card never touches the card above. The list scrolls
-   down to the bottom of the Use assessment button, which floats over the cards at the bottom right. */
-.cap-create-entry-dialog .cap-setup-library-list { row-gap:var(--space-8); }
-.cap-create-entry-dialog:has(.cap-entry-library-actions:not([hidden])) .cap-setup-view { position:relative; }
-.cap-create-entry-dialog .cap-setup-buttons.cap-entry-library-actions { position:absolute; inset-inline-end:var(--space-2); inset-block-end:0; z-index:10; }
-.cap-create-entry-dialog #cap-source-library-panel { padding-block-end:var(--space-16); }
+.cap-create-entry-dialog .cap-setup-library-list { padding-block-start:var(--space-4); }
+/* 1 Dec: library cards get 32px between rows so the folded tab of a card never touches the card above.
+   2 Dec: the cards scroll in the panel, which ends above the footer; the Use assessment button sits below it, never over the cards. */
+.cap-create-entry-dialog .cap-setup-library-list { row-gap:var(--space-10); }
 /* The pop-up's disabled main button (Use assessment, Next: Test details) stays solid: grey with muted text instead of see-through. */
 .cap-create-entry-dialog [data-submit-setup]:disabled { opacity:1; background-color:var(--secondary); color:var(--muted-foreground); }
+/* 2 Dec design: the heading leads with a layers icon tile in the Assessments accent (tokens switch with .theme-assessments); Create new centres it, Choose from library puts a separator after the tile. */
+.cap-create-entry-dialog .cap-entry-heading { align-items:center; }
+.cap-create-entry-dialog .cap-entry-heading > .dialog-close { align-self:start; }
+.cap-create-entry-dialog .cap-entry-heading-lead { display:flex; align-items:center; gap:var(--space-4); min-width:0; }
+.cap-entry-heading-lead > div { display:grid; gap:var(--space-1); min-width:0; }
+.cap-entry-icon.item-media-icon { width:var(--space-16); height:var(--space-16); background-color:var(--accent-400); }
+.cap-entry-icon.item-media-icon svg { width:var(--space-8); height:var(--space-8); stroke:var(--primary-foreground); }
+.cap-create-entry-name-only .cap-entry-heading { position:relative; }
+.cap-create-entry-name-only .cap-entry-heading-lead { flex:1; flex-direction:column; text-align:center; }
+.cap-create-entry-name-only .cap-entry-heading > .dialog-close { position:absolute; inset-block-start:0; inset-inline-end:0; }
+.cap-create-entry-dialog.cap-create-entry-name-only .cap-setup-view { justify-content:center; }
+.cap-create-entry-dialog.cap-create-entry-name-only .cap-setup-fields { flex:none; }
+.cap-create-entry-dialog.cap-create-entry-name-only .cap-setup-buttons { justify-content:center; }
+.cap-entry-name .field { display:grid; gap:var(--space-2); }
+.tests-card-meta { display:flex; gap:var(--space-3); }
 .cap-setup-page .cap-setup-library-choice.assessment-card-stack { display:flex; }
 .cap-setup-library-choice .assessment-summary-card { flex:1; min-width:0; }
-
+/* 2 Dec design: the folder tab is the T03 neutral (--secondary); the topic tile is one light grey for all cards; the standard badge is the only colour; the picked card keeps the shared dark --accent-400 fill with white text (designer decision, 2 Dec). */
+/* 2 Dec design: no icon tile on the cards; the funnel button is borderless white (solid dark while filters are active). */
+.cap-entry-library-tools [data-entry-filter].btn-outline { border-color:transparent; background-color:var(--card); }
 /* Draft assessment: included tests and a live item preview. */
 .draft-assessment-dialog { width:min(68rem,calc(100vw - var(--space-8))); max-width:none; height:min(48rem,calc(100dvh - var(--space-8))); padding:var(--space-8); }
 .draft-assessment-dialog[open] { gap:var(--space-4); }
@@ -7498,24 +7516,43 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 @media(max-width:1199px) { .od-side > * { min-inline-size:0; } .is-side-collapsed > .od-side { display:none; } }
 @media(prefers-reduced-motion:reduce) { :where(:root:has(.od-overview)) .od-home.has-side, .od-side { transition:none; } }
 .od-side { display:grid; align-content:start; gap:var(--space-4); min-inline-size:0; }
-.od-perf, .od-perf :is(h2, p, span) { color:var(--primary-foreground); }
+.od-perf, .od-perf :is(h2, p, span:not(.badge-success, .badge-success *)) { color:var(--primary-foreground); }
 .od-perf { background-color:var(--accent-400); }
-.od-perf-body { display:grid; gap:var(--space-4); }
+.od-perf-body { display:grid; gap:var(--space-6); }
 .od-perf-body :is(h2, p) { margin:0; }
+/* 2 Dec: the icon tile and class chips are a faint white wash on the card, as tiles and badges on accent surfaces are elsewhere. */
+.od-perf .item-media-icon, .od-perf .od-perf-class { background-color:color-mix(in srgb, var(--primary-foreground) 8%, transparent); }
+.od-perf .od-card-head .item-media-icon svg { color:var(--primary-foreground); }
 .od-perf-value { display:grid; gap:var(--space-1); }
-.od-perf-list { display:grid; gap:var(--space-3); margin:0; padding:0; list-style:none; }
-.od-perf-row { display:grid; grid-template-columns:1fr auto; gap:var(--space-1) var(--space-2); }
-.od-perf-bar { grid-column:1 / -1; background-color:color-mix(in srgb, var(--primary-foreground) 25%, transparent); }
+.od-perf-figure { display:flex; align-items:center; gap:var(--space-3); }
+/* position:relative keeps the badge's screen-reader text inside the side panel, so a collapsed panel adds no page width. */
+.od-perf-trend { position:relative; gap:var(--space-1); }
+.od-perf-trend svg { inline-size:var(--space-3); block-size:var(--space-3); }
+.od-perf-list { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; gap:var(--space-4); margin:0; padding:0; list-style:none; }
+.od-perf-row { display:grid; grid-column:1 / -1; grid-template-columns:subgrid; align-items:center; }
+.od-perf-bar { background-color:color-mix(in srgb, var(--primary-foreground) 25%, transparent); }
 .od-perf-bar .progress-indicator { display:block; background-color:var(--warning); }
 /* 1 Dec: under 40% red, 70% and over green, otherwise orange. */
 .od-perf-bar.is-low .progress-indicator { background-color:var(--destructive); }
 .od-perf-bar.is-high .progress-indicator { background-color:var(--success); }
-.od-scoring-body { display:grid; gap:var(--space-3); }
-.od-scoring-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-2); }
-.od-scoring-head h2 { margin:0; }
-.od-scoring-list { margin-inline:calc(-1 * var(--space-3)); }
-.od-scoring-item { align-items:center; gap:var(--space-3); padding:var(--space-3); }
-.od-scoring-cta { inline-size:100%; justify-content:center; }
+.od-results-body { display:grid; gap:var(--space-6); }
+.od-results-body :is(h2, p) { margin:0; }
+/* 2 Dec: Class performance and Results open with the product's icon tile (item-media-icon) before the title. */
+.od-card-head { display:flex; align-items:center; gap:var(--space-3); }
+.od-card-head .item-media-icon svg { color:var(--foreground); }
+.od-results-text { display:grid; gap:var(--space-2); }
+.od-results-people { margin-inline-start:auto; }
+.od-results-people .avatar + .avatar { margin-inline-start:calc(-1 * var(--space-3)); }
+/* The whole Results card opens Results through its title link. */
+.od-results { position:relative; }
+.od-results-link { color:inherit; text-decoration:none; }
+.od-results-link::after { content:""; position:absolute; inset:0; }
+.od-results-progress { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:center; gap:var(--space-4); margin-block-start:calc(-1 * var(--space-2)); }
+/* 2 Dec: the Results tile uses the light green of a calendar card with results, with a solid green icon. */
+.od-results .item-media-icon { background-color:color-mix(in srgb, var(--success-light) 55%, var(--card)); }
+.od-results .od-card-head .item-media-icon svg { color:var(--success); }
+/* Scoring progress fills in the success colour, as the Class performance bars do (no shared success variant yet). */
+.od-results-progress .progress-indicator { display:block; background-color:var(--success); }
 /* 30 Nov: Results views (Overview, Classes, Learners). Layout only. */
 .rh-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); }
 .rh-panel { display:grid; gap:var(--space-12); min-width:0; }

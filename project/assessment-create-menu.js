@@ -139,18 +139,17 @@
     modal.showModal();
   };
 
-  /* 30 Nov: Create assessment is one button (no dropdown) on Overview and Assessments. It opens the Create assessment
-     modal: New assessment (name it, then Test details) or Assessment library (pick a ready-made one). */
-  window.capOpenCreateAssessment = (trigger) => {
+  /* 2 Dec: Create assessment is a dropdown (Create new, Choose from library) on Overview and Assessments. Each item opens the
+     same modal fixed to one path, with no toggle: Create new assessment (name it, then Test details) or Choose from library. */
+  window.capOpenCreateAssessment = (trigger, mode = 'scratch') => {
     const from=location.pathname.endsWith('/CAP-T01-Overview.dc.html')?'&from=overview':'';
     const setup=window.capAssessmentSetup.create({
-      host:document.body,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,showLibraryChoice:Boolean(from),
+      host:document.body,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,entryMode:mode,
       onName:title=>location.assign(setupUrl+'scratch'+from+'&title='+encodeURIComponent(title)),
       onSubmit:continueSetup,
       onClose:()=>{setup.remove();trigger?.isConnected&&trigger.focus();}
     });
-    // 1 Dec: Overview opens on the library; the Assessments screen (already showing the library) only names a new one.
-    setup.open(initialSetup,{initialSource:from?'library':'scratch'});
+    setup.open(initialSetup,{initialSource:mode});
   };
 
   window.capMountAssessmentCreateMenu = (root) => {
@@ -158,9 +157,15 @@
     if (!host || host.firstElementChild) return;
     const overview=location.pathname.endsWith('/CAP-T01-Overview.dc.html');
     // 30 Nov: a ghost button with a plus on Assessments, the same as Create test and Create item; Overview keeps its large solid one.
-    host.innerHTML = overview
-      ? `<button type="button" class="btn btn-lg" id="create-assessment-trigger" aria-haspopup="dialog">Create assessment</button>`
-      : `<button type="button" class="btn btn-ghost" id="create-assessment-trigger" aria-haspopup="dialog">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment</button>`;
-    host.querySelector('button').addEventListener('click', event => window.capOpenCreateAssessment(event.currentTarget));
+    const trigger = overview
+      ? `<button type="button" class="btn btn-lg" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">Create assessment${svg('<path d="m6 9 6 6 6-6"/>')}</button>`
+      : `<button type="button" class="btn btn-ghost" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment${svg('<path d="m6 9 6 6 6-6"/>')}</button>`;
+    // The shared .dropdown opens it and handles Enter, Space, arrows, Tab, Escape and click outside (cognia-components.js).
+    host.innerHTML = `<div class="dropdown dropdown-end">${trigger}<div class="menu" role="menu" id="create-assessment-menu" aria-labelledby="create-assessment-trigger" hidden><button type="button" class="menu-item" role="menuitem" data-create-mode="scratch">Create new</button><button type="button" class="menu-item" role="menuitem" data-create-mode="library">Choose from library</button></div></div>`;
+    const button = host.querySelector('#create-assessment-trigger');
+    host.querySelectorAll('[data-create-mode]').forEach(item => item.addEventListener('click', () => {
+      // After the shared menu has closed and returned focus to the trigger; the modal then takes focus.
+      setTimeout(() => window.capOpenCreateAssessment(button, item.dataset.createMode));
+    }));
   };
 })();

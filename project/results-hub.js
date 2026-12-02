@@ -168,7 +168,8 @@ window.capTeacherClasses = function() {
    return {cls:c.name, avg:below ? (lowest[name] ?? 49 - (i % 6)) : 50 + ((i * 37 + k * 11) % 43)};
   }));
   const mean = list => Math.round(list.reduce((t, l) => t + l.avg, 0) / list.length);
-  return {overall:mean(roster), classes:classes.map(c => ({name:c.name, pct:mean(roster.filter(l => l.cls === c.name))}))};
+  // trend: SAMPLE change in average score since last term (percentage points). The prototype stores no earlier terms.
+  return {overall:mean(roster), trend:4, classes:classes.map(c => ({name:c.name, pct:mean(roster.filter(l => l.cls === c.name))}))};
  };
 
  // ---------- Overview: the dashboard moved from the educator Overview ----------

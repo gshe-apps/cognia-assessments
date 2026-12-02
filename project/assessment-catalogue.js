@@ -7,23 +7,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  const icon=n=>`<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths[n]||paths.file}</svg>`;
  const library=[...(window.cogniaAssessmentForms||[]),...(window.cogniaAssessmentTemplates||[])].map(f=>({id:f.id,title:f.title,grade:f.grade,subject:f.subject,standard:f.standard,topicIcon:f.topicIcon,template:(window.cogniaAssessmentTemplates||[]).includes(f),description:{fractions:'Assess learners’ understanding of adding and subtracting fractions with unlike denominators.',algebra:'Check understanding of expressions, equations and foundational algebra.',reading:'Review reading comprehension, evidence and understanding of a text.',shapes:'Explore shapes, their attributes and geometric reasoning.'}[f.id]||f.description||'Review understanding with this ready-to-use assessment.',tests:[f]}));
  const fractions=library.find(assessment=>assessment.id==='fractions');
- if(fractions){
-  // 1 Dec: each of the three Fractions check tests has three multiple-choice items, so its page shows the item card stack.
-  const source=fractions.tests[0],bank=[...(source.items||[]),...(source.questions||[])];
-  const byId=id=>bank.find(item=>item.id===id);
-  const mc=(id,stem,options,correct)=>({id,tier:'basic',type:'Multiple choice',stem,options,correct,marks:1});
-  const sets=[
-   ['Fractions: Practice',[byId('g5a1'),byId('g5a2'),byId('g5a3')]],
-   ['Fractions: Quick check',[byId('g5a4'),
-    mc('g5qc2','Which fraction is equivalent to 3/4?',['6/8','4/5','3/8','9/16'],0),
-    mc('g5qc3','Add: 2/5 + 1/10.',['3/15','3/10','5/10','2/10'],2)]],
-   ['Fractions: Application',[
-    mc('g5ap1','A recipe needs 3/4 of a cup of flour. Priya has already added 1/3 of a cup. How much more flour does she need?',['2/1 cups, because you subtract the numerators and the denominators','13/12 cups, because you add the two amounts together','5/12 of a cup, after rewriting both fractions with a denominator of 12','2/12 of a cup, after subtracting the numerators and multiplying the denominators'],2),
-    mc('g5ap2','In a garden, tomatoes take up 1/6 of the space and beans take up 2/3. What fraction of the garden is left for flowers?',['1/6 of the garden, after finding that 1/6 + 4/6 = 5/6 is already planted','3/9 of the garden, because you add the numerators and the denominators','5/6 of the garden, because that is how much is planted','1/3 of the garden, after subtracting 2/3 from 1'],0),
-    mc('g5ap3','Tom ran 1 1/2 km on Saturday and 2 3/4 km on Sunday. How far did he run altogether?',['3 4/6 km, because you add the whole numbers, the numerators and the denominators','4 1/4 km, after renaming 1/2 as 2/4 and regrouping 5/4 as 1 1/4','3 1/4 km, after adding the fractions but not carrying the whole','4 2/6 km, after adding the numerators over the larger denominator'],1)]]
-  ];
-  if(sets.every(([,items])=>items.every(Boolean)))fractions.tests=sets.map(([title,questions])=>({...source,title,questions,items:questions}));
- }
+ // 2 Dec: the three Fractions check tests come from window.cogniaFractionsTests (assessment-library-data.js), shared with the Choose from library modal so both count the same tests and items.
+ if(fractions)fractions.tests=window.cogniaFractionsTests?.(fractions.tests[0])||fractions.tests;
  const params=new URLSearchParams(location.search);
  let libraryGrade='',librarySubject='',libraryStandard='';
 

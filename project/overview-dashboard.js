@@ -226,18 +226,18 @@
     ${cells.map((date, index) => {
      const inMonth = date.getMonth() === start.getMonth();
      const items = inMonth ? eventsOn(date) : [];
+     const visible = 1;
      const isToday = +date === +today;
      const label = (inMonth && date.getDate() !== 1) ? String(date.getDate()) : shortDate.format(date);
      return `<section class="od-mcell${inMonth ? '' : ' od-month-outside'}${isToday ? ' is-today' : ''}" aria-label="${longDate.format(date)}${items.length ? `, ${items.length} ${items.length === 1 ? 'assessment' : 'assessments'}` : ''}">
       <div class="od-mcell-top"><span class="od-mcell-date text-body-small font-semibold" ${isToday ? 'aria-current="date"' : ''}>${esc(label)}</span>
-      ${items.length > 1 ? `<div class="od-month-more">
-       <button type="button" class="btn btn-ghost btn-xs" popovertarget="od-month-more-${index}">+${items.length - 1} more</button>
-       <div class="popover od-month-popover" id="od-month-more-${index}" popover aria-label="All assessments on ${longDate.format(date)}">
-        <p class="label">${dayName.format(date)} ${shortDate.format(date)}</p>
-        ${items.map(item => evCard(item)).join('')}
+      ${items.length > visible ? `<div class="od-month-more">
+       <button type="button" class="btn btn-ghost btn-xs" popovertarget="od-month-more-${index}" aria-label="+${items.length - visible} more ${items.length - visible === 1 ? 'assessment' : 'assessments'} on ${longDate.format(date)}">+${items.length - visible} more</button>
+       <div class="popover od-month-popover" id="od-month-more-${index}" popover role="group" aria-label="More assessments on ${longDate.format(date)}">
+        ${items.slice(visible).map(item => evCard(item)).join('')}
        </div>
       </div>` : ''}</div>
-      ${items.slice(0, 1).map(item => evCard(item)).join('')}
+      ${items.slice(0, visible).map(item => evCard(item)).join('')}
      </section>`;
     }).join('')}
    </div>`;
@@ -373,8 +373,10 @@
  }
  const toggleSide = () => setSide(!document.querySelector('.od-home')?.classList.contains('is-side-collapsed'));
 
- // 1 Dec: the right-hand column: Class performance (average score this term, by class, the same learners as Results)
- // and Needs scoring (the responses still to score, each opening its response, then the scoring queue).
+ // 1 Dec: the right-hand column: Class performance (average score this term, by class, the same learners as Results).
+ // 2 Dec (final): the Results card: an icon tile, Results and up to three waiting learners' photos (no names),
+ // the count of new (unreviewed) results as a link to Results, the assessments still to score, and scoring progress
+ // (responses scored out of all to score). It has no buttons: the title link opens Results.
  function side() {
   const home = document.querySelector('.od-home');
   if (!home) return;
@@ -382,27 +384,55 @@
   home.classList.add('has-side');
   home.querySelector('#od-calendar-heading')?.classList.add('sr-only');
   const esc = text => String(text ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const chevron = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6" /></svg>';
   const perf = window.capClassPerformance?.();
-  const todo = window.capScoringQueue?.responses?.() || [];
+  const results = window.capOverviewCalendar?.results;
+  const unreviewed = (results?.entries || []).filter(e => !results.isReviewed?.(e));
+  const n = unreviewed.length;
+  const allTests = window.capScoringQueue?.tests?.() || [];
+  const tests = allTests.filter(t => t.left > 0);
+  const a = tests.length;
+  // Scoring progress across the queue: responses scored out of all responses that need a score.
+  const totalToScore = allTests.reduce((sum, t) => sum + (Number(t.total) || 0), 0);
+  const scored = allTests.reduce((sum, t) => sum + (Number(t.scored) || 0), 0);
+  const pct = totalToScore ? Math.round(scored / totalToScore * 100) : null;
+  const plural = (count, one, many) => count + ' ' + (count === 1 ? one : many);
+  const resultsLine = n > 0 ? plural(n, 'new result is in', 'new results are in') : 'No new results';
+  const scoreLine = a > 0 ? plural(a, 'assessment is', 'assessments are') + ' ready for your review.' : 'Nothing is waiting for your review.';
+  // Up to three learners whose responses are waiting, as a decorative photo stack (no names).
+  const photos = [...new Set((window.capScoringQueue?.responses?.() || []).map(t => t.photo).filter(Boolean))].slice(0, 3);
+  const seeHref = n === 1 && results.href ? results.href(unreviewed[0]) : 'CAP-T13-Results.dc.html';
+  // The product's icon tile (item-media-icon: a grey rounded square behind a 24px icon) before each card title.
+  const tileIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
   let aside = home.querySelector('[data-overview-side]');
   if (!aside) { aside = document.createElement('aside'); aside.className = 'od-side'; aside.id = 'od-side'; aside.setAttribute('aria-label', 'Class summary'); aside.dataset.overviewSide = ''; home.append(aside); }
   aside.innerHTML = `${perf ? `<section class="card od-perf" aria-labelledby="od-perf-title"><div class="card-content od-perf-body">
-    <h2 class="text-body-base font-semibold" id="od-perf-title">Class performance</h2>
-    <p class="od-perf-value"><span class="text-heading font-semibold">${perf.overall}%</span><span class="text-body-small">Average score this term</span></p>
+    <div class="od-card-head"><span class="item-media item-media-icon">${tileIcon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>')}</span>
+     <h2 class="text-subheading font-semibold" id="od-perf-title">Class performance</h2></div>
+    <div class="od-perf-value">
+     <p class="od-perf-figure"><span class="text-title-page">${perf.overall}%</span>${Number.isFinite(perf.trend) && perf.trend !== 0 ? `<span class="badge badge-success od-perf-trend"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6 20 18H4z" fill="currentColor"/></svg>${perf.trend > 0 ? '+' : ''}${perf.trend}%<span class="sr-only"> since last term</span></span>` : ''}</p>
+     <p class="text-body-base">Average score this term</p>
+    </div>
+    <hr class="separator od-perf-rule">
     <ul class="od-perf-list" role="list">${perf.classes.slice().sort((a, b) => a.pct - b.pct).slice(0, 3).sort((a, b) => a.name.localeCompare(b.name)).map(c => `<li class="od-perf-row">
-     <span class="text-body-small">${esc(c.name)}</span><span class="text-body-small font-semibold">${c.pct}%</span>
+     <span class="badge od-perf-class">${esc(c.name)}</span>
      <span class="progress od-perf-bar${c.pct < 40 ? ' is-low' : c.pct >= 70 ? ' is-high' : ''}" role="progressbar" aria-label="${esc(c.name)} average score" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${c.pct}" style="--value: ${c.pct}%"><span class="progress-indicator"></span></span>
+     <span class="text-body-base font-semibold">${c.pct}%</span>
     </li>`).join('')}</ul>
    </div></section>` : ''}
-   <section class="card od-scoring" aria-labelledby="od-scoring-title"><div class="card-content od-scoring-body">
-    <div class="od-scoring-head"><h2 class="text-body-base font-semibold" id="od-scoring-title">Needs scoring</h2>${todo.length ? `<span class="badge badge-secondary">${todo.length}</span>` : ''}</div>
-    ${todo.length ? `<div class="item-group item-group-divided od-scoring-list" role="list">${todo.slice(0, 3).map(t => `<div role="listitem"><a class="item od-scoring-item" href="${esc(t.href)}">
-      <span class="avatar avatar-lg" aria-hidden="true"><img src="${esc(t.photo)}" alt=""></span>
-      <span class="item-content"><span class="item-title">${esc(t.name)}</span><span class="item-description">${esc(t.title)}</span></span>
-      <span class="item-actions">${chevron}</span>
-     </a></div>`).join('')}</div>` : '<p class="text-body-small text-muted-foreground">Nothing to score right now.</p>'}
-    <a class="btn btn-ghost btn-lg od-scoring-cta" href="CAP-T14-ScoringQueue.dc.html">Open scoring queue</a>
+   <section class="card od-results" aria-labelledby="od-results-title"><div class="card-content od-results-body">
+    <div class="od-card-head">
+     <span class="item-media item-media-icon">${tileIcon('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>')}</span>
+     <span class="text-subheading font-semibold">Results</span>
+     ${a > 0 && photos.length ? `<span class="od-avatars od-results-people" aria-hidden="true">${photos.map(src => `<span class="avatar avatar-lg"><img src="${esc(src)}" alt=""></span>`).join('')}</span>` : ''}
+    </div>
+    <div class="od-results-text">
+     <h2 class="text-heading font-semibold" id="od-results-title"><a class="od-results-link" href="${esc(seeHref)}">${esc(resultsLine)}</a></h2>
+     <p class="text-body-small text-muted-foreground">${esc(scoreLine)}</p>
+    </div>
+    ${pct === null ? '' : `<div class="od-results-progress">
+     <span class="progress" role="progressbar" aria-label="Scoring complete" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="--value: ${pct}%"><span class="progress-indicator"></span></span>
+     <span class="text-body-small text-muted-foreground"><span class="font-semibold text-foreground">${pct}%</span> complete</span>
+    </div>`}
    </div></section>`;
  }
  function mount(){

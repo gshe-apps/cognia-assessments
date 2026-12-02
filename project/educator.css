@@ -8183,3 +8183,18 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .uc-page .uc-card-actions [data-qc-remove]:is(:hover, :focus-visible) svg { color:inherit; }
 
 .uc-page .uc-card-actions .btn-ghost.is-destructive[data-qc-remove]:not(:hover, :focus-visible) { color:var(--foreground); }
+
+/* Test details float beside the learner-settings card, matching the field grouping. */
+.cap-setup-details { min-width:0; }
+.cap-setup-details > .cap-setup-page-group > .cap-setup-page-group { gap:var(--space-6); }
+.cap-setup-description > summary { margin-inline-start:calc(-1 * var(--space-4)); }
+.cap-setup-description-body { padding-block-start:var(--space-4); }
+
+/* Soft settings surfaces and the restored Details card. */
+.cap-setup-page-columns .cap-page-setting-tile.item-muted { background-color:color-mix(in srgb, var(--secondary) 25%, var(--card)); }
+.cap-setup-page-columns .cap-setup-details .card-content > .cap-setup-page-group { grid-template-rows:none; align-content:start; }
+
+/* Optional details and learner settings share the same compact bottom-row control. */
+.cap-page-optional > summary { margin-inline-start:calc(-1 * var(--space-4)); }
+.cap-page-optional > summary svg { width:var(--space-4); height:var(--space-4); flex:none; }
+.cap-page-optional[open] > summary svg { transform:rotate(90deg); }

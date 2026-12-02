@@ -198,7 +198,7 @@
    }
    assessment.append(titleField);
    if(!entryModal)assessment.append(make(`<button class="btn btn-lg" type="submit">Next: Test details ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button>`));
-   const test=make('<section class="card" aria-labelledby="cap-test-details-title"><div class="card-content cap-setup-page-group"></div></section>');
+   const test=make('<section class="card cap-setup-details" aria-labelledby="cap-test-details-title"><div class="card-content cap-setup-page-group"></div></section>');
    const scratch=form.querySelector('#cap-source-scratch-panel');
    const sourceSwitcher=form.querySelector('.cap-setup-source-tabs');
    const libraryPanel=form.querySelector('#cap-source-library-panel');
@@ -251,7 +251,7 @@
    const settingsIcon=icon('<path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>');
    const iconTile=(symbol,tone='neutral')=>`<span class="item-media icon-accent cap-test-setup-icon" data-tone="${tone}">${symbol}</span>`;
    const sectionHeading=(id,label,description,symbol)=>`<div class="cap-test-setup-heading">${iconTile(symbol)}<div><h2 class="text-subheading font-semibold" id="${id}">${label}</h2><p class="text-body-small text-muted-foreground">${description}</p></div></div>`;
-   const testHeading=make(sectionHeading('cap-test-details-title','Details','Set up the test information.',documentIcon));
+   const testHeading=make('<h2 class="text-body-base font-semibold" id="cap-test-details-title">Details</h2>');
    const testFields=make('<div class="cap-setup-page-group"></div>');
    const nameField=scratch.querySelector('[data-test-name-field]');
    const subjectField=scratch.querySelector('#uc-subject').closest('.field');
@@ -262,9 +262,8 @@
    nameField.querySelector('input').placeholder='Enter a test name';
    standardField.querySelector('label').textContent='Standards or focus area';
    const bankField=scratch.querySelector('[data-setup-bank-field]');
-   const bankGradeFields=make('<div class="cap-setup-columns"></div>');bankGradeFields.append(bankField,gradeField);
-   const subjectStandardFields=make('<div class="cap-setup-columns"></div>');subjectStandardFields.append(subjectField,standardField);
-   const pathwayFields=make('<div class="cap-setup-columns"></div>');pathwayFields.append(pathwayField);
+   const gradeSubjectFields=make('<div class="cap-setup-columns"></div>');gradeSubjectFields.append(gradeField,subjectField);
+   const bankPathwayFields=make('<div class="cap-setup-columns"></div>');bankPathwayFields.append(bankField,pathwayField);
    const descriptionInput=form.querySelector('#cap-description');
    const descriptionField=descriptionInput.closest('.field');
    descriptionField.querySelector('label').insertAdjacentHTML('beforeend',' <span class="text-muted-foreground">(optional)</span>');
@@ -273,13 +272,15 @@
    const descriptionCount=make('<small class="cap-description-count text-body-small text-muted-foreground" aria-hidden="true">0 / 500</small>');
    descriptionInput.after(descriptionCount);
    descriptionInput.addEventListener('input',()=>descriptionCount.textContent=`${descriptionInput.value.length} / 500`);
-   testFields.append(nameField,bankGradeFields,subjectStandardFields,pathwayFields,descriptionField);
+   const descriptionDisclosure=make('<details class="cap-setup-description"><summary class="btn btn-ghost btn-sm">'+icon('<path d="M12 5v14M5 12h14"/>')+'Add a description</summary><div class="cap-setup-description-body"></div></details>');
+   descriptionDisclosure.lastElementChild.append(descriptionField);
+   testFields.append(nameField,gradeSubjectFields,standardField,bankPathwayFields,descriptionDisclosure);
    test.firstElementChild.append(testHeading,testFields);
    scratch.replaceChildren();
    scratch.className='cap-setup-page-group';
-   const settings=make(`<section class="card" aria-labelledby="cap-page-settings-title"><div class="card-content cap-setup-page-group">${sectionHeading('cap-page-settings-title','Settings','Choose how learners take the test.',settingsIcon)}</div></section>`);
+   const settings=make(`<section class="card" aria-labelledby="cap-page-settings-title"><div class="card-content cap-setup-page-group"><h2 class="text-body-base font-semibold" id="cap-page-settings-title">Learner settings</h2></div></section>`);
    const settingSelect=(key,options)=>`<select class="select" id="cap-page-${key}" data-page-setting="${key}">${options.map(([value,text])=>`<option value="${esc(value)}">${esc(text)}</option>`).join('')}</select>`;
-   const settingTile=(key,label,options,symbol,tone)=>`<div class="item item-outline cap-page-setting-tile">
+   const settingTile=(key,label,options,symbol,tone)=>`<div class="item item-muted cap-page-setting-tile">
     ${iconTile(symbol,tone)}
     <div class="item-content"><label class="label" for="cap-page-${key}">${label}</label><span class="item-description" data-setting-value aria-hidden="true"></span></div>
     ${icon('<path d="m6 9 6 6 6-6"/>')}
@@ -302,7 +303,7 @@
      </div>
     </div>
    `);
-   const optional=make('<details class="cap-page-optional"><summary class="label">More settings</summary></details>');
+   const optional=make('<details class="cap-page-optional"><summary class="btn btn-ghost btn-sm">'+icon('<path d="m9 18 6-6-6-6"/>')+'More settings</summary></details>');
    const optionalFields=form.querySelector('.cap-setup-optional-fields');
 
    optional.append(optionalFields);
@@ -391,7 +392,7 @@
   setOptions(gradeBox,grades.map(g=>[g,'Grade '+g]),[]);
   const bankBox=find('#cap-setup-bank');
   const banks=window.capBankPicker?.builderCollections||[];
-  const bankOptions=[['all','All banks'],...banks.map(bank=>[bank.id,({cognia:'Cognia',mine:'My banks',specialist:'Content specialist'}[bank.group])+': '+bank.name])];
+  const bankOptions=[['all','All banks'],['cognia','Cognia'],['mine','My banks'],['specialist','Content specialist']];
   bankBox.addEventListener('change',event=>{
    const chosen=event.target;
    if(chosen.value==='all'&&chosen.checked)bankBox.querySelectorAll('input:not([value="all"])').forEach(input=>input.checked=false);
@@ -572,11 +573,11 @@
   }
   const scope=()=>{
    const grades=ticked(gradeBox),subjects=ticked(subjectBox);
-   return {title:title.value.trim(),grade:grades[0]||'',subject:subjects[0]||'',grades,subjects,standard,pathway:pathway.value,banks:ticked(bankBox).filter(id=>id!=='all')};
+   return {title:title.value.trim(),grade:grades[0]||'',subject:subjects[0]||'',grades,subjects,standard,pathway:pathway.value,banks:ticked(bankBox).includes('all')?[]:banks.filter(bank=>ticked(bankBox).includes(bank.group)).map(bank=>bank.id)};
   };
   function open(settings,{expandSettings=false,initialSource='scratch',entryTitle='',startWithDetails=false}={}){
    showTestDetails=startWithDetails;
-   setOptions(bankBox,bankOptions,settings.banks?.length?settings.banks:['all']);
+   setOptions(bankBox,bankOptions,settings.banks?.length?[...new Set(settings.banks.map(id=>banks.find(bank=>bank.id===id)?.group).filter(Boolean))]:['all']);
    showHelp(false);
    if(settingsDisclosure)settingsDisclosure.open=expandSettings;
    title.value=asPage?entryTitle:settings.title;
@@ -592,7 +593,7 @@
    pathway.value=settings.pathway||college;if(!pathway.value||pathway.selectedOptions[0]?.disabled)pathway.value=college;
    savedDuration=settings.duration||'';
    description.value=settings.description??'';resource.value=settings.resource??'';notes.value=settings.notes??'';
-   if(asPage)description.dispatchEvent(new Event('input'));
+   if(asPage){description.dispatchEvent(new Event('input'));const disclosure=description.closest('.cap-setup-description');if(disclosure)disclosure.open=Boolean(description.value.trim());}
    testName.value=settings.testName??'New test';
    const chosen={...settingDefaults,...(settings.assessmentSettings||{})};
    modal.querySelectorAll('[data-set]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.value===chosen[b.dataset.set])));

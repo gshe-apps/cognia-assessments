@@ -419,6 +419,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   // 30 Nov: each test card leads with its topic icon (Lucide), falling back to its subject.
   const topicIcons=window.cogniaTopicIcons||{};
   const topicIconOf=form=>{const source=forms.find(f=>f.id===(form.libraryForm||form.id));const key=form.topicIcon||source?.topicIcon;if(topicIcons[key])return topicIcons[key];const m=subjectIcons[form.subject]||(/english/i.test(form.subject)?subjectIcons.English:subjectIcons.Mathematics);return m.replace(/^<svg[^>]*>|<\/svg>$/g,'');};
+  // 2 Dec: library cards match the Assessment library cards (assessment-setup-dialog.js libraryCardMarkup): same badge tone per topic.
+  const standardBadgeOf=form=>({success:'badge-success',info:'badge-info',warning:'badge-warning',accent:'badge-theme-light'})[{fractions:'success',algebra:'accent','ratio-proportion':'accent',reading:'info',measurement:'info',shapes:'warning','data-graphics':'success','word-problems':'warning'}[form.libraryForm||form.id]||'info'];
   const doks=[...new Set(allTests.map(form=>form.dok).filter(Boolean))].sort();
   root.innerHTML=`
    <header class="al-page-heading tests-page-heading">
@@ -486,9 +488,8 @@ document.addEventListener('DOMContentLoaded',()=>{
     .sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
    $('#form-results').innerHTML=matches.length?matches.map(form=>`
     <li><a class="card-link card-link-raised" href="${escape(testUrl(form.id))}" data-al-select="${escape(form.id)}" aria-label="Preview test: ${escape(form.title)}"><article class="card tests-card"><div class="card-content tests-card-body">
-     <div class="tests-card-head"><span class="item-media item-media-icon tests-card-icon">${svg(topicIconOf(form))}</span><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${escape(form.title)}">${escape(form.title)}</h2><p class="text-body-small text-muted-foreground">${scope(form)}</p></div></div>
-     ${descriptionOf(form)?`<p class="text-body-small text-muted-foreground tests-card-description">${escape(descriptionOf(form))}</p>`:''}
-     <div class="tests-card-footer"><span class="text-body-small font-semibold assessment-table-fact">${svg('<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />')}${itemCount(form.questions.length)}</span>${form.standard?`<span class="badge badge-secondary" title="Standard">${escape(form.standard)}</span>`:''}</div>
+     <div class="tests-card-head"><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${escape(form.title)}">${escape(form.title)}</h2><p class="text-body-small text-muted-foreground tests-card-meta"><span>Grade ${escape(form.grade)}</span><span>${escape(form.subject)}</span></p></div></div>
+     <div class="tests-card-footer"><span class="text-body-small font-semibold assessment-table-fact">${svg('<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />')}${itemCount(form.questions.length)}</span>${form.standard?`<span class="badge ${standardBadgeOf(form)}" title="Standard">${escape(form.standard)}</span>`:''}</div>
     </div></article></a></li>`).join(''):`
     <li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span>
      <p class="empty-title">${libState.source==='banked'&&!bankedTests.length?'No saved tests yet':'No tests match'}</p><p>${libState.source==='banked'&&!bankedTests.length?'Your saved tests will appear here.':'Try a different search or clear your filters.'}</p>

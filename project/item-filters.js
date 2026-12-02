@@ -7,6 +7,7 @@
    the list itself is still filtered by client-connected-feedback.js, through window.capBuilderBankMatch.
    Within a filter any ticked value matches; across filters every filter must match. */
 (() => {
+  const FOLDER = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
   const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const icon = (paths) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
   const FUNNEL = '<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>';
@@ -73,15 +74,37 @@
     toolbar.querySelector('.uc-item-summary')?.remove();
     const bar = document.createElement('div');
     bar.className = 'uc-filter-bar';
-    bar.innerHTML = `<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon uc-filter-button" aria-haspopup="dialog" aria-label="Filters">${icon(FUNNEL)}</button><span class="tooltip" role="tooltip">Filters</span></span>`;
+    // 2 Dec: an outline Filters button with its label (not an icon on its own).
+    // 2 Dec (later): a white folder button, no outline; the filters drop down under the search bar and float over the items.
+    bar.innerHTML = `<button type="button" class="btn btn-ghost btn-icon uc-filter-button" aria-haspopup="dialog" aria-expanded="false" aria-label="Filters">${icon(FOLDER)}</button>`;
     bar.prepend(searchBox);
     search.placeholder = 'Search items';
     search.setAttribute('aria-label', 'Search items');
     const chips = document.createElement('div');
     chips.className = 'uc-filter-applied';
     chips.innerHTML = '<div class="chip-list" role="group" aria-label="Applied filters"></div><button type="button" class="btn btn-ghost btn-sm" data-clear-filters>Clear all</button>';
+    // 2 Dec: how many items match, under the chips.
     toolbar.before(bar, chips);
     const filterButton = bar.querySelector('.uc-filter-button');
+    // 2 Dec: each item row reads Subject | points above the question, with a chevron; on hover or focus the chevron
+    // gives way to Preview and Add.
+    function decorateRows() {
+      rows().forEach((row) => {
+        if (row.classList.contains('ucr')) return;
+        row.classList.add('ucr');
+        const subject = valuesOf(row).subject[0];
+        const points = (row.querySelector('.qmeta')?.textContent.match(/(\d+)\s*points?/i) || [])[1] || '1';
+        const eyebrow = document.createElement('p');
+        eyebrow.className = 'ucr-eyebrow text-body-small text-muted-foreground';
+        eyebrow.innerHTML = `${subject ? `<span>${esc(label('subject', subject))}</span><span class="ucr-sep" aria-hidden="true"></span>` : ''}<span>${points} ${points === '1' ? 'point' : 'points'}</span>`;
+        row.prepend(eyebrow);
+        const preview = row.querySelector('[data-item-preview]');
+        preview?.classList.add('ucr-preview');
+        row.querySelector('[data-item-state]')?.classList.add('ucr-add');
+      });
+    }
+    new MutationObserver(() => decorateRows()).observe(library, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden'] });
+    decorateRows();
 
     // 24 Nov: the teacher first chooses a group (Cognia, My banks, Content specialist). Each card counts the
     // banks in it, and the chosen groups open the item list with them applied as the Item bank filter.
@@ -228,10 +251,10 @@
 
     // Filters modal: filters on the left, the chosen filter's values (with item counts) on the right.
     const dialog = document.createElement('dialog');
-    dialog.className = 'dialog uc-filters-dialog';
+    dialog.className = 'dialog uc-filters-dialog uc-filters-float';
     dialog.setAttribute('aria-labelledby', 'uc-filters-title');
     dialog.innerHTML = `
-      <div class="dialog-header"><h2 class="dialog-title" id="uc-filters-title">Filters</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close filters">${icon(X)}</button></div>
+      <div class="uc-filters-top">${icon(FOLDER)}<h2 class="text-body-base font-semibold" id="uc-filters-title" data-float-title>Item banks</h2><span class="text-body-small text-muted-foreground" data-selected aria-live="polite"></span></div>
       <div class="uc-filters-body">
         <nav class="uc-filters-nav" aria-label="Filter by" data-nav></nav>
         <section class="uc-filters-panel" aria-labelledby="uc-filters-panel-title">
@@ -239,12 +262,15 @@
           <fieldset class="uc-filters-options" data-options><legend class="sr-only" data-panel-legend></legend></fieldset>
         </section>
       </div>
-      <div class="dialog-footer uc-filters-footer">
-        <button type="button" class="btn btn-ghost btn-lg" data-reset>Reset all</button>
-        <button type="button" class="btn btn-ghost btn-lg" data-cancel>Cancel</button>
-        <button type="button" class="btn btn-lg" data-apply>Apply filters</button>
+      <div class="uc-filters-footer">
+        <button type="button" class="btn btn-ghost" data-reset>Clear</button>
+        <button type="button" class="btn btn-outline" data-cancel>Cancel</button>
+        <button type="button" class="btn" data-apply>Apply</button>
       </div>`;
-    page.append(dialog);
+    bar.append(dialog);
+    const closeFloat = () => { if (dialog.open) dialog.close(); };
+    document.addEventListener('pointerdown', (event) => { if (dialog.open && !dialog.contains(event.target) && !filterButton.contains(event.target)) closeFloat(); });
+    dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); closeFloat(); } });
     let draft;
     let current = 'bank';
     const allRows = () => rows().map((row) => ({ id: row.dataset.bankId, values: valuesOf(row) }));
@@ -258,6 +284,8 @@
       drawNav();
       const category = CATEGORIES.find((c) => c.key === current);
       dialog.querySelector('[data-panel-title]').textContent = category.label;
+      dialog.querySelector('[data-float-title]').textContent = current === 'bank' ? 'Item banks' : category.label;
+      dialog.querySelector('[data-selected]').textContent = draft[current].length ? `${draft[current].length} selected` : '';
       // 1 Dec: a one-line description under the heading, as on the Items page's Filters pop-up.
       dialog.querySelector('[data-panel-note]').textContent = NOTES[current] || '';
       dialog.querySelector('[data-panel-legend]').textContent = category.label;
@@ -266,13 +294,15 @@
       const options = dialog.querySelector('[data-options]');
       options.querySelectorAll('label').forEach((el) => el.remove());
       options.insertAdjacentHTML('beforeend', values.map((value) => {
-        return `<label class="check uc-filters-option"><input class="checkbox" type="checkbox" value="${esc(value)}" ${draft[current].includes(value) ? 'checked' : ''}><span class="uc-filters-option-label">${esc(label(current, value))}</span><span class="uc-filters-count text-body-small text-muted-foreground">${countText(countFor(all, value))}</span></label>`;
+        return `<label class="check uc-filters-option">${current === 'bank' ? icon(FOLDER).replace('<svg', '<svg class="icon uc-filters-option-icon"') : ''}<input class="checkbox" type="checkbox" value="${esc(value)}" ${draft[current].includes(value) ? 'checked' : ''}><span class="uc-filters-option-label">${esc(label(current, value))}</span><span class="uc-filters-count text-body-small text-muted-foreground">${countText(countFor(all, value))}</span></label>`;
       }).join(''));
     }
     filterButton.addEventListener('click', () => {
+      if (dialog.open) { closeFloat(); return; }
       draft = JSON.parse(JSON.stringify(applied));
       drawModal();
-      dialog.showModal();
+      dialog.show();
+      filterButton.setAttribute('aria-expanded', 'true');
       dialog.querySelector('[aria-current="true"]').focus();
     });
     dialog.addEventListener('click', (event) => {
@@ -287,12 +317,13 @@
       if (!box) return;
       draft[current] = box.checked ? [...draft[current], box.value] : draft[current].filter((v) => v !== box.value);
       drawNav();
+      dialog.querySelector('[data-selected]').textContent = draft[current].length ? `${draft[current].length} selected` : '';
       const all = allRows();
       dialog.querySelectorAll('[data-options] label').forEach((option) => {
         option.querySelector('.uc-filters-count').textContent = countText(countFor(all, option.querySelector('input').value));
       });
     });
-    dialog.addEventListener('close', () => filterButton.focus());
+    dialog.addEventListener('close', () => { filterButton.setAttribute('aria-expanded', 'false'); filterButton.focus(); });
 
     // When the test details change (grades, subjects, standard), the filters start again from them.
     document.addEventListener('close', (event) => {

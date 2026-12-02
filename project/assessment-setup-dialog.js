@@ -157,6 +157,7 @@
     <div class="cap-setup-buttons dialog-footer">
      ${onDelete?'<button class="btn btn-outline btn-lg is-destructive cap-setup-delete" type="button" data-delete-setup>Delete test</button>':''}
      ${entryModal?'':'<button class="btn btn-ghost btn-lg" type="button" data-close-setup>Cancel</button>'}
+     <p class="field-error cap-setup-cta-error" data-cta-error role="alert" hidden>Select an assessment first.</p>
      <button class="btn btn-lg" type="submit" form="uc-assessment-details" data-submit-setup>${esc(submitLabel||'Continue')}</button>
     </div>
    </section>
@@ -337,10 +338,13 @@
     const lead=make(`<div class="cap-entry-heading-lead"><span class="item-media item-media-icon cap-entry-icon" aria-hidden="true">${layersIcon}</span></div>`);
     lead.append(pageHeading.firstElementChild);
     pageHeading.prepend(lead);
-    pageHeading.append(make(closeButton()));
+    // 2 Dec: How assessment setup works sits in the pop-up's top right corner, left of Close (it left the Test setup page).
+    const tools=make('<div class="cap-entry-tools"></div>');
+    tools.append(modal.querySelector('[data-setup-help]'),make(closeButton()));
+    pageHeading.append(tools);
     pageHeading.classList.add('dialog-header','cap-entry-heading');
    }
-   else pageHeading.append(modal.querySelector('[data-setup-help]'));
+   else modal.querySelector('[data-setup-help]')?.remove();
    modal.querySelector('.cap-setup-heading').replaceWith(pageHeading);
    modal.setAttribute('aria-labelledby','cap-setup-page-title');
    modal.querySelector('[data-setup-view="standard"] [data-close-setup]').remove();
@@ -363,10 +367,11 @@
   if(entryModal){
    const scrollPanels=[...modal.querySelectorAll('[role="tabpanel"],.cap-entry-panel')];
    let usingKeyboard=false;
+   // 2 Dec: a panel's scrollbar shows only while the pointer is over that panel (or keyboard focus is inside it).
    const updateScrollbars=()=>{
-    const reveal=modal.matches(':hover')||(usingKeyboard&&modal.matches(':focus-within'));
-    scrollPanels.forEach(panel=>{panel.style.scrollbarColor=reveal?'var(--border) transparent':'transparent transparent';});
+    scrollPanels.forEach(panel=>{const reveal=panel.matches(':hover')||(usingKeyboard&&panel.matches(':focus-within'));panel.style.scrollbarColor=reveal?'var(--border) transparent':'transparent transparent';});
    };
+   scrollPanels.forEach(panel=>{for(const event of ['pointerenter','pointerleave'])panel.addEventListener(event,updateScrollbars);});
    scrollPanels.forEach(panel=>{panel.classList.add('scroll-area');panel.style.scrollbarGutter='stable';});
    modal.addEventListener('keydown',()=>{usingKeyboard=true;updateScrollbars();});
    modal.addEventListener('pointerdown',()=>{usingKeyboard=false;updateScrollbars();});
@@ -422,7 +427,9 @@
    // 1 Dec: in the pop-up, Next: Test details only turns on once the new assessment has a title of at least 4 characters.
    /* The error clears once the title reaches 4 characters. */
    if(entryModal&&title.value.trim().length>=4){title.removeAttribute('aria-invalid');find('#cap-title-error').hidden=true;}
-   submitButton.disabled=source==='library'&&!find('[name="cap-library-test"]:checked');
+   // 2 Dec: Use assessment stays active; pressing it with nothing chosen shows a red note beside it.
+   submitButton.disabled=false;
+   const ctaError=find('[data-cta-error]');if(ctaError&&(source!=='library'||find('[name="cap-library-test"]:checked')))ctaError.hidden=true;
   }
   if(asPage&&!entryModal&&window.ResizeObserver){
    const progress=find('[data-entry-progress]');
@@ -496,7 +503,7 @@
    help.hidden=!expanded;
    helpButton.setAttribute('aria-expanded',String(expanded));
   }
-  if(asPage&&!entryModal){
+  if(asPage&&helpButton){
    helpButton.removeAttribute('aria-expanded');
    helpButton.setAttribute('aria-haspopup','dialog');
    helpButton.onclick=()=>showHelp(true);
@@ -507,7 +514,7 @@
     if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom)help.close();
    });
    help.addEventListener('close',()=>helpButton.focus());
-  }else if(!asPage)helpButton.onclick=()=>showHelp(help.hidden);
+  }else if(!asPage&&helpButton)helpButton.onclick=()=>showHelp(help.hidden);
   const standardSelect=find('#cap-standard-select'), aboutStandard=find('[data-about-standard]');
   const formView=find('[data-setup-view="form"]'), standardView=find('[data-setup-view="standard"]');
   const preview=find('.cap-standard-preview'), standardTitle=find('#cap-standard-title');
@@ -591,8 +598,9 @@
     input.removeAttribute('aria-invalid');find(error).hidden=true;
    }
    formView.hidden=false;standardView.hidden=true;modal.setAttribute('aria-labelledby',asPage?'cap-setup-page-title':'cap-setup-title');
-   /* The entry pop-up opens with focus on its first field: the title (Create new) or the search (Choose from library). */
-   if(entryModal&&fixedSource)(fixedSource==='library'?librarySearch:title).setAttribute('autofocus','');
+   /* The entry pop-up opens with focus on its first field for Create new (the title). Choose from library (2 Dec) starts on
+      its heading instead, so the search is not selected until the teacher picks it. */
+   if(entryModal&&fixedSource)(fixedSource==='library'?find('#cap-setup-page-title'):title).setAttribute('autofocus','');
    if((!asPage||entryModal)&&!modal.open)modal.showModal();
    /* Opened from a Settings view: Quick settings start expanded and scrolled into view. */
    if(expandSettings)requestAnimationFrame(()=>settingsDisclosure.scrollIntoView({block:'start',behavior:'smooth'}));
@@ -670,7 +678,7 @@
    if(allowLibrary&&source==='library'){
     if(!asPage&&!next.title){title.setAttribute('aria-invalid','true');find('#cap-title-error').hidden=false;title.focus();return;}
     const chosen=find('[name="cap-library-test"]:checked');
-    if(!chosen){find('[data-library-error]').hidden=false;find('[name="cap-library-test"]')?.focus();return;}
+    if(!chosen){const note=find('[data-cta-error]');if(note)note.hidden=false;else find('[data-library-error]').hidden=false;return;}
     const libraryTitle=asPage?libraryForms.find(form=>form.id===chosen.value)?.title:next.title;
     onSubmit({...next,title:libraryTitle,libraryForm:chosen.value,assignLibrary:asPage});
     if(!asPage)modal.close();

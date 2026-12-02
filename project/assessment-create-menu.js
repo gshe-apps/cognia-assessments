@@ -160,8 +160,15 @@
     const trigger = overview
       ? `<button type="button" class="btn btn-lg" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">Create assessment${svg('<path d="m6 9 6 6 6-6"/>')}</button>`
       : `<button type="button" class="btn btn-ghost" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment${svg('<path d="m6 9 6 6 6-6"/>')}</button>`;
+    // 2 Dec: on Assessments (already the library) Create assessment has no dropdown: it opens the name pop-up straight away.
+    if (!overview) {
+      host.innerHTML = `<button type="button" class="btn btn-ghost" id="create-assessment-trigger">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment</button>`;
+      const plain = host.querySelector('#create-assessment-trigger');
+      plain.addEventListener('click', () => window.capOpenCreateAssessment(plain, 'scratch'));
+      return;
+    }
     // The shared .dropdown opens it and handles Enter, Space, arrows, Tab, Escape and click outside (cognia-components.js).
-    host.innerHTML = `<div class="dropdown dropdown-end">${trigger}<div class="menu" role="menu" id="create-assessment-menu" aria-labelledby="create-assessment-trigger" hidden><button type="button" class="menu-item" role="menuitem" data-create-mode="scratch">Create new</button><button type="button" class="menu-item" role="menuitem" data-create-mode="library">Choose from library</button></div></div>`;
+    host.innerHTML = `<div class="dropdown dropdown-end">${trigger}<div class="menu" role="menu" id="create-assessment-menu" aria-labelledby="create-assessment-trigger" hidden><button type="button" class="menu-item" role="menuitem" data-create-mode="library">Choose from library</button><button type="button" class="menu-item" role="menuitem" data-create-mode="scratch">Create new</button></div></div>`;
     const button = host.querySelector('#create-assessment-trigger');
     host.querySelectorAll('[data-create-mode]').forEach(item => item.addEventListener('click', () => {
       // After the shared menu has closed and returned focus to the trigger; the modal then takes focus.

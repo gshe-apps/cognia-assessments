@@ -5323,8 +5323,8 @@ th[aria-sort="ascending"] .rr-sort-ic, th[aria-sort="descending"] .rr-sort-ic { 
 .uc-page:not(.uc-locked) .question-card .qbottom :is([data-item-state="available"], [data-item-preview]) { opacity: 0; }
 .uc-page:not(.uc-locked) .question-card:is(:hover, :focus-within) .qbottom :is([data-item-state="available"], [data-item-preview]) { opacity: 1; }
 
-.uc-page:not(.uc-locked) .buildergrid > div > .qc-board { display: flex; flex-direction: column; gap: 0; padding: calc(var(--space-8) + var(--space-3)) 0 0; }
-.uc-page:not(.uc-locked) .qc-board-header { box-sizing: border-box; height: var(--space-8); min-height: 0; margin: 0 0 var(--space-2); padding: 0 0 0 var(--space-3); gap: var(--space-4); }
+.uc-page:not(.uc-locked) .buildergrid > div > .qc-board { position:relative; display: flex; flex-direction: column; gap: 0; padding: 0; }
+.uc-page:not(.uc-locked) .qc-board-header { position:absolute; inset-inline:0; inset-block-end:100%; box-sizing: border-box; height: var(--space-8); min-height: 0; margin: 0 0 var(--space-2); padding: 0 0 0 var(--space-3); gap: var(--space-4); }
 .uc-page:not(.uc-locked) .qc-board-header h2 { flex: 1; font-size: var(--text-body-small); font-weight: 400; line-height: 1.5; }
 .uc-page:not(.uc-locked) .qc-board:has(.qc-empty) .qc-board-header { visibility: hidden; }
 .uc-page:not(.uc-locked) .qc-preview-list { display: block; flex: 1; gap: 0; padding: 0; overflow: hidden; }
@@ -5404,8 +5404,8 @@ th[aria-sort="ascending"] .rr-sort-ic, th[aria-sort="descending"] .rr-sort-ic { 
 /* The bar replaces the stepper at the top right on every step. */
 .tf-page .tf-hero :is(.tf-steps, .cap-assessment-progress, .ra-journey, .ra-progress) { display: none; }
 
-/* Tabs: plain plugin .tab, 12px apart, as on the Assessments screen. */
-.uc-page:not(.uc-locked) .approved-bank-heading .qc-methods { gap: var(--space-3); padding: 0; }
+/* Method navigation reuses the Overview calendar switcher, including its compact track spacing. */
+.uc-page:not(.uc-locked) .approved-bank-heading .qc-methods { padding:var(--space-1); gap:var(--space-1); }
 
 .uc-page .uc-extra-filters .uc-search-control { grid-column: 1 / -1; }
 
@@ -6158,7 +6158,7 @@ svg:not(.text-muted-foreground):is(:has(> path[d="M12 16v-4"]), :has(> line[x1="
 .uc-page .uc-methods-row { margin: 0; }
 
 /* 17 Nov (4): Build your test starts level with the item list on the left: no extra space above the board. */
-.uc-page:not(.uc-locked) .buildergrid:has(.library:not([hidden])) > div > .qc-board.qc-board { padding-top:var(--space-2); }
+.uc-page:not(.uc-locked) .buildergrid:has(.library:not([hidden])) > div > .qc-board.qc-board { padding-top:0; }
 @media (min-width: 1024px) {
   .uc-page:not(.uc-locked) .buildergrid:has(.library:not([hidden]) .uc-bank-field) > div > .qc-board:has(.qc-empty) {
     padding-block-start: 0;
@@ -8106,15 +8106,15 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .uc-page .qc-board:has(.qc-test-empty) > .qc-board-header { display:none; }
 .cap-root .uc-page #libraryList .question-card.ucr:is(:hover, :focus-within) > .qbottom { opacity:1; }
 /* 2 Dec (later): room for the eye and Add is always kept, so nothing shifts on hover; the question is semibold. */
-.cap-root .uc-page #libraryList .question-card.ucr > :is(h4, .ucr-eyebrow) { padding-inline-end:calc(var(--space-24) + var(--space-16)); }
+.cap-root .uc-page #libraryList .question-card.ucr > :is(h4, .ucr-eyebrow) { padding-inline-end:calc(var(--space-16) + var(--space-6)); }
 .cap-root .uc-page #libraryList .question-card.ucr > h4 { font-weight:var(--weight-semibold); }
 .cap-root .uc-page #libraryList .question-card.ucr:is(:hover, :focus-within) > .ucr-chevron { display:none; }
 .cap-root .uc-page #libraryList .question-card.ucr .ucr-preview { display:inline-flex; align-items:center; gap:var(--space-2); inline-size:auto; block-size:var(--space-8); padding-inline:var(--space-3); border-radius:var(--rounded-full); background-color:var(--card); }
-.cap-root .uc-page #libraryList .question-card.ucr button[data-item-state] { inline-size:auto; block-size:var(--space-8); padding-inline:var(--space-3); border:1px solid var(--foreground); border-radius:var(--radius); background-color:var(--card); }
+.cap-root .uc-page #libraryList .question-card.ucr button[data-item-state] { inline-size:var(--space-8); block-size:var(--space-8); padding:0; border:0; border-radius:var(--radius); background-color:var(--card); }
 /* An item already in the test keeps its green Added badge. */
-.cap-root .uc-page #libraryList .question-card.ucr [data-item-state="added"] { display:inline-flex; align-items:center; gap:var(--space-1); color:var(--foreground); }
+.cap-root .uc-page #libraryList .question-card.ucr [data-item-state="added"] { display:inline-flex; align-items:center; justify-content:center; inline-size:var(--space-8); block-size:var(--space-8); padding:0; color:var(--primary-foreground); }
 .cap-root .uc-page #libraryList .question-card.ucr [data-item-state="added"] > svg { inline-size:var(--space-4); block-size:var(--space-4); }
-/* Add reads "Add +", like the plus on the empty test sheets. */
+/* Compact, icon-only Add and Added states; accessible labels keep their meaning. */
 .cap-root .uc-page #libraryList .question-card.ucr button[data-item-state] { display:inline-flex; align-items:center; gap:var(--space-1); }
 .cap-root .uc-page #libraryList .question-card.ucr button[data-item-state] > svg { order:1; inline-size:var(--space-4); block-size:var(--space-4); }
 /* The empty test: three stacked sheets, a title and one line. */
@@ -8168,3 +8168,12 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .uc-page .qc-preview-card .qc-item-text > .ucr-eyebrow { display:flex; align-items:center; gap:var(--space-2); margin:0; }
 .uc-page .qc-preview-card .qc-item-text > .qc-stem { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; margin:0; overflow:hidden; white-space:normal; line-height:1.4; }
 
+
+/* Inline name editing stays within the shared progress bar's available width. */
+.tf-bottom-title .tf-name-button { margin-block:calc(-1 * var(--space-2)); justify-content:flex-start; min-width:0; max-width:100%; padding-inline:0; gap:var(--space-2); }
+.tf-bottom-title .tf-name-button [data-tf-summary-title] { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.tf-bottom-title .tf-name-button svg { flex:none; }
+.tf-bottom-title > input { min-width:0; width:100%; }
+
+/* On stacked layouts the count sits above the card without covering the preceding item list. */
+@media(max-width:1000px) { .uc-page:not(.uc-locked) .qc-board-header { position:static; } }

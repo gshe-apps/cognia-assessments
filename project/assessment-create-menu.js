@@ -29,16 +29,32 @@
     if(!params.has('create'))return;
     const main=document.querySelector('main');
     if(!main)return;
+    let current;try{current=JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))}catch{}
+    const resuming=params.has('resume')&&current?.tests?.length;
+    const activeTest=resuming?(current.tests.find(test=>test.id===current.active)||current.tests[0]):null;
+    const values=resuming?{...activeTest,title:current.title,testName:activeTest.title,assessmentSettings:current.settings}:initialSetup;
+    const submit=details=>{
+      if(!resuming)return continueSetup(details);
+      let saved;try{saved=JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))}catch{}
+      if(!saved?.tests?.length)return;
+      const test=saved.tests.find(test=>test.id===saved.active)||saved.tests[0];
+      const {title,testName,assessmentSettings,...scope}=details;
+      Object.assign(test,scope,{title:testName||test.title,page:window.capAssessmentSetup.itemPage(details)});
+      saved.title=title;saved.settings={...saved.settings,...assessmentSettings};
+      localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify(saved));
+      sessionStorage.setItem('capCreateConfirmed:'+test.id,window.capAssessmentSetup.signature({...details,title:saved.tests.indexOf(test)>0?test.title:title}));
+      location.assign(test.page);
+    };
     main.className='main ws-frame cap-create-main';
     main.replaceChildren();
     const setup=window.capAssessmentSetup.create({
-      host:main,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,
-      onSubmit:continueSetup,
+      host:main,initial:values,showAssessmentTitle:true,allowLibrary:true,asPage:true,
+      onSubmit:submit,
       onClose:()=>location.assign(params.get('from')==='overview'?'CAP-T01-Overview.dc.html':'CAP-T03-Assessments.dc.html')
     });
     // 30 Nov: arriving from the Create assessment modal with a title goes straight to Test details.
-    const entryTitle=params.get('title')||'';
-    setup.open(initialSetup,{initialSource:params.get('create')==='library'?'library':'scratch',entryTitle,startWithDetails:Boolean(entryTitle)});
+    const entryTitle=resuming?current.title:params.get('title')||'';
+    setup.open(values,{initialSource:params.get('create')==='library'?'library':'scratch',entryTitle,startWithDetails:resuming||Boolean(entryTitle)});
   });
 
   /* options.onClose(submitted) replaces the default focus return, e.g. to reopen a previous modal. */

@@ -105,9 +105,12 @@
   window.capSyncCreationGate=syncGate;
   syncGate();
   if(!ready)openSetup();
-  methods.className='qc-methods tabs-list';
+  methods.className='qc-methods tabs-list assessment-source-switcher';
   methods.querySelectorAll('[data-qc-method]').forEach(button=>{
    button.className='tab';
+   button.setAttribute('role','tab');
+   button.setAttribute('aria-selected',button.getAttribute('aria-pressed')==='true');
+   button.tabIndex=button.getAttribute('aria-pressed')==='true'?0:-1;
    const manual=button.dataset.qcMethod==='manual';
    button.replaceChildren(document.createTextNode(manual?'Create manually':'Use item banks'));
   });
@@ -144,9 +147,9 @@
    const bankKey='cogniaBuilderBank:'+t.id;
    const banks=picker.builderCollections;
    const banksById=new Map(banks.map(bank=>[bank.id,bank]));
-   const scopeKey=()=>`${settings.grade}:${settings.subject}`;
+   const scopeKey=()=>JSON.stringify([settings.grade,settings.subject,settings.banks||[]]);
    const defaultBank=()=>banks.find(bank=>bank.group==='cognia'&&bank.subject===settings.subject)?.id;
-   const defaultSelection=()=>[defaultBank()].filter(Boolean).map(id=>`${id}:${settings.grade}`);
+   const defaultSelection=()=>banks.filter(bank=>(!settings.banks?.length||settings.banks.includes(bank.id))&&(!settings.subjects?.length?bank.subject===settings.subject:settings.subjects.includes(bank.subject))).flatMap(bank=>(settings.grades?.length?settings.grades:[settings.grade]).map(grade=>`${bank.id}:${grade}`));
    let setupScope=scopeKey();
    let selected=new Set(defaultSelection());
    try {
@@ -244,7 +247,15 @@
   }
   bankHeading.append(methods);
   methods.setAttribute('aria-label','Choose how to add items');
-  methods.setAttribute('role','group');
+  methods.setAttribute('role','tablist');
+  methods.addEventListener('keydown',event=>{
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+   const buttons=[...methods.querySelectorAll('[data-qc-method]')],index=buttons.indexOf(document.activeElement);
+   if(index<0)return;
+   event.preventDefault();
+   const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+(event.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;
+   buttons[next].click();buttons[next].focus();
+  });
   const extraFilters=make('<details class="uc-extra-filters"><summary class="btn btn-ghost btn-icon btn-sm" aria-label="Filters" title="Filters">'+icon('<path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/>')+'</summary><div class="filters uc-filter-fields"></div></details>');
   const filterFields=extraFilters.querySelector('.filters');
   filterFields.append(...toolbar.querySelectorAll('.uc-bank-select-control'));
@@ -370,7 +381,7 @@
    });
   }
   window.capFilterBuilderQuestions?.();
-  /* Back sits in the floating bar next to Continue (as on the other steps) and reopens the setup modal. */
+  /* Return to the dedicated test details page, retaining this assessment and its items. */
   const back=make('<button class="btn btn-ghost btn-lg uc-items-back" type="button" data-tf-back="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back</button>');
   page.querySelector('.tf-bottom .tf-original-actions')?.before(make('<p class="uc-review-status sr-only" role="status" hidden></p>'));
   inst.refreshQuestionBoard?.();
@@ -380,7 +391,7 @@
    const barSize=new ResizeObserver(()=>page.style.setProperty('--uc-action-bar-height',actionBar.offsetHeight+'px'));
    barSize.observe(actionBar);
   }
-  back.onclick=()=>hero.querySelector('[data-uc-details]').click();
+  back.onclick=()=>{window.capUpdateAssessmentScope?.({},'');location.assign('CAP-T04-Setup.dc.html?create=scratch&resume=1')};
   page.querySelectorAll('.tf-bottom a').forEach(a=>{if(a.getAttribute('href')==='CAP-T04-Setup.dc.html'){a.href='CAP-T03-Assessments.dc.html';a.textContent='Back to tests'}});
   page.addEventListener('click',e=>{const a=e.target.closest('a');if(a&&/CAP-T0[67]-/.test(a.getAttribute('href')||'')){if(!syncGate()){e.preventDefault();e.stopImmediatePropagation();openSetup()}}},true);
   observe();

@@ -117,6 +117,7 @@
        <div class="cap-setup-label-row"><label class="label" for="cap-standard-select">Standard</label><button class="cap-setup-link" type="button" data-about-standard aria-label="About this standard" title="About this standard" hidden>${icon('<circle cx="12" cy="12" r="10"/><path d="M12 11v5m0-8h.01"/>')}</button></div>
        <span class="select-wrap"><select class="select" id="cap-standard-select"></select></span>
       </div>
+      <div class="field" data-setup-bank-field><span class="label" id="cap-setup-bank-label">Bank</span><div class="multiselect" id="cap-setup-bank" data-placeholder="All banks"><button type="button" class="select multiselect-trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="cap-setup-bank-label cap-setup-bank-value"><span class="multiselect-value" id="cap-setup-bank-value"></span></button><div class="menu select-menu multiselect-list" role="group" aria-labelledby="cap-setup-bank-label" data-options hidden></div></div></div>
      </section>
      ${allowLibrary?`<section class="cap-setup-library" id="cap-source-library-panel" role="tabpanel" aria-labelledby="cap-source-library" hidden>
       <div class="field"><label class="sr-only" for="cap-setup-library-search">Search tests</label><input type="search" class="input" id="cap-setup-library-search" placeholder="Search tests"></div>
@@ -260,8 +261,10 @@
    nameField.querySelector('label').firstChild.textContent='Test name ';
    nameField.querySelector('input').placeholder='Enter a test name';
    standardField.querySelector('label').textContent='Standards or focus area';
-   const scopeFields=make('<div class="cap-setup-columns"></div>');
-   scopeFields.append(subjectField,gradeField);
+   const bankField=scratch.querySelector('[data-setup-bank-field]');
+   const bankGradeFields=make('<div class="cap-setup-columns"></div>');bankGradeFields.append(bankField,gradeField);
+   const subjectStandardFields=make('<div class="cap-setup-columns"></div>');subjectStandardFields.append(subjectField,standardField);
+   const pathwayFields=make('<div class="cap-setup-columns"></div>');pathwayFields.append(pathwayField);
    const descriptionInput=form.querySelector('#cap-description');
    const descriptionField=descriptionInput.closest('.field');
    descriptionField.querySelector('label').insertAdjacentHTML('beforeend',' <span class="text-muted-foreground">(optional)</span>');
@@ -270,7 +273,7 @@
    const descriptionCount=make('<small class="cap-description-count text-body-small text-muted-foreground" aria-hidden="true">0 / 500</small>');
    descriptionInput.after(descriptionCount);
    descriptionInput.addEventListener('input',()=>descriptionCount.textContent=`${descriptionInput.value.length} / 500`);
-   testFields.append(nameField,scopeFields,standardField,descriptionField);
+   testFields.append(nameField,bankGradeFields,subjectStandardFields,pathwayFields,descriptionField);
    test.firstElementChild.append(testHeading,testFields);
    scratch.replaceChildren();
    scratch.className='cap-setup-page-group';
@@ -301,7 +304,7 @@
    `);
    const optional=make('<details class="cap-page-optional"><summary class="label">More settings</summary></details>');
    const optionalFields=form.querySelector('.cap-setup-optional-fields');
-   optionalFields.prepend(pathwayField);
+
    optional.append(optionalFields);
    settings.querySelector('.cap-page-settings-list').append(optional);
    const details=make('<div class="cap-setup-page-columns" data-entry-details hidden></div>');
@@ -326,7 +329,7 @@
    modal.querySelector('#cap-setup-help').replaceWith(helpDialog);
    if(!entryModal)form.after(make(`<div class="tf-bottom card card-themed" role="region" aria-label="Assessment progress and actions" data-entry-progress hidden>
     ${window.capAssessmentProgressRing(1)}
-    <div class="tf-bottom-copy"><p class="tf-bottom-step text-body-small">Test setup</p><div class="tf-bottom-title"><span class="text-body-base font-semibold" data-tf-summary-title></span><span class="badge badge-secondary">Draft</span></div></div>
+    <div class="tf-bottom-copy"><p class="tf-bottom-step text-body-small">Test setup</p><div class="tf-bottom-title"><span class="text-body-base font-semibold" data-tf-summary-title></span></div></div>
     <div class="tf-original-actions">
      <button class="btn btn-ghost btn-lg" type="button" data-entry-back>${icon('<path d="m12 19-7-7 7-7M19 12H5"/>')}Back</button>
      <button class="btn btn-lg" type="submit" form="uc-assessment-details">Continue: Add items ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button>
@@ -386,6 +389,15 @@
   const ticked=box=>[...box.querySelectorAll('[data-options] input:checked')].map(input=>input.value);
   const setOptions=(box,options,chosen)=>{box.querySelector('[data-options]').innerHTML=options.map(([value,text])=>`<label class="menu-item"><input class="checkbox" type="checkbox" value="${esc(value)}" ${chosen.includes(value)?'checked':''}>${esc(text)}</label>`).join('')};
   setOptions(gradeBox,grades.map(g=>[g,'Grade '+g]),[]);
+  const bankBox=find('#cap-setup-bank');
+  const banks=window.capBankPicker?.builderCollections||[];
+  const bankOptions=[['all','All banks'],...banks.map(bank=>[bank.id,({cognia:'Cognia',mine:'My banks',specialist:'Content specialist'}[bank.group])+': '+bank.name])];
+  bankBox.addEventListener('change',event=>{
+   const chosen=event.target;
+   if(chosen.value==='all'&&chosen.checked)bankBox.querySelectorAll('input:not([value="all"])').forEach(input=>input.checked=false);
+   else if(chosen.value!=='all')bankBox.querySelector('input[value="all"]').checked=false;
+   if(!ticked(bankBox).length)bankBox.querySelector('input[value="all"]').checked=true;
+  });
   const description=find('#cap-description'), resource=find('#cap-resource'), notes=find('#cap-notes');
   const testName=find('#cap-test-name'), testNameField=find('[data-test-name-field]');
   const settingsDisclosure=find('.cap-settings-disclosure');
@@ -419,7 +431,7 @@
     :fixedSource==='library'?'Choose a ready-made assessment to use.':fixedSource==='scratch'?'Give your new assessment a name to get started.':showLibraryChoice?'Start a new assessment or choose a ready-made one from the library.':'Give your new assessment a name to get started.';
    const progress=find('[data-entry-progress]');
    if(progress)progress.hidden=!showTestDetails;
-   if(showTestDetails)progress.querySelector('[data-tf-summary-title]').textContent=title.value.trim();
+   if(showTestDetails&&progress){progress.querySelector('[data-tf-summary-title]').textContent=title.value.trim();window.capMountProgressTitle?.(progress,{onSave:value=>{title.value=value;title.dispatchEvent(new Event('input',{bubbles:true}))}});}
    modal.classList.toggle('tf-page',showTestDetails);
    const actions=find('.cap-setup-buttons');
    actions.hidden=!entryModal&&source==='scratch';
@@ -560,10 +572,11 @@
   }
   const scope=()=>{
    const grades=ticked(gradeBox),subjects=ticked(subjectBox);
-   return {title:title.value.trim(),grade:grades[0]||'',subject:subjects[0]||'',grades,subjects,standard,pathway:pathway.value};
+   return {title:title.value.trim(),grade:grades[0]||'',subject:subjects[0]||'',grades,subjects,standard,pathway:pathway.value,banks:ticked(bankBox).filter(id=>id!=='all')};
   };
   function open(settings,{expandSettings=false,initialSource='scratch',entryTitle='',startWithDetails=false}={}){
    showTestDetails=startWithDetails;
+   setOptions(bankBox,bankOptions,settings.banks?.length?settings.banks:['all']);
    showHelp(false);
    if(settingsDisclosure)settingsDisclosure.open=expandSettings;
    title.value=asPage?entryTitle:settings.title;

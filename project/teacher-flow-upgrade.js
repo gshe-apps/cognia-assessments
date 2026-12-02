@@ -1,3 +1,18 @@
+/* Shared inline assessment-name editor for every creation progress bar. */
+window.capMountProgressTitle=(bar,{onSave}={})=>{
+ const label=bar.querySelector('[data-tf-summary-title]');if(!label||bar.querySelector('[data-tf-name-button]'))return;
+ const group=label.parentElement;group.querySelectorAll('.tf-draft').forEach(badge=>badge.remove());
+ const button=document.createElement('button');button.type='button';button.className='btn btn-ghost btn-lg tf-name-button';button.dataset.tfNameButton='';button.setAttribute('aria-label','Edit assessment name');
+ label.before(button);button.append(label);button.insertAdjacentHTML('beforeend','<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>');
+ const input=document.createElement('input');input.className='input input-sm';input.maxLength=90;input.setAttribute('aria-label','Assessment name');input.hidden=true;group.append(input);
+ const finish=save=>{if(input.hidden)return;const value=input.value.trim();if(save&&!value){input.setAttribute('aria-invalid','true');input.focus();return;}if(save){label.textContent=value;if(onSave)onSave(value);else{
+  let model;if(window.capUpdateAssessmentScope)model=window.capUpdateAssessmentScope({},value);else{try{model=JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))}catch{}if(model){model.title=value;localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify(model));}}
+  if(model){const test=model.tests?.find(t=>t.id===model.active)||model.tests?.[0];if(test&&window.capAssessmentSetup)sessionStorage.setItem('capCreateConfirmed:'+test.id,window.capAssessmentSetup.signature({...test,title:model.tests.indexOf(test)>0?test.title:value}));}
+ }}input.hidden=true;button.hidden=false;};
+ button.onclick=()=>{input.value=label.textContent.trim();input.removeAttribute('aria-invalid');button.hidden=true;input.hidden=false;input.focus();input.select();};
+ input.onkeydown=event=>{if(event.key==='Enter'||event.key==='Escape'){event.preventDefault();finish(event.key==='Enter');button.focus();}};
+ input.onblur=()=>finish(true);
+};
 /* Reference-led teacher journey; keeps the prototype's existing data and validation. */
 window.capAssessmentProgressRing=(step,total=5)=>{
  const r=22,c=2*Math.PI*r,done=(c*step/total).toFixed(2);
@@ -33,8 +48,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   const step=confirm?5:assign?4:review?3:questions?2:1;
   const label=['Test setup','Add items','Review','Assign','Finalize'][step-1];
   const ring=m.directLibraryAssignment?'':window.capAssessmentProgressRing(step);
-  const bottom=node(`<div class="tf-bottom card card-themed" role="region" aria-label="Assessment progress and actions">${ring}<div class="tf-bottom-copy"><p class="tf-bottom-step text-body-small">${label}</p><div class="tf-bottom-title"><span class="text-body-base font-semibold" data-tf-summary-title>${esc(m.title||t.title||'New assessment')}</span><span class="tf-draft badge badge-secondary">Draft</span></div></div><div class="tf-original-actions"></div></div>`);
-  const actions=bottom.querySelector('.tf-original-actions');actions.append(bar);page.append(bottom);
+  const bottom=node(`<div class="tf-bottom card card-themed" role="region" aria-label="Assessment progress and actions">${ring}<div class="tf-bottom-copy"><p class="tf-bottom-step text-body-small">${label}</p><div class="tf-bottom-title"><span class="text-body-base font-semibold" data-tf-summary-title>${esc(m.title||t.title||'New assessment')}</span></div></div><div class="tf-original-actions"></div></div>`);
+  const actions=bottom.querySelector('.tf-original-actions');actions.append(bar);page.append(bottom);window.capMountProgressTitle(bottom);
   /* The bar now shows progress, so the stepper at the top right is hidden on every step. */
   page.querySelectorAll('.tf-hero :is(.tf-steps, .cap-assessment-progress, .ra-journey)').forEach(el=>{el.hidden=true;el.style.display='none'});
   /* Floating bar: reserve its height at the bottom of the page so it never covers content. */

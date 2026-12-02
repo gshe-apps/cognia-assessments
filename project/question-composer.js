@@ -53,8 +53,9 @@ window.cogniaQuestionComposer=function(page,{esc,node,model,active,icon}){
    const actions=row.querySelector('.qbottom');if(!q||!actions)continue;
    const action=document.createElement(q.canAdd?'button':'span');
    action.dataset.itemState=q.isAdded?'added':q.canAdd?'available':'unavailable';
-   action.className=q.canAdd?'btn btn-ghost btn-lg':'badge '+(q.isAdded?'badge-success':'badge-secondary');
-   action.textContent=q.isAdded?'Added':q.isLocked?'Classroom+':q.isFull?'Full':'Add';
+   action.className=q.canAdd?'btn btn-ghost btn-icon btn-sm':'badge '+(q.isAdded?'badge-success':'badge-secondary');
+   action.textContent=q.isAdded||q.canAdd?'':q.isLocked?'Classroom+':q.isFull?'Full':'';
+   if(q.isAdded){action.setAttribute('role','img');action.setAttribute('aria-label','Item added: '+q.stem);}
    if(q.isAdded)action.prepend(node('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>'));
    action.title=q.isAdded?'Item added':q.isLocked?'Requires Classroom+':q.isFull?'Test is full':'Add item';
    if(q.canAdd){
@@ -139,7 +140,7 @@ window.cogniaQuestionComposer=function(page,{esc,node,model,active,icon}){
    };
   });
  }
- function showMethod(){choiceUI.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.qcMethod===prefs.method));library.hidden=prefs.method!=='bank';ai.hidden=prefs.method!=='ai';manual.hidden=prefs.method!=='manual';ai.querySelector('[data-qc-generate]').disabled=!plus();notice.textContent=plus()?'':'Select Classroom+ at the top to activate AI draft generation.';drawBoard();window.capFilterBuilderQuestions?.()}
+ function showMethod(){choiceUI.querySelectorAll('button').forEach(b=>{const selected=b.dataset.qcMethod===prefs.method;b.setAttribute('aria-pressed',selected);if(b.getAttribute('role')==='tab'){b.setAttribute('aria-selected',selected);b.tabIndex=selected?0:-1}});library.hidden=prefs.method!=='bank';ai.hidden=prefs.method!=='ai';manual.hidden=prefs.method!=='manual';ai.querySelector('[data-qc-generate]').disabled=!plus();notice.textContent=plus()?'':'Select Classroom+ at the top to activate AI draft generation.';drawBoard();window.capFilterBuilderQuestions?.()}
  choiceUI.onclick=e=>{
   const button=e.target.closest('[data-qc-method], [data-builder-bank]');
   if(!button)return;

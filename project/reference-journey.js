@@ -64,7 +64,12 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  const detailsFor=x=>{x.details=x.details||{description:x.description||m.details?.description||'',instructions:m.details?.instructions||instructions.value,resource:x.resource||'',notes:x.notes||'',duration:Number(x.duration)>0?x.duration+' minutes':'None'};return x.details};
  const minutesOf=d=>parseInt(d,10)||0;
  const row=(label,value,icon='')=>`<div class="ad-dl-row"><dt>${icon}${label}</dt><dd${value?'':' class="ad-empty"'}>${value?esc(value):'Not added'}</dd></div>`;
- const previewState={}, itemPage={};
+ const previewState={}, itemPage={},behaviorOpen={};
+ const settingsMedia=matchMedia('(max-width: 767px)');
+ settingsMedia.addEventListener('change',()=>{
+  const disclosure=main.querySelector('.book-behavior');
+  if(disclosure){disclosure.open=!settingsMedia.matches||!!behaviorOpen[t.id];disclosure.querySelector('summary').tabIndex=settingsMedia.matches?0:-1;}
+ });
  const arrowBack=svg('<path d="m12 19-7-7 7-7M19 12H5"/>');
  const arrowNext=svg('<path d="M5 12h14m-7-7 7 7-7 7"/>');
  const tabs=[
@@ -83,8 +88,8 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   const d=detailsFor(x),qs=x.questions||[];
   if(view==='items'){
    const index=Math.min(itemPage[x.id]||0,Math.max(qs.length-1,0));
-   const list=qs.length?`<ol class="book-item-list">${qs.map((q,i)=>`<li><button type="button" class="btn btn-ghost item book-item-pick" draggable="false" title="Drag to reorder. Alt + Up or Down to move with the keyboard." data-book-pick="${i}" aria-pressed="${index===i}"><span class="book-item-grip" aria-hidden="true">${svg('<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>')}</span><span class="item-content qc-item-text"><span class="ucr-eyebrow text-body-small text-muted-foreground"><span>${esc(q.subject||x.subject||'Mathematics')}</span><span class="ucr-sep" aria-hidden="true"></span><span>${plural(Number(q.marks||1),'point')}</span></span><span class="qc-stem text-body-base font-semibold book-item-name">${esc(q.stem||q.title||'Untitled item')}</span></span></button></li>`).join('')}</ol>`:'<p class="text-muted-foreground">No items yet. Use Edit items to add questions.</p>';
-   return `<div class="book-spread"><section class="book-page book-page-left">${pageHead('Items',editButton(x,view))}<p class="book-mobile-only text-body-small text-muted-foreground">${plural(qs.length,'item')}<span class="ucr-sep" aria-hidden="true"></span>${plural(qs.reduce((sum,q)=>sum+Number(q.marks||1),0),'point')}</p><div class="book-list-scroll">${list}</div><span class="sr-only" role="status" data-book-reorder-status></span></section><section class="book-page book-page-right" data-book-item></section></div>`;
+   const list=qs.length?`<ol class="book-item-list">${qs.map((q,i)=>`<li><button type="button" class="btn btn-ghost item book-item-pick" draggable="false" title="Drag to reorder. Alt + Up or Down to move with the keyboard." data-book-pick="${i}" aria-pressed="${index===i}"><span class="book-item-grip" aria-hidden="true">${svg('<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>')}</span><span class="item-content qc-item-text"><span class="ucr-eyebrow text-body-small text-muted-foreground"><span>${esc(q.subject||x.subject||'Mathematics')}</span><span class="ucr-sep" aria-hidden="true"></span><span>${plural(Number(q.marks||1),'point')}</span></span><span class="qc-stem text-body-base font-semibold book-item-name">${esc(q.stem||q.title||'Untitled item')}</span></span></button><button type="button" class="btn btn-ghost btn-icon book-mobile-only book-item-eye" data-book-preview="${i}" aria-label="Preview item ${i+1}" aria-haspopup="dialog">${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}</button></li>`).join('')}</ol>`:'<p class="text-muted-foreground">No items yet. Use Edit items to add questions.</p>';
+   return `<div class="book-spread"><section class="book-page book-page-left">${pageHead('Items',editButton(x,view))}<p class="book-mobile-only text-body-small text-muted-foreground">${plural(qs.length,'item')}<span class="ucr-sep" aria-hidden="true"></span>${plural(qs.reduce((sum,q)=>sum+Number(q.marks||1),0),'point')}</p><div class="book-list-scroll" tabindex="0" aria-label="Items in this test">${list}</div><div class="card book-mobile-only book-mobile-preview-dock"><button type="button" class="btn btn-outline book-mobile-learner" data-book-full-preview>${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}Learner preview</button></div><span class="sr-only" role="status" data-book-reorder-status></span></section><section class="book-page book-page-right" data-book-item></section></div>`;
   }
   if(view==='settings'){
    const s={...(window.capAssessmentSetup?.settingDefaults||{}),...m.settings};
@@ -96,7 +101,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    const behavior=[['questionOrder','Randomize items','Shuffle','As created'],['optionOrder','Shuffle answer options','Shuffle','As created'],['notes','Notes allowed','Allowed','Not allowed']].map(([key,label,on,off])=>`<div class="item"><span class="icon-accent cap-test-setup-icon">${key==='notes'?pencil:key==='questionOrder'?shuffle:tabs[0][2]}</span><span class="item-content label">${label}</span><button type="button" class="switch" role="switch" aria-label="${label}" aria-checked="${s[key]===on}" data-book-toggle="${key}" data-on="${on}" data-off="${off}"></button></div>`).join('');
    const tools=[['Item order',set('questionOrder'),shuffle],['Answer choice order',set('optionOrder'),tabs.find(([key])=>key==='items')[2]],['Calculator',set('calculator'),calculator],['Notes',set('notes'),pencil],['Resource link',d.resource||'None',fileText]].map(([label,value,graphic])=>`<div class="item">${graphic}<span class="item-content text-body-small font-semibold">${label}</span><span class="badge ${value==='Fixed'?'badge-theme-light':'badge-secondary'}">${esc(value||'None')}</span></div>`).join('');
    const experience=`Learners will take ${s.limit==='None'?'a test without a time limit':'a '+s.limit.replace(' minutes','-minute')+' test'} with ${set('attempts')} attempt${set('attempts')==='1'?'':'s'}. Items will be ${s.questionOrder==='Shuffle'?'randomized':'in a fixed order'} and answer choices will be ${s.optionOrder==='Shuffle'?'shuffled':'in a fixed order'}, ${s.calculator==='Allowed'?'with':'without'} a calculator. ${s.results==='Do not show'?'Scores will not be shown.':'Scores will be shown '+s.results.toLowerCase()+'.'}`;
-   return `<div class="book-spread book-settings"><section class="book-page">${pageHead('Settings')}<h4 class="text-body-small font-semibold">Test access</h4><div class="cap-page-settings-grid">${access}</div><div class="separator book-settings-divider" role="separator" aria-orientation="horizontal"></div><h4 class="text-body-small font-semibold">Test behavior</h4><div class="item-group">${behavior}</div></section><section class="book-page"><div class="book-heading"><h3 class="text-body-base font-semibold">Order and tools</h3>${editButton(x,view)}</div><div class="item-group item-group-divided">${tools}</div><section class="card book-experience-card"><div class="card-content book-experience"><div><h4 class="text-body-base font-semibold">Current experience</h4><p class="text-body-small">${esc(experience)}</p></div></div></section></section></div>`;
+   return `<div class="book-spread book-settings"><section class="book-page">${pageHead('Settings')}<h4 class="text-body-small font-semibold">Test access</h4><div class="cap-page-settings-grid">${access}</div><div class="separator book-settings-divider" role="separator" aria-orientation="horizontal"></div><details class="book-behavior" ${!matchMedia('(max-width: 767px)').matches||behaviorOpen[x.id]?'open':''}><summary class="btn btn-ghost book-behavior-trigger"><span class="text-body-small font-semibold">Test behavior</span>${svg('<path d="m6 9 6 6 6-6"/>')}</summary><div class="item-group">${behavior}</div></details></section><section class="book-page"><div class="book-heading"><h3 class="text-body-base font-semibold">Order and tools</h3>${editButton(x,view)}</div><div class="item-group item-group-divided">${tools}</div><section class="card book-experience-card"><div class="card-content book-experience"><div><h4 class="text-body-base font-semibold">Current experience</h4><p class="text-body-small">${esc(experience)}</p></div></div></section></section></div>`;
   }
   const points=qs.reduce((sum,q)=>sum+Number(q.marks||1),0);
   const stds=[...new Set([...(d.standards||[]),x.standard,...qs.flatMap(q=>q.standards||[q.standard])].filter(Boolean))].join(', ');
@@ -125,14 +130,34 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    button.setAttribute('aria-selected',String(selected));
    button.tabIndex=selected?0:-1;
   });
+  const behavior=item.querySelector('.book-behavior');
+  if(behavior){
+   behavior.querySelector('summary').tabIndex=settingsMedia.matches?0:-1;
+   behavior.ontoggle=()=>{if(!behavior.isConnected)return;if(settingsMedia.matches)behaviorOpen[x.id]=behavior.open;else if(!behavior.open)behavior.open=true;};
+  }
   if(view==='items')drawItem(item,x);
  }
  function drawItem(item,x){
   const qs=x.questions||[],index=Math.min(itemPage[x.id]||0,Math.max(qs.length-1,0));
   const target=item.querySelector('[data-book-item]');
   item.querySelectorAll('[data-book-pick]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.bookPick)===index)));
-  target.innerHTML=qs.length?`<div class="book-question-scroll"><div class="book-heading"><h3 class="text-body-small font-semibold book-context"><span class="book-mobile-only">${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}</span>Item preview</h3><button type="button" class="btn btn-ghost btn-sm" data-book-full-preview>${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}Learner preview</button></div>${window.capReviewItem(qs[index])}</div>`:'<p class="text-muted-foreground">The item preview will appear here.</p>';
+  target.innerHTML=qs.length?`<div class="book-question-scroll"><div class="book-heading"><h3 class="text-body-small font-semibold book-context">Item preview</h3><button type="button" class="btn btn-ghost btn-sm" data-book-full-preview>${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}Learner preview</button></div>${window.capReviewItem(qs[index])}</div>`:'<p class="text-muted-foreground">The item preview will appear here.</p>';
   target.querySelector('.book-question-scroll')?.setAttribute('tabindex','0');
+ }
+ function openItemPreview(item,x,index,trigger){
+  const q=x.questions?.[index];if(!q)return;
+  itemPage[x.id]=index;drawItem(item,x);
+  const dialog=document.createElement('dialog');
+  dialog.className='dialog book-item-modal';
+  dialog.setAttribute('aria-label','Item preview');
+  dialog.innerHTML=`<div class="dialog-header"><h2 class="dialog-title">Item preview</h2><button type="button" class="btn btn-ghost btn-icon" data-preview-close aria-label="Close item preview">${svg('<path d="m6 6 12 12M18 6 6 18"/>')}</button></div><div class="dialog-body">${window.capReviewItem(q)}</div>`;
+  const close=()=>dialog.close();
+  dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus({preventScroll:true});},{once:true});
+  dialog.addEventListener('click',e=>{
+   if(e.target===dialog||e.target.closest('[data-preview-close]'))close();
+
+  });
+  page.append(dialog);dialog.showModal();
  }
  /* One continuous leaf avoids seams between independently painted strips.
     Both faces, the stationary pages and the rail share one animation clock. */
@@ -249,7 +274,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
      "1 of 3" step through the tests. */
   const at=Math.max(0,m.tests.indexOf(t)),count=m.tests.length,behind=[1,2].filter(k=>k<count).map(k=>m.tests[(at+k)%count]);
   const chevron=d=>svg(`<path d="${d}"/>`);
-  main.innerHTML=`<div class="ad-test-stack ad-deck">${card(t).replace('<article',behind.map((x,n)=>`<button type="button" class="ad-deck-behind" style="--ad-depth:${n+1}" data-deck-show="${esc(x.id)}" aria-label="Show ${esc(x.title)}"></button>`).reverse().join('')+'<article')}`
+  main.innerHTML=`<div class="ad-test-stack ad-deck">${card(t).replace('<article',behind.map((x,n)=>`<div role="button" tabindex="0" class="ad-deck-behind" style="--ad-depth:${n+1}" data-deck-show="${esc(x.id)}" aria-label="Show ${esc(x.title)}"><div class="book-behind-content" inert aria-hidden="true">${panel(x,'overview').replace(editButton(x,'overview'),'')}</div></div>`).reverse().join('')+'<article')}`
    +(count>1?`<nav class="ad-test-pager" aria-label="Tests in this assessment"><button type="button" class="btn btn-ghost btn-icon" data-deck-go="-1" aria-label="Previous test">${chevron('m15 18-6-6 6-6')}</button><span class="ad-test-pager-count" aria-live="polite" aria-label="Test ${at+1} of ${count}: ${esc(t.title)}">${at+1} of ${count}</span><button type="button" class="btn btn-ghost btn-icon" data-deck-go="1" aria-label="Next test">${chevron('m9 18 6-6-6-6')}</button></nav>`:'')+`</div>`;
   /* Shuffle (20 Nov): the chosen card slides out from the fan to the left, lifts over the deck and settles in
      front, while the old front card tips right and sinks into the fan. Fan positions match the CSS. */
@@ -283,7 +308,10 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    }
    tabsEl?.animate([{opacity:0},{opacity:0,offset:.6},{opacity:1}],{duration:650});
   };
-  main.querySelectorAll('[data-deck-show]').forEach(b=>b.onclick=()=>showTest(b.dataset.deckShow,1));
+  main.querySelectorAll('[data-deck-show]').forEach(b=>{
+   b.onclick=()=>showTest(b.dataset.deckShow,1);
+   b.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();showTest(b.dataset.deckShow,1);main.querySelector('[data-view-tab="overview"]')?.focus({preventScroll:true});}};
+  });
   main.querySelectorAll('[data-deck-go]').forEach(b=>b.onclick=()=>{const d=Number(b.dataset.deckGo);showTest(m.tests[(at+d+count)%count].id,d);main.querySelector(`[data-deck-go="${d}"]`)?.focus()});
   const item=main.querySelector('.book-stage');
   const selectView=to=>{
@@ -295,7 +323,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    item.querySelector('[data-view-tab="'+to+'"]').focus({preventScroll:true});
   };
   let dragged=null,dropIndex=null,dragImage=null,dragLayout=null;
-  const clearDrop=()=>{item.querySelectorAll('[data-book-pick]').forEach(el=>{el.style.transform='';el.classList.remove('book-drag-shift');});dragLayout=null;item.querySelector('.book-insertion-line')?.remove();item.querySelector('.book-drag-source')?.classList.remove('book-drag-source');dragImage?.remove();dragImage=null;dropIndex=null;};
+  const clearDrop=()=>{item.querySelectorAll('[data-book-pick]').forEach(el=>{el.style.transform='';el.parentElement.style.removeProperty('--book-row-shift');el.classList.remove('book-drag-shift');});dragLayout=null;item.querySelector('.book-insertion-line')?.remove();item.querySelector('.book-drag-source')?.classList.remove('book-drag-source');dragImage?.remove();dragImage=null;dropIndex=null;};
   const markDrop=(list,y)=>{
    if(!dragLayout)return;
    const rows=[...list.querySelectorAll('[data-book-pick]')],bounds=list.getBoundingClientRect();
@@ -308,7 +336,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    let cursor=dragLayout.rows[0].top,gapTop=cursor;
    order.forEach(i=>{
     if(i===dragged)gapTop=cursor;
-    else {rows[i].classList.add('book-drag-shift');rows[i].style.transform='translateY('+(cursor-dragLayout.rows[i].top)+'px)';}
+    else {rows[i].classList.add('book-drag-shift');rows[i].style.transform='translateY('+(cursor-dragLayout.rows[i].top)+'px)';rows[i].parentElement.style.setProperty('--book-row-shift',rows[i].style.transform);}
     cursor+=dragLayout.rows[i].height+dragLayout.gap;
    });
    let line=list.querySelector('.book-insertion-line');
@@ -390,6 +418,8 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    if(suppressClick){event.preventDefault();return;}
    const tab=event.target.closest('[data-view-tab],[data-book-go]');
    if(tab){selectView(tab.dataset.viewTab||tab.dataset.bookGo);return;}
+   const eye=event.target.closest('[data-book-preview]');
+   if(eye){openItemPreview(item,t,Number(eye.dataset.bookPreview),eye);return;}
    const pick=event.target.closest('[data-book-pick]');
    if(pick){
     itemPage[t.id]=Number(pick.dataset.bookPick);

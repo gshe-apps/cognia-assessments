@@ -33,7 +33,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
  hero.querySelector(':scope>div>p')?.remove();
- const heroTitle=hero.querySelector('h1');if(heroTitle)heroTitle.textContent='Review test details';
+ const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent='Review test details';const back=node('<a class="btn btn-ghost btn-icon book-mobile-only" href="CAP-T05-Questions.dc.html" aria-label="Back to items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);}
  const m=model();let t=active(m);if(!t)return;
  const original=page.querySelector('.reviewgrid aside section'),instructions=original.querySelector('#instructions'),time=original.querySelector('#timeLimit'),reviewed=original.querySelector('#reviewed');
  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
@@ -84,7 +84,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   if(view==='items'){
    const index=Math.min(itemPage[x.id]||0,Math.max(qs.length-1,0));
    const list=qs.length?`<ol class="book-item-list">${qs.map((q,i)=>`<li><button type="button" class="btn btn-ghost item book-item-pick" draggable="false" title="Drag to reorder. Alt + Up or Down to move with the keyboard." data-book-pick="${i}" aria-pressed="${index===i}"><span class="book-item-grip" aria-hidden="true">${svg('<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>')}</span><span class="item-content qc-item-text"><span class="ucr-eyebrow text-body-small text-muted-foreground"><span>${esc(q.subject||x.subject||'Mathematics')}</span><span class="ucr-sep" aria-hidden="true"></span><span>${plural(Number(q.marks||1),'point')}</span></span><span class="qc-stem text-body-base font-semibold book-item-name">${esc(q.stem||q.title||'Untitled item')}</span></span></button></li>`).join('')}</ol>`:'<p class="text-muted-foreground">No items yet. Use Edit items to add questions.</p>';
-   return `<div class="book-spread"><section class="book-page book-page-left">${pageHead('Items',editButton(x,view))}<div class="book-list-scroll">${list}</div><span class="sr-only" role="status" data-book-reorder-status></span></section><section class="book-page book-page-right" data-book-item></section></div>`;
+   return `<div class="book-spread"><section class="book-page book-page-left">${pageHead('Items',editButton(x,view))}<p class="book-mobile-only text-body-small text-muted-foreground">${plural(qs.length,'item')}<span class="ucr-sep" aria-hidden="true"></span>${plural(qs.reduce((sum,q)=>sum+Number(q.marks||1),0),'point')}</p><div class="book-list-scroll">${list}</div><span class="sr-only" role="status" data-book-reorder-status></span></section><section class="book-page book-page-right" data-book-item></section></div>`;
   }
   if(view==='settings'){
    const s={...(window.capAssessmentSetup?.settingDefaults||{}),...m.settings};
@@ -117,6 +117,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  function fill(item,x,view){
   const shell=item.querySelector('.book-shell'),panelEl=item.querySelector('.ad-card-panel');
   item.dataset.view=shell.dataset.view=panelEl.dataset.view=view;
+  item.querySelector('[role="tablist"]').setAttribute('aria-orientation',matchMedia('(max-width: 767px)').matches?'horizontal':'vertical');
   panelEl.setAttribute('aria-labelledby',`ad-tab-${x.id}-${view}`);
   panelEl.innerHTML=panel(x,view);
   item.querySelectorAll('[data-view-tab]').forEach(button=>{
@@ -130,7 +131,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   const qs=x.questions||[],index=Math.min(itemPage[x.id]||0,Math.max(qs.length-1,0));
   const target=item.querySelector('[data-book-item]');
   item.querySelectorAll('[data-book-pick]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.bookPick)===index)));
-  target.innerHTML=qs.length?`<div class="book-question-scroll"><div class="book-heading"><h3 class="text-body-small font-semibold book-context">Item preview</h3><button type="button" class="btn btn-ghost btn-sm" data-book-full-preview>${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}Learner preview</button></div>${window.capReviewItem(qs[index])}</div>`:'<p class="text-muted-foreground">The item preview will appear here.</p>';
+  target.innerHTML=qs.length?`<div class="book-question-scroll"><div class="book-heading"><h3 class="text-body-small font-semibold book-context"><span class="book-mobile-only">${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}</span>Item preview</h3><button type="button" class="btn btn-ghost btn-sm" data-book-full-preview>${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}Learner preview</button></div>${window.capReviewItem(qs[index])}</div>`:'<p class="text-muted-foreground">The item preview will appear here.</p>';
   target.querySelector('.book-question-scroll')?.setAttribute('tabindex','0');
  }
  /* One continuous leaf avoids seams between independently painted strips.
@@ -512,7 +513,7 @@ const capItemContent=(()=>{
  return {head,option,letter};
 })();
 window.capReviewItem=q=>`<div class="book-review-content">${capItemContent.head(q)}${q.options?.length
- ?`<ol class="book-answer-list" aria-label="Answer options">${q.options.map((_,i)=>`<li class="item item-muted"><span class="item-media item-media-icon">${capItemContent.letter(i)}</span><span>${capItemContent.option(q,i)}</span>${(q.correctAnswers||[q.correct]).includes(i)?'<span class="badge badge-success">Correct answer</span>':''}</li>`).join('')}</ol>`
+ ?`<ol class="book-answer-list" aria-label="Answer options">${q.options.map((_,i)=>`<li class="item item-muted"><span class="item-media item-media-icon">${capItemContent.letter(i)}</span><span>${capItemContent.option(q,i)}</span>${(q.correctAnswers||[q.correct]).includes(i)?'<span class="badge badge-success"><span class="book-desktop-only">Correct answer</span><svg class="book-mobile-only" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-label="Correct answer"><path d="m5 12 4 4 10-10"/></svg></span>':''}</li>`).join('')}</ol>`
  :`<div class="item item-muted book-response-area">Learner response area</div>`}</div>`;
 
 window.capLearnerPreview=(t,{host,state,onClose,booklet=false}={})=>{

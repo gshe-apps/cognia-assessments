@@ -29,7 +29,7 @@ window.capReferenceEditor=(page,{model,active,save,esc,node,icon})=>{
 /* Step 2, Assessment details (10 Nov 2026, Figma 1488:12324): test pills, a test form on the left and the
    assessment settings on the right. Built from the plugin's input, select, textarea, tab, check and btn classes. */
 window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
- page.classList.add('rj-details');
+ page.classList.add('rj-details','review-booklet');
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
  hero.querySelector(':scope>div>p')?.remove();
@@ -60,115 +60,163 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
     under the cards adds another test. */
  const pencil=svg('<path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z"/>');
  const fileText=svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>');
- const settingText={attempts:{'One attempt only':'1','2 attempts':'2','3 attempts':'3'},calculator:{'Not allowed':'No'},notes:{'Allowed':'Yes','Not allowed':'No'},limit:{'None':'No limit'}};
+ const settingText={attempts:{'One attempt only':'1','2 attempts':'2','3 attempts':'3'},limit:{'None':'No limit'},questionOrder:{'As created':'Fixed'},optionOrder:{'As created':'Fixed'}};
  const detailsFor=x=>{x.details=x.details||{description:x.description||m.details?.description||'',instructions:m.details?.instructions||instructions.value,resource:x.resource||'',notes:x.notes||'',duration:Number(x.duration)>0?x.duration+' minutes':'None'};return x.details};
  const minutesOf=d=>parseInt(d,10)||0;
- const row=(label,value)=>`<div class="ad-dl-row"><dt>${label}</dt><dd${value?'':' class="ad-empty"'}>${value?esc(value):'Not added'}</dd></div>`;
- const views={},previewState={},itemPage={};
- const arrowBack=svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),arrowNext=svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>');const tabs=[['overview','Overview'],['items','Items'],['settings','Settings'],['preview','Learner preview']];
- /* What the card's edit icon does in each view: Overview edits the test details, Items opens the item editor,
-    Settings opens the setup modal with Quick settings expanded. Learner preview has no edit. */
- const editLabel={overview:'Edit test details',items:'Edit items',settings:'Edit settings'};
+ const row=(label,value,icon='')=>`<div class="ad-dl-row"><dt>${icon}${label}</dt><dd${value?'':' class="ad-empty"'}>${value?esc(value):'Not added'}</dd></div>`;
+ const previewState={}, itemPage={};
+ const arrowBack=svg('<path d="m12 19-7-7 7-7M19 12H5"/>');
+ const arrowNext=svg('<path d="M5 12h14m-7-7 7 7-7 7"/>');
+ const tabs=[
+  ['overview','Overview',fileText],
+  ['settings','Settings',svg('<path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"/><path d="M9 3h6l1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/>')],
+  ['items','Items',svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>')],
+ ];
+ const views={};
+ const editLabel={overview:'Edit details',items:'Edit items',settings:'Edit settings'};
+ const plural=(n,word)=>n+' '+word+(n===1?'':'s');
  const kindOf=q=>q.displayType||({'Text entry':'Short answer','Extended text':'Extended response','Choice':'Multiple choice'}[q.type]||q.type||'Item');
+ const editButton=(x,view)=>`<button type="button" class="btn btn-ghost btn-sm" data-edit-details="${esc(x.id)}">${pencil}${editLabel[view]}</button>`;
+ const heading=(title)=>`<h3 class="text-heading font-semibold">${title}</h3>`;
+ const pageHead=(title,edit='')=>`<div class="book-heading"><div>${heading(title)}</div>${edit}</div>`;
  function panel(x,view){
-  if(view==='preview')return '';
-  const d=detailsFor(x),qs=x.questions||[],marks=qs.reduce((n,q)=>n+Number(q.marks||1),0),points=Number(d.points)||marks;
-  if(view==='items')return qs.length
-   ?`<ol class="af-item-list ad-af-items">${qs.map((q,n)=>{const pts=Number(q.marks||1);return `<li class="af-item"><div class="af-item-body"><div class="af-item-meta"><span class="af-item-number">${n+1}</span><span class="badge badge-secondary">${pts} ${pts===1?'point':'points'}</span></div><p class="text-body-small font-semibold">${esc(q.stem||'Untitled item')}</p><span class="af-item-type text-body-small text-muted-foreground">${esc(kindOf(q))}</span></div></li>`}).join('')}</ol><div class="ad-items-pager"><button type="button" class="btn btn-ghost lp-step" data-items-go="-1">${arrowBack}Back</button><span class="ad-items-range text-body-small" aria-live="polite"></span><button type="button" class="btn btn-ghost lp-step" data-items-go="1">Next${arrowNext}</button></div>`
-   :`<div class="ad-empty-state"><h4>No items yet</h4><p>Use the edit button to add items to this test.</p></div>`;
+  const d=detailsFor(x),qs=x.questions||[];
+  if(view==='items'){
+   const index=Math.min(itemPage[x.id]||0,Math.max(qs.length-1,0));
+   const list=qs.length?`<ol class="book-item-list">${qs.map((q,i)=>`<li><button type="button" class="btn btn-ghost item book-item-pick" draggable="false" title="Drag to reorder. Alt + Up or Down to move with the keyboard." data-book-pick="${i}" aria-pressed="${index===i}"><span class="book-item-grip" aria-hidden="true">${svg('<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>')}</span><span class="item-content qc-item-text"><span class="ucr-eyebrow text-body-small text-muted-foreground"><span>${esc(q.subject||x.subject||'Mathematics')}</span><span class="ucr-sep" aria-hidden="true"></span><span>${plural(Number(q.marks||1),'point')}</span></span><span class="qc-stem text-body-base font-semibold book-item-name">${esc(q.stem||q.title||'Untitled item')}</span></span></button></li>`).join('')}</ol>`:'<p class="text-muted-foreground">No items yet. Use Edit items to add questions.</p>';
+   return `<div class="book-spread"><section class="book-page book-page-left">${pageHead('Items',editButton(x,view))}<div class="book-list-scroll">${list}</div><span class="sr-only" role="status" data-book-reorder-status></span></section><section class="book-page book-page-right" data-book-item></section></div>`;
+  }
   if(view==='settings'){
    const s={...(window.capAssessmentSetup?.settingDefaults||{}),...m.settings};
-   const set=k=>k==='calculator'&&s.calculator==='Allowed'?'Yes, '+(s.calculatorType||'Basic'):settingText[k]?.[s[k]]||s[k];
-   return `<dl class="ad-dl ad-dl-main">${row('Attempts',set('attempts'))}${row('Show results to learners',set('results'))}${row('Item order',set('questionOrder'))}${row('Answer option order',set('optionOrder'))}${row('Calculator allowed?',set('calculator'))}${row('Notes allowed?',set('notes'))}${row('Time limit',set('limit'))}${row('Duration in minutes',minutesOf(d.duration)?String(minutesOf(d.duration)):'')}${row('Resource link',d.resource)}</dl>`;
+   const set=k=>k==='calculator'&&s.calculator==='Allowed'?'Allowed, '+(s.calculatorType||'Basic'):settingText[k]?.[s[k]]||s[k];
+   const clock=svg('<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>'),calculator=svg('<rect x="5" y="2" width="14" height="20" rx="2"/><path d="M8 6h8M8 10h1m3 0h1m3 0h.01M8 14h1m3 0h1m3 0h.01M8 18h1m3 0h1m3 0h.01"/>'),timer=svg('<path d="M5 2h14M5 22h14M7 2v4l10 12v4M17 2v4L7 18v4"/>'),shuffle=svg('<path d="m18 14 4 4-4 4m0-20 4 4-4 4M2 18h3c6 0 8-12 14-12h3M2 6h3c6 0 8 12 14 12h3"/>');
+   const glyphs=[clock,calculator,timer,svg('<path d="M4 20h16M7 16v-5m5 5V5m5 11V8"/>')];
+   const configs=[['attempts','Attempts',['One attempt only','2 attempts','3 attempts']],['calculator','Calculator',['Not allowed','Allowed']],['limit','Timer',['None','5 minutes','10 minutes','15 minutes','20 minutes']],['results','Display scores',['After submission','After all sessions close','Do not show']]];
+   const access=configs.map(([key,label,options],i)=>`<div class="item item-muted cap-page-setting-tile"><span class="icon-accent cap-test-setup-icon" data-tone="info">${glyphs[i]}</span><div class="item-content"><span class="label">${label}</span><span class="item-description">${esc(key==='attempts'?set(key)+' attempt'+(set(key)==='1'?'':'s'):set(key))}</span></div>${svg('<path d="m6 9 6 6 6-6"/>')}<select class="select" aria-label="${label}" data-book-setting="${key}">${options.map(v=>`<option ${s[key]===v?'selected':''}>${esc(v)}</option>`).join('')}</select></div>`).join('');
+   const behavior=[['questionOrder','Randomize items','Shuffle','As created'],['optionOrder','Shuffle answer options','Shuffle','As created'],['notes','Notes allowed','Allowed','Not allowed']].map(([key,label,on,off])=>`<div class="item"><span class="icon-accent cap-test-setup-icon">${key==='notes'?pencil:key==='questionOrder'?shuffle:tabs[0][2]}</span><span class="item-content label">${label}</span><button type="button" class="switch" role="switch" aria-label="${label}" aria-checked="${s[key]===on}" data-book-toggle="${key}" data-on="${on}" data-off="${off}"></button></div>`).join('');
+   const tools=[['Item order',set('questionOrder'),shuffle],['Answer choice order',set('optionOrder'),tabs.find(([key])=>key==='items')[2]],['Calculator',set('calculator'),calculator],['Notes',set('notes'),pencil],['Resource link',d.resource||'None',fileText]].map(([label,value,graphic])=>`<div class="item">${graphic}<span class="item-content text-body-small font-semibold">${label}</span><span class="badge ${value==='Fixed'?'badge-theme-light':'badge-secondary'}">${esc(value||'None')}</span></div>`).join('');
+   const experience=`Learners will take ${s.limit==='None'?'a test without a time limit':'a '+s.limit.replace(' minutes','-minute')+' test'} with ${set('attempts')} attempt${set('attempts')==='1'?'':'s'}. Items will be ${s.questionOrder==='Shuffle'?'randomized':'in a fixed order'} and answer choices will be ${s.optionOrder==='Shuffle'?'shuffled':'in a fixed order'}, ${s.calculator==='Allowed'?'with':'without'} a calculator. ${s.results==='Do not show'?'Scores will not be shown.':'Scores will be shown '+s.results.toLowerCase()+'.'}`;
+   return `<div class="book-spread book-settings"><section class="book-page">${pageHead('Settings')}<h4 class="text-body-small font-semibold">Test access</h4><div class="cap-page-settings-grid">${access}</div><div class="separator book-settings-divider" role="separator" aria-orientation="horizontal"></div><h4 class="text-body-small font-semibold">Test behavior</h4><div class="item-group">${behavior}</div></section><section class="book-page"><div class="book-heading"><h3 class="text-body-base font-semibold">Order and tools</h3>${editButton(x,view)}</div><div class="item-group item-group-divided">${tools}</div><section class="card book-experience-card"><div class="card-content book-experience"><div><h4 class="text-body-base font-semibold">Current experience</h4><p class="text-body-small">${esc(experience)}</p></div></div></section></section></div>`;
   }
-  const stds=(d.standards||[x.standard].filter(Boolean)).join(', ');
-  return `<div class="ad-card-hero"><span class="ad-card-icon">${fileText}</span><div class="ad-card-name"><p class="ad-card-kicker">${esc(m.title||'Fall 2026')}</p><h3 id="ad-test-${esc(x.id)}" title="${esc(x.title)}">${esc(x.title)}</h3></div></div>`
-   +`<dl class="ad-dl ad-dl-main">${row('Subject',x.subject)}${row('Grade level',x.grade?'Grade '+x.grade:'')}${row('Test pathway',x.pathway||'College and career readiness')}${row('Standards',stds)}${row('Items',String(qs.length))}${row('Total points',String(points))}</dl>`;
+  const points=qs.reduce((sum,q)=>sum+Number(q.marks||1),0);
+  const stds=[...new Set([...(d.standards||[]),x.standard,...qs.flatMap(q=>q.standards||[q.standard])].filter(Boolean))].join(', ');
+  return `<div class="book-cover-tools"><span class="book-cover-icon">${fileText}</span>${editButton(x,view)}</div>
+   <div class="book-cover-name"><h2 class="text-heading font-semibold">${esc(x.title)}</h2><div class="book-cover-meta text-body-small">${x.grade?`<span>Grade ${esc(x.grade)}</span>`:''}<span>${esc(x.subject)}</span></div></div>
+   <p class="text-body-base book-cover-description">${esc(d.description||'A short check of key fraction concepts, including representing, comparing and adding fractions.')}</p>
+   <dl class="ad-dl book-facts">${row('Items',plural(qs.length,'item'),tabs.find(([key])=>key==='items')[2])}${row('Total points',plural(points,'point'),svg('<path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>'))}${row('Standards',stds,svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'))}${row('Pathway',x.pathway||'College and career readiness',svg('<path d="m22 10-10-5L2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5M22 10v6"/>'))}</dl>
+   `;
  }
  function card(x){
-  const id=esc(x.id),view=views[x.id]||'overview',label=editLabel[view];
-  return `<div class="ad-test-item" data-test="${id}"><article class="card ad-test-card" aria-label="${esc(x.title)}"><button type="button" class="btn btn-ghost btn-icon ad-card-edit" data-edit-details="${id}" aria-label="${label?esc(label+': '+x.title):''}" title="${label||''}" ${label?'':'hidden'}>${pencil}</button>`
-   +`<div class="ad-card-panel" role="tabpanel" id="ad-panel-${id}" aria-labelledby="ad-tab-${id}-${view}" data-view="${view}">${panel(x,view)}</div></article>`
-   +`<div class="ad-test-tabs" role="tablist" aria-orientation="vertical" aria-label="${esc(x.title)} sections">${tabs.map(([k,l])=>`<button type="button" role="tab" class="ad-test-tab" id="ad-tab-${id}-${k}" data-view-tab="${k}" data-test-id="${id}" aria-controls="ad-panel-${id}" aria-selected="${view===k}" tabindex="${view===k?0:-1}">${l}</button>`).join('')}</div></div>`;
+  const id=esc(x.id),view=views[x.id]||'overview';
+  return `<div class="ad-test-item book-stage" data-test="${id}" data-view="${view}">
+   <article class="card ad-test-card book-shell" aria-label="${esc(x.title)}" data-view="${view}">
+    <div class="ad-card-panel" role="tabpanel" id="ad-panel-${id}" aria-labelledby="ad-tab-${id}-${view}" data-view="${view}"></div>
+   </article>
+   <div class="ad-test-tabs" role="tablist" aria-orientation="vertical" aria-label="${esc(x.title)} sections">${tabs.map(([key,label,graphic])=>`<span class="tooltip-wrap"><button type="button" role="tab" class="btn btn-icon btn-ghost ad-test-tab" id="ad-tab-${id}-${key}" data-view-tab="${key}" aria-controls="ad-panel-${id}" aria-label="${label}" aria-selected="${view===key}" tabindex="${view===key?0:-1}">${graphic}</button><span class="tooltip" role="tooltip">${label}</span></span>`).join('')}</div></div>`;
  }
- /* Items view pages instead of scrolling (20 Nov): rows are measured and split into pages that fit the card,
-    and Back and Next step through them, like the learner preview. */
- function paginate(item,x){
-  const list=item.querySelector('.ad-card-panel[data-view="items"] .ad-af-items');if(!list)return;
-  const rows=[...list.children],pager=item.querySelector('.ad-items-pager');rows.forEach(r=>r.hidden=false);
-  const room=list.clientHeight,pages=[[]];let top=rows[0]?.offsetTop||0;
-  rows.forEach(r=>{if(pages.at(-1).length&&r.offsetTop+r.offsetHeight-top>room){pages.push([]);top=r.offsetTop}pages.at(-1).push(r)});
-  const show=n=>{const p=Math.max(0,Math.min(pages.length-1,n));itemPage[x.id]=p;rows.forEach(r=>r.hidden=!pages[p].includes(r));
-   const first=rows.indexOf(pages[p][0])+1,last=rows.indexOf(pages[p].at(-1))+1;
-   pager.querySelector('.ad-items-range').textContent=`${p+1} of ${pages.length}`;pager.querySelector('.ad-items-range').setAttribute('aria-label',`Page ${p+1} of ${pages.length}, items ${first} to ${last} of ${rows.length}`);
-   pager.querySelector('[data-items-go="-1"]').classList.toggle('hide',p===0);pager.querySelector('[data-items-go="1"]').classList.toggle('hide',p===pages.length-1)};
-  pager.hidden=pages.length<2;show(itemPage[x.id]||0);
-  pager.querySelectorAll('[data-items-go]').forEach(b=>b.onclick=()=>{show((itemPage[x.id]||0)+Number(b.dataset.itemsGo));const next=pager.querySelector('.lp-step:not(.hide)');if(b.classList.contains('hide'))next?.focus()});
- }
- /* Fill a card's panel for its view. Learner preview plays inside the card (no full-screen dialog). */
  function fill(item,x,view){
-  const cardEl=item.querySelector('.ad-test-card'),panelEl=item.querySelector('.ad-card-panel'),edit=item.querySelector('.ad-card-edit'),label=editLabel[view];
-  panelEl.dataset.view=view;panelEl.setAttribute('aria-labelledby',`ad-tab-${x.id}-${view}`);panelEl.innerHTML=panel(x,view);panelEl.scrollTop=0;
-  edit.hidden=!label;if(label){edit.title=label;edit.setAttribute('aria-label',label+': '+x.title)}
-  cardEl.dataset.view=view;
-  item.querySelectorAll('[data-view-tab]').forEach(b=>{const on=b.dataset.viewTab===view;b.setAttribute('aria-selected',String(on));b.tabIndex=on?0:-1});
-  if(view==='preview')window.capLearnerPreview(x,{host:panelEl,state:previewState[x.id]=previewState[x.id]||{}});
-  if(view==='items')paginate(item,x);
+  const shell=item.querySelector('.book-shell'),panelEl=item.querySelector('.ad-card-panel');
+  item.dataset.view=shell.dataset.view=panelEl.dataset.view=view;
+  panelEl.setAttribute('aria-labelledby',`ad-tab-${x.id}-${view}`);
+  panelEl.innerHTML=panel(x,view);
+  item.querySelectorAll('[data-view-tab]').forEach(button=>{
+   const selected=button.dataset.viewTab===view;
+   button.setAttribute('aria-selected',String(selected));
+   button.tabIndex=selected?0:-1;
+  });
+  if(view==='items')drawItem(item,x);
  }
- /* Turn a page with a curl (20 Nov). The page is cut into thin vertical strips, each hinged to the one before it,
-    so the page bends as it turns: the outer edge lifts first and rolls over, the spine follows, and the back of the
-    paper shows as it goes over. Going down the tab list the current page turns away to reveal the new one; going
-    back up, the new page rolls back in over the old one. Skipped for reduced motion. */
- function curlPage(cardEl,content){
-  const w=cardEl.offsetWidth,h=cardEl.offsetHeight,n=24,sw=w/n;
-  const root=document.createElement('div');root.className='ad-curl';root.setAttribute('aria-hidden','true');
-  Object.assign(root.style,{left:cardEl.offsetLeft+'px',top:cardEl.offsetTop+'px',width:w+'px',height:h+'px'});
-  const strips=[];let parent=root;
-  for(let i=0;i<n;i++){
-   const strip=document.createElement('div');strip.className='ad-curl-strip';
-   Object.assign(strip.style,{left:(i?sw:0)+'px',width:sw+'px',height:h+'px'});
-   const face=document.createElement('div');face.className='ad-curl-face';
-   const page=content.cloneNode(true);page.inert=true;page.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
-   Object.assign(page.style,{position:'absolute',left:-(i*sw)+'px',top:0,width:w+'px',maxWidth:'none',height:h+'px',margin:0,boxShadow:'none',visibility:'visible'});
-   const shade=document.createElement('div');shade.className='ad-curl-shade';
-   const back=document.createElement('div');back.className='ad-curl-back';
-   if(i===n-1)back.style.borderRadius=face.style.borderRadius=`0 var(--radius-xl) var(--radius-xl) 0`;
-   if(i===0)back.style.borderRadius=face.style.borderRadius=`var(--radius-xl) 0 0 var(--radius-xl)`;
-   face.append(page,shade);strip.append(face,back);parent.append(strip);parent=strip;strips.push({strip,shade,back});
-  }
-  return {root,strips,content,
-   /* p: 0 flat, 1 turned over. Each strip's total angle runs 0 to -180; the outer strips lead, so the page curls. */
-   set(p){
-    const spread=.7,ease=v=>v<.5?2*v*v:1-Math.pow(-2*v+2,2)/2;let prev=0;
-    strips.forEach(({strip,shade,back},i)=>{
-     const edge=i/(n-1),local=Math.min(1,Math.max(0,p*(1+spread)-(1-edge)*spread)),angle=-180*ease(local);
-     strip.style.transform=`rotateY(${angle-prev}deg)`;prev=angle;
-     const light=Math.abs(Math.sin(angle*Math.PI/180));shade.style.opacity=(light*.22).toFixed(3);back.style.opacity=1;
-    });
-    root.style.opacity=p>.8?String((1-p)/.2):'1';
-   }};
+ function drawItem(item,x){
+  const qs=x.questions||[],index=Math.min(itemPage[x.id]||0,Math.max(qs.length-1,0));
+  const target=item.querySelector('[data-book-item]');
+  item.querySelectorAll('[data-book-pick]').forEach(button=>button.setAttribute('aria-pressed',String(Number(button.dataset.bookPick)===index)));
+  target.innerHTML=qs.length?`<div class="book-question-scroll"><div class="book-heading"><h3 class="text-body-small font-semibold book-context">Item preview</h3><button type="button" class="btn btn-ghost btn-sm" data-book-full-preview>${svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>')}Learner preview</button></div>${window.capReviewItem(qs[index])}</div>`:'<p class="text-muted-foreground">The item preview will appear here.</p>';
+  target.querySelector('.book-question-scroll')?.setAttribute('tabindex','0');
  }
+ /* One continuous leaf avoids seams between independently painted strips.
+    Both faces, the stationary pages and the rail share one animation clock. */
  function turnPage(item,x,from,to){
-  const order=tabs.map(([k])=>k),forward=order.indexOf(to)>order.indexOf(from),cardEl=item.querySelector('.ad-test-card');
-  const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  item.querySelectorAll('.ad-curl').forEach(g=>{g._stop?.();g.remove()});cardEl.style.visibility='';
-  if(still||from===to){fill(item,x,to);return}
-  const snapshot=()=>{const c=cardEl.cloneNode(true);c.querySelector('.ad-card-panel').scrollTop=0;return c};
-  const old=snapshot(),oldScroll=cardEl.querySelector('.ad-card-panel').scrollTop;
+  const shell=item.querySelector('.book-shell'),rail=item.querySelector('.ad-test-tabs');
+  const order=tabs.map(([key])=>key),forward=order.indexOf(to)>order.indexOf(from);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){fill(item,x,to);return;}
+  if(matchMedia('(max-width: 767px)').matches){
+   fill(item,x,to);
+   shell.animate([{opacity:0},{opacity:1}],{duration:180});
+   return;
+  }
+  const snapshot=()=>{
+   const rect=shell.getBoundingClientRect(),stage=item.getBoundingClientRect();
+   const cover=shell.dataset.view==='overview',w=rect.width/(cover?1:2);
+   const copy=shell.cloneNode(true);
+   copy.querySelectorAll('[id]').forEach(el=>el.removeAttribute('id'));
+   copy.querySelectorAll('audio,video').forEach(el=>el.removeAttribute('autoplay'));
+   const scroll=[...shell.querySelectorAll('*')].map(el=>el.scrollTop);
+   return {copy,scroll,cover,w,spine:rect.right-stage.left-w,right:rect.right-stage.left};
+  };
+  const old=snapshot();
   fill(item,x,to);
-  const curl=curlPage(cardEl,forward?old:snapshot());
-  const offset=forward?oldScroll:0;curl.root.querySelectorAll('.ad-card-panel').forEach(p=>p.style.transform=`translateY(${-offset}px)`);
-  item.append(curl.root);
-  /* Going back, the old page stays put under the new page as it rolls in. */
-  let under=null;
-  if(!forward){under=old;under.classList.add('ad-curl-under');under.inert=true;under.setAttribute('aria-hidden','true');under.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
-   Object.assign(under.style,{left:cardEl.offsetLeft+'px',top:cardEl.offsetTop+'px',width:cardEl.offsetWidth+'px',height:cardEl.offsetHeight+'px'});
-   item.insertBefore(under,curl.root);cardEl.style.visibility='hidden'}
-  const dur=700,start=performance.now();let raf;
-  const end=()=>{cancelAnimationFrame(raf);curl.root.remove();under?.remove();cardEl.style.visibility=''};
-  curl.root._stop=end;
-  const tick=now=>{const t=Math.min(1,(now-start)/dur);curl.set(forward?t:1-t);if(t<1)raf=requestAnimationFrame(tick);else end()};
-  curl.set(forward?0:1);raf=requestAnimationFrame(tick);
+  const next=snapshot(),cover=old.cover||next.cover;
+  const root=document.createElement('div');
+  root.className='ad-curl';root.inert=true;root.setAttribute('aria-hidden','true');
+  Object.assign(root.style,{left:next.spine+'px',top:shell.offsetTop+'px',width:next.w+'px',height:shell.offsetHeight+'px'});
+  item.append(root);
+  const animations=[],duration=cover?780:620;
+  const animate=(el,frames)=>animations.push(el.animate(frames,{duration,easing:'ease-in-out',fill:'both'}));
+  const page=(data,right,moving)=>{
+   if(data.cover&&!right)return;
+   const half=document.createElement('div'),copy=data.copy.cloneNode(true);
+   half.className='book-leaf';
+   half.dataset.side=right?'right':'left';
+   if(data.cover)half.classList.add('book-leaf-cover');
+   Object.assign(half.style,{left:right?'0':'-100%',transformOrigin:right?'left center':'right center',zIndex:moving?2:1});
+   Object.assign(copy.style,{position:'absolute',left:right&&!data.cover?'-100%':'0',width:data.cover?'100%':'200%',maxWidth:'none',height:'100%',boxShadow:'none'});
+   half.append(copy);root.append(half);
+   copy.querySelectorAll('*').forEach((el,i)=>{if(data.scroll[i])el.scrollTop=data.scroll[i];});
+   if(moving){
+    const angle=right?-180:180;
+    const flat={transform:'rotateY(0deg)'},turned={transform:'rotateY('+angle+'deg)'};
+    animate(half,data===old?[flat,turned]:[turned,flat]);
+    // Bend the free edge and roll light across it without slicing the artwork.
+    const side=right?'Right':'Left',shade=document.createElement('span');
+    shade.className='book-bend';half.append(shade);
+    const bow={['borderTop'+side+'Radius']:cover?'68% 9%':'56% 6%',
+               ['borderBottom'+side+'Radius']:cover?'56% 6%':'46% 4%'};
+    animate(half,[{}, {...bow,offset:.32}, {...bow,offset:.68}, {}]);
+    animate(shade,[{opacity:0},{opacity:1,offset:.38},{opacity:1,offset:.62},{opacity:0}]);
+   }
+   if(to==='preview'&&data===next){
+    copy.querySelector('.ad-card-panel').style.opacity=0;
+   }else if(!data.cover&&!(moving&&data===old)){
+    animate(copy.querySelector('.ad-card-panel'),data===old?
+     [{opacity:1},{opacity:1,offset:.45},{opacity:0,offset:.78},{opacity:0}]:
+     [{opacity:0},{opacity:0,offset:.78},{opacity:1}]);
+   }
+  };
+  page(old,!forward,false);page(next,forward,false);
+  page(old,forward,true);page(next,!forward,true);
+  if(to==='preview'){
+   // Reveal the learner content on a single surface, never across two clips.
+   const spread=next.copy;
+   Object.assign(spread.style,{position:'absolute',left:'-100%',width:'200%',maxWidth:'none',height:'100%',zIndex:3,boxShadow:'none'});
+   root.append(spread);
+   animate(spread,[{opacity:0},{opacity:0,offset:.88},{opacity:1}]);
+  }
+  animate(root,[{transform:'translateX('+(old.spine-next.spine)+'px) scaleX('+(old.w/next.w)+')'},{transform:'none'}]);
+  animate(rail,[{transform:'translateX('+(old.right-next.right)+'px)'},{transform:'none'}]);
+  shell.inert=true;
+  shell.style.visibility='hidden';
+  shell.style.opacity='0';
+  const finish=()=>{
+   window.removeEventListener('resize',finish);
+   animations.forEach(a=>a.cancel());
+   shell.inert=false;
+   shell.style.opacity='';shell.style.visibility='';root.remove();
+   const pending=item.pendingView;
+   item.pendingView=null;
+   if(pending&&item.isConnected)pending();
+  };
+  window.addEventListener('resize',finish,{once:true});
+  animations.at(-1).onfinish=finish;
  }
  function syncDelivery(){
   time.value=m.settings?.limit||'5 minutes';
@@ -182,7 +230,8 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    onClose(){setup.remove();if(!done)(trigger.isConnected?trigger:addBtn)?.focus()}});
   setup.open(initial,{expandSettings});
  }
- const persist=()=>{
+ const persist=(syncTitle=true)=>{
+  if(syncTitle)m.title=model().title||m.title;
   m.settings=m.settings||{};
   m.tests.forEach(x=>{const d=detailsFor(x);d.instructions=instructions.value});
   m.details={...m.details,instructions:instructions.value};
@@ -205,11 +254,12 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
      front, while the old front card tips right and sinks into the fan. Fan positions match the CSS. */
   const fanAt=d=>`translateX(${-32*d}px) rotate(${-5*d}deg)`;
   const showTest=(id,dir)=>{if(id===t.id)return;
-   const oldId=t.id,depth={},oldCard=main.querySelector('.ad-test-card')?.cloneNode(true);main.querySelectorAll('[data-deck-show]').forEach(b=>depth[b.dataset.deckShow]=Number(b.style.getPropertyValue('--ad-depth')));
-   selected=id;m.active=id;save(m);draw();
+   const oldId=t.id,depth={},oldCard=main.querySelector('.ad-test-card[data-view="overview"]')?.cloneNode(true);main.querySelectorAll('[data-deck-show]').forEach(b=>depth[b.dataset.deckShow]=Number(b.style.getPropertyValue('--ad-depth')));
+   main.querySelector('.ad-curl')?._stop?.();
+   m.title=model().title||m.title;selected=id;m.active=id;save(m);draw();
    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
    const front=main.querySelector('.ad-test-card'),tabsEl=main.querySelector('.ad-test-tabs'),sunk=main.querySelector(`[data-deck-show="${CSS.escape(oldId)}"]`);
-   if(!front?.animate)return;
+   if(!oldCard||!front?.animate||views[id]&&views[id]!=='overview')return;
    const from=depth[id]||2,ease='cubic-bezier(.3,.7,.3,1)',timing={duration:650,easing:'linear'};
    front.animate([
     {transform:fanAt(from),zIndex:0,opacity:depth[id]?1:0,easing:ease},
@@ -234,35 +284,160 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   };
   main.querySelectorAll('[data-deck-show]').forEach(b=>b.onclick=()=>showTest(b.dataset.deckShow,1));
   main.querySelectorAll('[data-deck-go]').forEach(b=>b.onclick=()=>{const d=Number(b.dataset.deckGo);showTest(m.tests[(at+d+count)%count].id,d);main.querySelector(`[data-deck-go="${d}"]`)?.focus()});
-  main.querySelectorAll('[data-view-tab]').forEach(b=>{
-   b.onclick=()=>{const x=m.tests.find(v=>v.id===b.dataset.testId),from=views[x.id]||'overview',to=b.dataset.viewTab;if(from===to)return;if(to==='preview'){persist();selected=x.id;m.active=x.id;save(m)}views[x.id]=to;turnPage(b.closest('.ad-test-item'),x,from,to);b.focus()};
-   b.onkeydown=e=>{if(!['ArrowUp','ArrowDown'].includes(e.key))return;e.preventDefault();const list=[...b.parentElement.querySelectorAll('[data-view-tab]')],n=(list.indexOf(b)+(e.key==='ArrowDown'?1:-1)+list.length)%list.length;list[n].click()};
-  });
-  /* 18 Nov: the review confirmation moved to step 4/4 Finalize, so step 2 no longer asks for it. */
-  reviewed.checked=true;reviewed.closest('label').hidden=true;
+  const item=main.querySelector('.book-stage');
+  const selectView=to=>{
+   if(item.querySelector(".ad-curl")){item.pendingView=()=>selectView(to);return;}
+   const from=views[t.id]||'overview';
+   if(from===to)return;
+   views[t.id]=to;
+   turnPage(item,t,from,to);
+   item.querySelector('[data-view-tab="'+to+'"]').focus({preventScroll:true});
+  };
+  let dragged=null,dropIndex=null,dragImage=null,dragLayout=null;
+  const clearDrop=()=>{item.querySelectorAll('[data-book-pick]').forEach(el=>{el.style.transform='';el.classList.remove('book-drag-shift');});dragLayout=null;item.querySelector('.book-insertion-line')?.remove();item.querySelector('.book-drag-source')?.classList.remove('book-drag-source');dragImage?.remove();dragImage=null;dropIndex=null;};
+  const markDrop=(list,y)=>{
+   if(!dragLayout)return;
+   const rows=[...list.querySelectorAll('[data-book-pick]')],bounds=list.getBoundingClientRect();
+   const local=y-bounds.top+list.scrollTop;
+   let index=dragLayout.rows.findIndex(row=>local<row.top+row.height/2);
+   if(index<0)index=rows.length;
+   dropIndex=index;
+   const to=index>dragged?index-1:index,order=rows.map((_,i)=>i);
+   order.splice(dragged,1);order.splice(to,0,dragged);
+   let cursor=dragLayout.rows[0].top,gapTop=cursor;
+   order.forEach(i=>{
+    if(i===dragged)gapTop=cursor;
+    else {rows[i].classList.add('book-drag-shift');rows[i].style.transform='translateY('+(cursor-dragLayout.rows[i].top)+'px)';}
+    cursor+=dragLayout.rows[i].height+dragLayout.gap;
+   });
+   let line=list.querySelector('.book-insertion-line');
+   if(!line){line=document.createElement('div');line.className='separator book-insertion-line';line.setAttribute('aria-hidden','true');list.append(line);}
+   line.style.transform='translateY('+(gapTop-dragLayout.gap/2)+'px)';
+  };
+  const reorder=(from,to,previousPositions)=>{
+   const qs=t.questions||[];
+   if(from===to||from<0||to<0||from>=qs.length||to>=qs.length)return;
+   const positions=previousPositions||new Map(qs.map((q,i)=>[q,item.querySelector('[data-book-pick="'+i+'"]').getBoundingClientRect()]));
+   const selected=qs[itemPage[t.id]||0],scroll=item.querySelector('.book-list-scroll')?.scrollTop||0;
+   const [moved]=qs.splice(from,1);qs.splice(to,0,moved);
+   itemPage[t.id]=Math.max(0,qs.indexOf(selected));
+   delete previewState[t.id];
+   persist();fill(item,t,'items');
+   item.querySelector('.book-list-scroll').scrollTop=scroll;
+   item.querySelector('[data-book-pick="'+to+'"]').focus({preventScroll:true});
+   item.querySelector('[data-book-pick="'+to+'"]').scrollIntoView({block:'nearest',container:'nearest'});
+   if(!matchMedia('(prefers-reduced-motion: reduce)').matches)qs.forEach((q,i)=>{
+    const row=item.querySelector('[data-book-pick="'+i+'"]'),before=positions.get(q),after=row.getBoundingClientRect();
+    row.animate([{transform:'translateY('+(before.top-after.top)+'px)'},{transform:'translateY(0)'}],{duration:280,easing:'ease-in-out'});
+   });
+   const status=item.querySelector('[data-book-reorder-status]');
+   status.textContent='Item moved to position '+(to+1)+' of '+qs.length+'.';
+  };
+  let pointer=null,suppressClick=false;
+  const cancelDrag=()=>{pointer=null;dragged=null;clearDrop();};
+  item.ondragstart=event=>event.preventDefault();
+  item.onpointerdown=event=>{
+   const pick=event.target.closest('[data-book-pick]');
+   if(!pick||event.button!==0||item.querySelector('.ad-curl'))return;
+   pointer={id:event.pointerId,x:event.clientX,y:event.clientY,pick,rect:pick.getBoundingClientRect()};
+  };
+  item.onpointermove=event=>{
+   if(!pointer||pointer.id!==event.pointerId)return;
+   const dx=event.clientX-pointer.x,dy=event.clientY-pointer.y;
+   if(dragged===null&&Math.hypot(dx,dy)<6)return;
+   event.preventDefault();
+   if(dragged===null){
+    item.setPointerCapture(event.pointerId);
+    const {pick,rect}=pointer;dragged=Number(pick.dataset.bookPick);
+    const list=item.querySelector('.book-list-scroll'),bounds=list.getBoundingClientRect();
+    const layout=[...list.querySelectorAll('[data-book-pick]')].map(row=>{const r=row.getBoundingClientRect();return {top:r.top-bounds.top+list.scrollTop,height:r.height};});
+    dragLayout={rows:layout,gap:layout.length>1?layout[1].top-layout[0].top-layout[0].height:8};
+    dragImage=pick.cloneNode(true);dragImage.removeAttribute('data-book-pick');dragImage.removeAttribute('title');dragImage.classList.add('book-drag-ghost','card');dragImage.inert=true;dragImage.setAttribute('aria-hidden','true');
+    Object.assign(dragImage.style,{left:rect.left+'px',top:rect.top+'px',width:rect.width+'px',height:rect.height+'px',padding:getComputedStyle(pick).padding,gap:getComputedStyle(pick).gap,flexDirection:'row'});
+    item.append(dragImage);pick.classList.add('book-drag-source');
+    if(!matchMedia('(prefers-reduced-motion: reduce)').matches)dragImage.animate([{scale:'1',rotate:'0deg'},{scale:'1.025',rotate:'-2deg'}],{duration:180,easing:'ease-out',fill:'forwards'});
+   }
+   dragImage.style.transform='translate('+dx+'px,'+(dy-8)+'px)';
+   const list=item.querySelector('.book-list-scroll'),rect=list.getBoundingClientRect();
+   if(event.clientY<rect.top+32)list.scrollTop-=12;
+   else if(event.clientY>rect.bottom-32)list.scrollTop+=12;
+   markDrop(list,event.clientY);
+  };
+  item.onpointerup=event=>{
+   if(!pointer||pointer.id!==event.pointerId)return;
+   if(dragged===null){pointer=null;return;}
+   event.preventDefault();suppressClick=true;
+   const list=item.querySelector('.book-list-scroll'),bounds=list.getBoundingClientRect(),inside=event.clientX>=bounds.left&&event.clientX<=bounds.right&&event.clientY>=bounds.top&&event.clientY<=bounds.bottom;
+   markDrop(list,event.clientY);
+   const from=dragged,to=dropIndex>from?dropIndex-1:dropIndex;
+   const positions=new Map(t.questions.map((q,i)=>[q,i===from?dragImage.getBoundingClientRect():item.querySelector('[data-book-pick="'+i+'"]').getBoundingClientRect()]));
+   cancelDrag();item.releasePointerCapture(event.pointerId);
+   if(inside)reorder(from,to,positions);
+   setTimeout(()=>{suppressClick=false;},0);
+  };
+  item.onpointercancel=cancelDrag;
+  item.onlostpointercapture=cancelDrag;
+  item.onkeydown=event=>{
+   if(event.key==='Escape'&&pointer){cancelDrag();event.preventDefault();return;}
+   const pick=event.target.closest('[data-book-pick]');
+   if(pick&&event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){
+    event.preventDefault();const from=Number(pick.dataset.bookPick);
+    reorder(from,from+(event.key==='ArrowUp'?-1:1));
+   }
+  };
+  item.onclick=event=>{
+   if(suppressClick){event.preventDefault();return;}
+   const tab=event.target.closest('[data-view-tab],[data-book-go]');
+   if(tab){selectView(tab.dataset.viewTab||tab.dataset.bookGo);return;}
+   const pick=event.target.closest('[data-book-pick]');
+   if(pick){
+    itemPage[t.id]=Number(pick.dataset.bookPick);
+    drawItem(item,t);
+    if(!pick.isConnected)item.querySelector('.book-question-scroll')?.focus({preventScroll:true});
+    item.querySelector('.book-item-pick[aria-pressed="true"]')?.scrollIntoView({block:'nearest',container:'nearest'});
+    return;
+   }
+   const preview=event.target.closest('[data-book-full-preview]');
+   if(preview){window.capLearnerPreview(t,{state:previewState[t.id]??={},onClose:()=>preview.focus({preventScroll:true})});return;}
+   const toggle=event.target.closest('[data-book-toggle]');
+   if(toggle){m.settings={...m.settings,[toggle.dataset.bookToggle]:toggle.getAttribute('aria-checked')==='true'?toggle.dataset.off:toggle.dataset.on};persist();fill(item,t,'settings');item.querySelector('[data-book-toggle="'+toggle.dataset.bookToggle+'"]').focus();return;}
+   const edit=event.target.closest('[data-edit-details]');
+   if(edit)editDetails(edit);
+  };
+  item.onchange=event=>{const control=event.target.closest('[data-book-setting]');if(!control)return;m.settings={...m.settings,[control.dataset.bookSetting]:control.value};persist();fill(item,t,'settings');item.querySelector('[data-book-setting="'+control.dataset.bookSetting+'"]').focus();};
+  item.querySelector('.ad-test-tabs').onkeydown=event=>{
+   const keys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'];
+   if(!keys.includes(event.key))return;
+   const buttons=[...item.querySelectorAll('[data-view-tab]')],index=buttons.indexOf(event.target);
+   if(index<0)return;
+   event.preventDefault();
+   const delta=['ArrowUp','ArrowLeft'].includes(event.key)?-1:1;
+   const next=event.key==='Home'?0:event.key==='End'?buttons.length-1:(index+delta+buttons.length)%buttons.length;
+   selectView(buttons[next].dataset.viewTab);
+  };
+  reviewed.checked=true;
+  reviewed.closest('label').hidden=true;
   syncDelivery();
-
-  /* After a full redraw, Items pages and Learner preview need their JS again. */
-  m.tests.forEach(x=>{const v=views[x.id],item=main.querySelector(`.ad-test-item[data-test="${CSS.escape(x.id)}"]`);if(item&&(v==='items'||v==='preview'))fill(item,x,v)});
-  main.querySelectorAll('[data-edit-details]').forEach(b=>b.onclick=()=>{
+  fill(item,t,views[t.id]||'overview');
+  const editDetails=b=>{
    const x=m.tests.find(v=>v.id===b.dataset.editDetails),d=detailsFor(x),first=m.tests.indexOf(x)===0,view=views[x.id]||'overview';
-   selected=x.id;m.active=x.id;
-   if(view==='items'){persist();save(m);location.href=x.page||'CAP-T05-Questions.dc.html';return}
+   m.title=model().title||m.title;selected=x.id;m.active=x.id;
+   if(view==='items'){persist();location.href=x.page||'CAP-T05-Questions.dc.html';return}
    /* Delete test (20 Nov): only offered when the assessment has another test, so it never ends up empty. */
    const onDelete=m.tests.length>1?()=>{m.tests=m.tests.filter(v=>v!==x);delete views[x.id];delete previewState[x.id];delete itemPage[x.id];
      if(m.active===x.id)m.active=m.tests[0].id;selected=m.active;persist();draw();main.querySelector('.ad-card-edit:not([hidden]),.ad-test-tab[aria-selected="true"]')?.focus()}:null;
    openSetup(b,{heading:view==='settings'?'Edit settings':'Edit test details',submitLabel:'Save changes',showAssessmentTitle:true,expandSettings:view==='settings',onDelete,
-    initial:{title:m.title,testName:x.title,grade:String(x.grade||'5'),subject:x.subject||'Mathematics',standard:(d.standards||[])[0]||x.standard||'',pathway:x.pathway,
+    initial:{...x,title:m.title,testName:x.title,grade:String(x.grade||'5'),subject:x.subject||'Mathematics',standard:(d.standards||[])[0]||x.standard||'',pathway:x.pathway,
      duration:minutesOf(d.duration)||'',description:d.description||'',resource:d.resource||'',notes:d.notes||'',assessmentSettings:m.settings},
     onSubmit(details,api){
-     if(details.title)m.title=details.title;x.title=details.testName||x.title;x.grade=details.grade;x.subject=details.subject;x.standard=details.standard;x.pathway=details.pathway;x.duration=details.duration;
+     if(details.title)m.title=details.title;x.title=details.testName||x.title;x.grade=details.grade;x.subject=details.subject;x.standard=details.standard;x.pathway=details.pathway;x.duration=details.duration;x.grades=details.grades;x.subjects=details.subjects;x.banks=details.banks;
      d.description=details.description;d.resource=details.resource;d.notes=details.notes;d.duration=Number(details.duration)>0?details.duration+' minutes':'None';
      d.standards=details.standard?[details.standard]:[];d.showResources=Boolean(details.resource||details.notes);
      m.settings={...(m.settings||{}),...details.assessmentSettings};
      sessionStorage.setItem('capCreateConfirmed:'+x.id,api.signature({...details,title:first?m.title:x.title}));
-     persist();draw();main.querySelector(`[data-edit-details="${x.id}"]`)?.focus();
+     persist(false);draw();main.querySelector(`[data-edit-details="${x.id}"]`)?.focus();
     }});
-  });
+  };
   /* Add another test: the same setup modal names the new test (default "New test"); Continue adds it to this
      assessment and opens step 1/4 so its items can be added. It is the same modal as Create from scratch. */
   addBtn.onclick=e=>openSetup(e.currentTarget,{
@@ -322,7 +497,25 @@ window.capReferenceFinish=page=>{if(location.search.includes('stage=details')){c
 /* Learner preview (12 Nov): step 2's "Learner preview" plays the test the way a learner sees it in the
    student flow: progress segments, one question card at a time, A to D options with a tick, round
    previous and next arrows, and a finish card. Answers live only in this dialog and are never saved. */
-window.capLearnerPreview=(t,{host,state,onClose}={})=>{
+/* Shared item content for the review spread and learner preview. */
+const capItemContent=(()=>{
+ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const image=(src,alt)=>src?`<img class="book-item-media" src="${escape(src)}" alt="${escape(alt)}">`:'';
+ const letter=index=>String.fromCharCode(65+index);
+ function head(q){
+  const passage=q.passage?`<div class="lp-passage">${q.passTitle?`<span class="lp-passage-title">${escape(q.passTitle)}</span>`:''}<p>${escape(q.passage)}</p></div>`:'';
+  const visual=q.visual==='quarter'?'<svg class="book-item-figure" viewBox="0 0 100 100" role="img" aria-label="A circle with one quarter shaded"><path d="M50 50V7A43 43 0 0 1 93 50Z" fill="currentColor" opacity=".2"/><circle cx="50" cy="50" r="43" fill="none" stroke="currentColor"/><path d="M50 7v86M7 50h86" stroke="currentColor"/></svg>':'';
+  return passage+`<h2 class="lp-stem">${escape(q.stem)}</h2>`+image(q.image,q.imageAlt||'Question illustration')+visual
+   +(q.audio?`<audio controls preload="none" src="${escape(q.audio)}"></audio>`:'');
+ }
+ const option=(q,index)=>escape(q.options[index])+image(q.optionImages?.[index],`Option ${letter(index)} illustration`);
+ return {head,option,letter};
+})();
+window.capReviewItem=q=>`<div class="book-review-content">${capItemContent.head(q)}${q.options?.length
+ ?`<ol class="book-answer-list" aria-label="Answer options">${q.options.map((_,i)=>`<li class="item item-muted"><span class="item-media item-media-icon">${capItemContent.letter(i)}</span><span>${capItemContent.option(q,i)}</span>${(q.correctAnswers||[q.correct]).includes(i)?'<span class="badge badge-success">Correct answer</span>':''}</li>`).join('')}</ol>`
+ :`<div class="item item-muted book-response-area">Learner response area</div>`}</div>`;
+
+window.capLearnerPreview=(t,{host,state,onClose,booklet=false}={})=>{
  const inline=!!host;
  const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
@@ -335,42 +528,53 @@ window.capLearnerPreview=(t,{host,state,onClose}={})=>{
  const isLong=q=>/extended/i.test(q.displayType||q.type||'');
  let at=Math.min(st.at||0,n),dir=1;
  const dialog=document.createElement(inline?'div':'dialog');
- dialog.className=inline?'lp-inline':'lp-dialog theme-assessments';
+ dialog.className=inline?(booklet?'lp-inline lp-booklet':'lp-inline'):'lp-dialog theme-assessments';
  dialog.setAttribute('aria-label','Learner preview: '+(t.title||'Test'));
  const answered=()=>answers.filter(a=>a!==null&&a!=='').length;
  const card=(q,i)=>{
   const opts=q.options||[],big=opts.length&&opts.every(o=>String(o).length<=8);
-  const passage=q.passage?'<div class="lp-passage">'+(q.passTitle?'<span class="lp-passage-title">'+esc(q.passTitle)+'</span>':'')+'<p>'+esc(q.passage)+'</p></div>':'';
   const body=isChoice(q)
-   ?'<div class="lp-opts" role="radiogroup" aria-label="Answer options">'+opts.map((o,k)=>'<button type="button" class="lp-opt'+(answers[i]===k?' on':'')+'" role="radio" aria-checked="'+(answers[i]===k)+'" data-opt="'+k+'"><span class="lp-letter">'+String.fromCharCode(65+k)+'</span><span class="'+(big?'lp-big':'lp-opt-text')+'">'+esc(o)+'</span><span class="lp-tick">'+icon.tick+'</span></button>').join('')+'</div>'
+   ?'<div class="lp-opts" role="radiogroup" aria-label="Answer options">'+opts.map((o,k)=>'<button type="button" class="lp-opt'+(answers[i]===k?' on':'')+'" role="radio" aria-checked="'+(answers[i]===k)+'" data-opt="'+k+'"><span class="lp-letter">'+String.fromCharCode(65+k)+'</span><span class="'+(big?'lp-big':'lp-opt-text')+'">'+capItemContent.option(q,k)+'</span><span class="lp-tick">'+icon.tick+'</span></button>').join('')+'</div>'
    :isLong(q)
     ?'<div class="lp-panel field"><label class="label" for="lp-answer">Your answer</label><textarea class="textarea" id="lp-answer" rows="6" placeholder="Type your answer">'+esc(answers[i]||'')+'</textarea></div>'
     :'<div class="lp-panel field"><label class="label" for="lp-answer">Your answer</label><input class="input" id="lp-answer" type="text" autocomplete="off" placeholder="Type your answer" value="'+esc(answers[i]||'')+'"></div>';
-  return '<article class="lp-card lp-in-'+(dir>0?'next':'prev')+'" aria-roledescription="question" aria-label="Question '+(i+1)+' of '+n+'"><div class="lp-body"><p class="lp-num">Question '+(i+1)+'/'+n+'</p><div class="lp-head">'+passage+'<h2 class="lp-stem">'+esc(q.stem)+'</h2></div><div class="lp-ans">'+body+'</div></div></article>';
+  return '<article class="lp-card lp-in-'+(dir>0?'next':'prev')+'" aria-roledescription="question" aria-label="Question '+(i+1)+' of '+n+'"><div class="lp-body"><p class="lp-num">Question '+(i+1)+'/'+n+'</p><div class="lp-head">'+capItemContent.head(q)+'</div><div class="lp-ans">'+body+'</div></div></article>';
  };
  const endCard=()=>{const a=answered(),all=a===n;return '<article class="lp-card lp-end lp-in-next" aria-label="End of test"><div class="lp-body lp-end-body"><span class="lp-finish">'+icon.flag+'</span><div class="lp-end-copy"><h2 class="lp-stem">'+a+' of '+n+' answered</h2><p>'+(all?'Learners would submit their answers here.':'Learners are asked to go back to the questions they missed before they submit.')+' Nothing is saved in this preview.</p></div><div class="lp-end-actions"><button type="button" class="btn btn-lg" data-restart>'+icon.again+'Start again</button>'+(inline?'':'<button type="button" class="btn btn-ghost btn-lg" data-close>Close preview</button>')+'</div></div></article>'};
  const draw=()=>{
   const end=at===n,q=qs[at];
   const ready=!end&&answers[at]!==null&&answers[at]!=='';
-  dialog.innerHTML='<div class="lp-top"><div class="lp-segs" aria-hidden="true">'+qs.map((_,i)=>'<span class="lp-seg'+(i===at?' now':answers[i]!==null&&answers[i]!==''?' done':'')+'"></span>').join('')+'</div><span class="lp-count" role="status">'+answered()+'/'+n+'</span>'+(inline?'<button type="button" class="btn btn-ghost btn-icon btn-sm" data-expand aria-label="Expand learner preview" title="Expand">'+icon.expand+'</button>':'<button type="button" class="btn btn-ghost btn-icon btn-sm" data-close aria-label="Close learner preview">'+icon.x+'</button>')+'</div>'
+  dialog.innerHTML='<div class="lp-top"><div class="lp-segs" aria-hidden="true">'+qs.map((_,i)=>'<span class="lp-seg'+(i===at?' now':answers[i]!==null&&answers[i]!==''?' done':'')+'"></span>').join('')+'</div><span class="lp-count" role="status">'+answered()+'/'+n+'</span>'+(booklet?'':inline?'<button type="button" class="btn btn-ghost btn-icon btn-sm" data-expand aria-label="Expand learner preview" title="Expand">'+icon.expand+'</button>':'<button type="button" class="btn btn-ghost btn-icon btn-sm" data-close aria-label="Close learner preview">'+icon.x+'</button>')+'</div>'
    +'<div class="lp-stage"><span class="lp-behind lp-behind-2" aria-hidden="true"></span><span class="lp-behind lp-behind-1" aria-hidden="true"></span>'+(n?(end?endCard():card(q,at)):'<article class="lp-card"><div class="lp-body lp-end-body"><h2 class="lp-stem">No questions yet</h2><p>Add items in step 1 to preview them here.</p></div></article>')
-   +(inline
+   +(booklet
+    ?'</div><div class="book-preview-pagination">'+(n?'<button type="button" class="btn btn-ghost btn-sm" data-go="-1" '+(at===0?'disabled':'')+'>'+icon.back+'Previous</button>':'')+'<span class="lp-count" role="status"></span>'
+     +(n&&!end?'<button type="button" class="btn btn-ghost btn-sm book-preview-next" data-go="1">'+(at===n-1?'Finish':'Next')+icon.fwd+'</button>':'')+'</div>'
+    :inline
     ?'<button type="button" class="btn btn-ghost lp-step prev'+(at===0||!n?' hide':'')+'" data-go="-1">'+icon.back+'Back</button>'
      +'<button type="button" class="btn btn-ghost lp-step next'+(end||!n?' hide':'')+'" data-go="1">'+(at===n-1?'Finish':'Next')+icon.fwd+'</button></div>'
     :'<button type="button" class="lp-arrow prev'+(at===0?' hide':'')+'" data-go="-1" aria-label="Previous question">'+icon.prev+'</button>'
      +'<button type="button" class="lp-arrow next'+(end||!n?' hide':'')+(ready?' ready':'')+'" data-go="1" aria-label="'+(at===n-1?'Finish':'Next question')+'">'+icon.next+'</button></div>');
-  st.at=at;if(inline)fit();
+  st.at=at;if(inline&&!booklet)fit();
+  if(booklet){dialog.querySelector('.lp-top')?.remove();dialog.querySelector('.book-preview-pagination .lp-count').textContent=n?(end?'Preview complete':'Item '+(at+1)+' of '+n):'No items';}
   const field=dialog.querySelector('#lp-answer');
-  if(field)field.addEventListener('input',()=>{answers[at]=field.value;const r=field.value.trim()!=='';dialog.querySelector('.lp-arrow.next')?.classList.toggle('ready',r);dialog.querySelector('.lp-count').textContent=answered()+'/'+n});
+  if(field)field.addEventListener('input',()=>{answers[at]=field.value;const r=field.value.trim()!=='';dialog.querySelector('.lp-arrow.next')?.classList.toggle('ready',r);if(!booklet)dialog.querySelector('.lp-count').textContent=answered()+'/'+n});
  };
  /* In the card the question is scaled down until it fits, so nothing scrolls. Expand shows it full size. */
  function fit(){const body=dialog.querySelector('.lp-card .lp-body');if(!body||!dialog.isConnected)return;const parts=[...body.children];parts.forEach(e=>e.style.zoom='');
   for(let i=0;i<3;i++){const need=body.scrollHeight,room=body.clientHeight;if(need<=room+1)break;const z=Math.max(.5,(parseFloat(parts[0].style.zoom)||1)*room/need);parts.forEach(e=>e.style.zoom=z.toFixed(3))}}
- const go=d=>{const next=Math.max(0,Math.min(n,at+d));if(next===at)return;dir=d;at=next;draw();dialog.querySelector('.lp-arrow:not(.hide),.lp-step:not(.hide)')?.focus({preventScroll:true})};
+ const go=d=>{
+  const next=Math.max(0,Math.min(n,at+d));if(next===at)return;
+  dir=d;at=next;draw();
+  if(booklet){
+   const heading=dialog.querySelector('.lp-stem');
+   heading?.setAttribute('tabindex','-1');
+   heading?.focus();
+  }else dialog.querySelector('[data-go="'+d+'"]:not(.hide), .lp-arrow:not(.hide), .lp-step:not(.hide)')?.focus({preventScroll:true});
+ };
  const close=()=>{dialog.close();dialog.remove();onClose?.()};
  dialog.addEventListener('click',e=>{
   const opt=e.target.closest('[data-opt]');
-  if(opt){answers[at]=+opt.dataset.opt;dialog.querySelectorAll('.lp-opt').forEach(b=>{const on=b===opt;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});dialog.querySelector('.lp-arrow.next')?.classList.add('ready');dialog.querySelector('.lp-count').textContent=answered()+'/'+n;return}
+  if(opt){answers[at]=+opt.dataset.opt;dialog.querySelectorAll('.lp-opt').forEach(b=>{const on=b===opt;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});dialog.querySelector('.lp-arrow.next')?.classList.add('ready');if(!booklet)dialog.querySelector('.lp-count').textContent=answered()+'/'+n;return}
   const step=e.target.closest('[data-go]');if(step){go(+step.dataset.go);return}
   if(e.target.closest('[data-restart]')){answers.fill(null);dir=-1;at=0;draw();return}
   if(e.target.closest('[data-expand]')){window.capLearnerPreview(t,{state:st,onClose:()=>{if(host.isConnected&&dialog.isConnected)window.capLearnerPreview(t,{host,state:st})}});return}

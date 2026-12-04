@@ -1,6 +1,4 @@
-/* Create test: the shared dropdown menu from the cognia-design plugin
-   (btn, .dropdown, .menu in cognia-components.css). Opening, keyboard, Escape
-   and click outside come from ds/cognia/cognia-components.js. */
+/* Shared Create assessment entry point and setup flow. */
 (() => {
   const svg = (path) => '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
   const setupUrl = 'CAP-T04-Setup.dc.html?create=';
@@ -155,8 +153,7 @@
     modal.showModal();
   };
 
-  /* 2 Dec: Create assessment is a dropdown (Create new, Choose from library) on Overview and Assessments. Each item opens the
-     same modal fixed to one path, with no toggle: Create new assessment (name it, then Test details) or Choose from library. */
+  /* Start creation directly; the initial name step continues to Test details. */
   window.capOpenCreateAssessment = (trigger, mode = 'scratch') => {
     const from=location.pathname.endsWith('/CAP-T01-Overview.dc.html')?'&from=overview':'';
     const setup=window.capAssessmentSetup.create({
@@ -172,23 +169,14 @@
     const host = root.querySelector('[data-assessment-create-menu]');
     if (!host || host.firstElementChild) return;
     const overview=location.pathname.endsWith('/CAP-T01-Overview.dc.html');
-    // 30 Nov: a ghost button with a plus on Assessments, the same as Create test and Create item; Overview keeps its large solid one.
-    const trigger = overview
-      ? `<button type="button" class="btn btn-lg" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">Create assessment${svg('<path d="m6 9 6 6 6-6"/>')}</button>`
-      : `<button type="button" class="btn btn-ghost" id="create-assessment-trigger" aria-haspopup="menu" aria-expanded="false" aria-controls="create-assessment-menu">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment${svg('<path d="m6 9 6 6 6-6"/>')}</button>`;
-    // 2 Dec: on Assessments (already the library) Create assessment has no dropdown: it opens the name pop-up straight away.
-    if (!overview) {
-      host.innerHTML = `<button type="button" class="btn btn-ghost" id="create-assessment-trigger">${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create assessment</button>`;
-      const plain = host.querySelector('#create-assessment-trigger');
-      plain.addEventListener('click', () => window.capOpenCreateAssessment(plain, 'scratch'));
-      return;
+    host.innerHTML = '<button type="button" class="btn '+(overview?'btn-lg':'btn-ghost')+'" id="create-assessment-trigger">'+svg('<path d="M12 5v14"/><path d="M5 12h14"/>')+'Create assessment</button>';
+    const button=host.querySelector('#create-assessment-trigger');
+    button.addEventListener('click',()=>window.capOpenCreateAssessment(button,'scratch'));
+    const params=new URLSearchParams(location.search);
+    if(params.get('create')==='new'){
+      params.delete('create');
+      history.replaceState(history.state,'',location.pathname+(params.size?'?'+params.toString():'')+location.hash);
+      queueMicrotask(()=>button.click());
     }
-    // The shared .dropdown opens it and handles Enter, Space, arrows, Tab, Escape and click outside (cognia-components.js).
-    host.innerHTML = `<div class="dropdown dropdown-end">${trigger}<div class="menu" role="menu" id="create-assessment-menu" aria-labelledby="create-assessment-trigger" hidden><button type="button" class="menu-item" role="menuitem" data-create-mode="library">Choose from library</button><button type="button" class="menu-item" role="menuitem" data-create-mode="scratch">Create new</button></div></div>`;
-    const button = host.querySelector('#create-assessment-trigger');
-    host.querySelectorAll('[data-create-mode]').forEach(item => item.addEventListener('click', () => {
-      // After the shared menu has closed and returned focus to the trigger; the modal then takes focus.
-      setTimeout(() => window.capOpenCreateAssessment(button, item.dataset.createMode));
-    }));
   };
 })();

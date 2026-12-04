@@ -3,6 +3,28 @@
   const esc=value=>String(value).replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const icon=path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>';
   const element=markup=>{const template=document.createElement('template');template.innerHTML=markup.trim();return template.content.firstElementChild;};
+  // Concise explanations of Common Core standards: https://www.thecorestandards.org/
+  const STANDARD_DESCRIPTIONS={
+  "4.MD.A.2": "Solve measurement word problems using addition, subtraction, multiplication and division, including unit conversions, fractions and decimals.",
+  "4.OA.A.3": "Solve multi-step whole-number word problems, interpret remainders, represent unknowns with equations and check whether answers are reasonable.",
+  "5.MD.C.5": "Connect volume with multiplication and addition to solve problems involving rectangular prisms and combined solid figures.",
+  "5.NBT.B.6": "Divide up to four-digit whole numbers by two-digit numbers, explaining the calculation with place value, equations or visual models.",
+  "5.OA.A.1": "Evaluate numerical expressions that contain parentheses, brackets or braces.",
+  "6.EE.A.2": "Read, write and evaluate algebraic expressions in which letters represent numbers.",
+  "7.EE.B.4": "Represent quantities with variables and build simple equations or inequalities to solve mathematical and real-world problems.",
+  "7.RP.A.3": "Use proportional relationships to solve multi-step ratio and percentage problems, such as discounts, tax, interest and percentage change.",
+  "L.6.4": "Work out unfamiliar words and phrases using context, word parts and reference materials, choosing a suitable strategy.",
+  "L.8.1": "Use standard English grammar correctly, including verbals, active and passive voice, and verb moods.",
+  "RI.7.2": "Identify multiple central ideas in an informational text, explain how they develop and write an objective summary.",
+  "5.NF.A.1": "Add and subtract fractions with different denominators by first rewriting them as equivalent fractions.",
+  "5.NF.A.2": "Solve fraction addition and subtraction word problems and use benchmark fractions to check whether the answer is reasonable.",
+  "5.NF.B.4": "Multiply a fraction by another fraction or a whole number.",
+  "5.NF.B.6": "Solve word problems involving multiplication of fractions and mixed numbers.",
+  "4.NF.B.3": "Add and subtract fractions and mixed numbers with matching denominators, referring to the same whole.",
+  "4.NF.B.4": "Multiply a fraction by a whole number and explain the result.",
+  "6.NS.A.1": "Interpret and calculate division of fractions, including fraction division word problems.",
+  "8.EE.C.7": "Solve linear equations in one variable."
+};
   const GROUPS = [['cognia', 'Cognia banks'], ['mine', 'My banks'], ['specialist', 'Content specialist banks']];
   const BANKS = [
     {id: 'cognia-classroom', group: 'cognia', name: 'Classroom collection, Grades 4 to 8', match: null},
@@ -277,9 +299,9 @@
    }
 
    // 1 Dec: the Items search is a plain text search (no bank dropdown); banks are chosen in the Filters pop-up.
-   const search=element(`<div class="search search-md ib-item-search" role="search">${icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />').replace('<svg','<svg class="search-icon"')}<input class="input search-input" type="search" id="ib-item-search" placeholder="Search item banks" aria-label="Search items" autocomplete="off"></div>`);
+   const search=element(`<div class="search search-md ib-item-search" role="search">${icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />').replace('<svg','<svg class="search-icon"')}<input class="input search-input" type="search" id="ib-item-search" placeholder="Search items" aria-label="Search items" autocomplete="off"></div>`);
    const searchInput=search.querySelector('input');
-   searchInput.addEventListener('input',()=>instance.setState({ibQ:searchInput.value,ibSel:null}));
+   searchInput.addEventListener('input',()=>instance.setState({ibQ:searchInput.value,ibSel:null,ibPage:0}));
    const dropdown={field:search,selection:document.createComment(''),refresh(){if(searchInput.value!==(instance.state?.ibQ||''))searchInput.value=instance.state?.ibQ||'';}};
 
    // 1 Dec: the Filters pop-up. The filters are tabs down a grey side panel (with how many are picked); the chosen filter's
@@ -288,10 +310,11 @@
    window.capOpenItemFilters=()=>{
     const model=window.capItemFilterModel;if(!model)return;
     const trigger=document.getElementById('ib-filters-trigger');
+    const existing=document.querySelector('.ib-filter-dialog');if(existing){existing.close();return;}
     let draft=JSON.parse(JSON.stringify(model.picked||{}));
     let active=model.groups[0].k;
     const close=icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
-    const dialog=element(`<dialog class="dialog ib-filter-dialog theme-assessments" aria-labelledby="ib-filter-title">
+    const dialog=element(`<dialog class="dialog ib-filter-dialog uc-filters-dialog uc-filters-float theme-assessments" aria-labelledby="ib-filter-title">
      <div class="dialog-header"><h2 class="dialog-title" id="ib-filter-title">Filters</h2><button type="button" class="btn btn-ghost btn-icon" data-filter-cancel aria-label="Close filters">${close}</button></div>
      <div class="dialog-body ib-filter-body"><div class="tabs-list ib-filter-tabs" role="tablist" aria-orientation="vertical" aria-label="Filter by"></div><div class="ib-filter-panel" role="tabpanel"></div></div>
      <div class="dialog-footer ib-filter-footer"><button type="button" class="btn btn-ghost" data-filter-reset>Reset all</button><span class="ib-filter-actions"><button type="button" class="btn btn-ghost" data-filter-cancel>Cancel</button><button type="button" class="btn" data-filter-apply>Apply filters</button></span></div>
@@ -302,7 +325,17 @@
      const g=model.groups.find(x=>x.k===active),picked=draft[g.k]||[];
      panel.id='ib-filter-panel';panel.setAttribute('aria-labelledby','ib-ft-'+g.k);
      panel.innerHTML=`<div class="ib-filter-head"><h3 class="text-body-base font-semibold">${esc(g.label)}</h3><p class="text-body-small text-muted-foreground">${esc(g.note)}</p></div>
-      <div class="item-group ib-filter-options" role="group" aria-label="${esc(g.label)}">${g.opts.map((o,i)=>`<label class="item ib-filter-option"><input type="checkbox" class="checkbox" value="${esc(o.v)}"${picked.includes(o.v)?' checked':''}><span class="item-content text-body-base">${esc(o.name)}</span><span class="text-body-small text-muted-foreground">${o.count} ${o.count===1?'item':'items'}</span></label>`).join('')}</div>`;
+      <div class="item-group ib-filter-options" role="group" aria-label="${esc(g.label)}">${g.opts.map((o,i)=>`<div class="item ib-filter-option${g.k==='std'?' ib-standard-option':''}"><div class="ib-filter-code-group"><label class="ib-filter-option-label"><input type="checkbox" class="checkbox" value="${esc(o.v)}"${picked.includes(o.v)?' checked':''}><span class="item-content text-body-base">${esc(o.name)}</span></label>${g.k==='std'?`<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon btn-xs" data-standard-help aria-label="About standard ${esc(o.name)}" aria-describedby="ib-standard-help-${i}" aria-expanded="false">${icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>')}</button><span class="tooltip ib-standard-tooltip" role="tooltip" id="ib-standard-help-${i}" hidden>${esc(STANDARD_DESCRIPTIONS[o.v]||'A description is not available for this standard yet.')}</span></span>`:''}</div><span class="text-body-small text-muted-foreground">${o.count} ${o.count===1?'item':'items'}</span></div>`).join('')}</div>`;
+     panel.querySelectorAll('[data-standard-help]').forEach(button=>{
+      const tip=button.nextElementSibling;let pinned=false;
+      const hide=()=>{pinned=false;tip.hidden=true;button.setAttribute('aria-expanded','false');};
+      const show=()=>{tip.hidden=false;const target=button.getBoundingClientRect(),box=tip.getBoundingClientRect();tip.style.left=Math.max(16,Math.min(window.innerWidth-box.width-16,target.left+target.width/2-box.width/2))+'px';tip.style.top=Math.max(16,Math.min(window.innerHeight-box.height-16,target.bottom+8))+'px';button.setAttribute('aria-expanded','true');};
+      button.addEventListener('mouseenter',show);button.addEventListener('mouseleave',()=>{if(!pinned&&document.activeElement!==button)hide();});
+      button.addEventListener('focus',show);button.addEventListener('blur',hide);
+      button.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();pinned=!pinned;pinned?show():hide();});
+      button.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();hide();}});
+      dialog.querySelector('.ib-filter-options').addEventListener('scroll',hide,{passive:true});
+     });
      if(focusTab)tabs.querySelector('[aria-selected="true"]').focus();
     };
     dialog.addEventListener('change',event=>{
@@ -324,8 +357,12 @@
      const keys=model.groups.map(g=>g.k),i=keys.indexOf(active),step=['ArrowDown','ArrowRight'].includes(event.key)?1:-1;
      active=keys[event.key==='Home'?0:event.key==='End'?keys.length-1:(i+step+keys.length)%keys.length];draw(true);
     });
-    dialog.addEventListener('close',()=>{dialog.remove();document.getElementById('ib-filters-trigger')?.focus();},{once:true});
-    document.body.append(dialog);draw();dialog.showModal();
+    const dismissal=new AbortController();
+    dialog.addEventListener('close',()=>{dismissal.abort();dialog.remove();const button=document.getElementById('ib-filters-trigger');button?.setAttribute('aria-expanded','false');button?.focus({preventScroll:true});},{once:true});
+    dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();}});
+    trigger.closest('.ib-toolbar-end').append(dialog);draw();dialog.show();trigger.setAttribute('aria-expanded','true');
+    dialog.style.maxHeight=Math.max(240,window.innerHeight-dialog.getBoundingClientRect().top-16)+'px';
+    document.addEventListener('pointerdown',event=>{if(!dialog.contains(event.target)&&!event.target.closest('#ib-filters-trigger'))dialog.close();},{signal:dismissal.signal});
     dialog.querySelector('[aria-selected="true"]').focus();
    };
    const tabSelector='.ib-support-tabs [role="tab"]';
@@ -354,18 +391,40 @@
    });
    // Keep the live dropdown and tab selection when the exported page redraws.
    const update=instance.update;
+   let previewAnimations=[],departingPreview=null,itemAuthorPage=null;
    instance.update=()=>{
     const active=document.activeElement;
+    const previousLayout=document.querySelector('.ib-table-layout');
+    const wasOpen=previousLayout?.classList.contains('ib-preview-open');
+    const previousColumns=previousLayout&&getComputedStyle(previousLayout).gridTemplateColumns;
+    const previousGap=previousLayout&&getComputedStyle(previousLayout).columnGap;
+    const previousPreview=previousLayout?.querySelector('#ib-preview-panel');
+    const previousRect=previousPreview?.getBoundingClientRect();
+    const outgoing=wasOpen&&!instance.state?.ibPreviewOpen?previousPreview?.cloneNode(true):null;
+    previewAnimations.forEach(animation=>animation.cancel());previewAnimations=[];departingPreview?.remove();departingPreview=null;
     update();
+    if(itemAuthorPage){document.querySelector('main').replaceChildren(itemAuthorPage);return;}
     document.querySelector('.ib-bank-slot').append(dropdown.field,dropdown.selection);
     dropdown.refresh();
     syncItemTabs();
+    const layout=document.querySelector('.ib-table-layout'),isOpen=layout?.classList.contains('ib-preview-open');
+    if(previousLayout&&wasOpen!==isOpen&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&window.innerWidth>800){
+     const timing={duration:200,easing:'ease'};
+     previewAnimations.push(layout.animate([{gridTemplateColumns:previousColumns,columnGap:previousGap},{gridTemplateColumns:getComputedStyle(layout).gridTemplateColumns,columnGap:getComputedStyle(layout).columnGap}],timing));
+     if(isOpen){const preview=layout.querySelector('#ib-preview-panel');previewAnimations.push(preview.animate([{transform:'translateX(32px)',opacity:0},{transform:'translateX(0)',opacity:1}],timing));}
+     else if(outgoing&&previousRect){
+      outgoing.removeAttribute('id');outgoing.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));outgoing.setAttribute('aria-hidden','true');outgoing.inert=true;
+      outgoing.classList.remove('ib-slide-preview');Object.assign(outgoing.style,{position:'fixed',top:previousRect.top+'px',left:previousRect.left+'px',width:previousRect.width+'px',height:previousRect.height+'px',margin:'0',paddingTop:'16px',zIndex:'10',pointerEvents:'none'});
+      document.querySelector('.item-bank-page').append(outgoing);departingPreview=outgoing;
+      const animation=outgoing.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX(32px)',opacity:0}],timing);previewAnimations.push(animation);animation.finished.then(()=>outgoing.remove(),()=>outgoing.remove());
+     }
+    }
     if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
     if(active.matches(tabSelector))document.getElementById(active.id)?.focus({preventScroll:true});
    };
    window.capSelectItemSource=source=>{selected.clear();selected.add(source==='mine'?'mine-items':'cognia-all-math');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}instance.setState({ibSource:source,ibBanks:[...selected],ibSel:null,ibQ:'',ibF:{},ibMs:null});};
    document.addEventListener('keydown',event=>{const tab=event.target.closest('[data-item-source]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const source=event.key==='Home'?'library':event.key==='End'?'mine':tab.dataset.itemSource==='mine'?'library':'mine';window.capSelectItemSource(source);document.querySelector('[data-item-source="'+source+'"]')?.focus();});
-   instance.setState({ibBanks:[...selected],ibSource:initialSource});
+   instance.setState({ibBanks:[...selected],ibSource:initialSource,ibPreviewOpen:sourceQuery.get('preview')==='1'});
    const bankQuestion=item=>({id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject});
    function newAssessmentWithItem(item){
     const question=bankQuestion(item),id='test-'+Date.now();
@@ -402,23 +461,35 @@
     });
     dialog.showModal();
    }
-   function createBankItem(){
-    const field=(label,name,control)=>'<div class="field"><label class="label" for="create-item-'+name+'">'+label+'</label>'+control.replace(' name=', ' id="create-item-'+name+'" name=')+'</div>';
-    const dialog=element('<dialog class="dialog item-author-dialog" aria-labelledby="create-item-title"><div class="dialog-header"><h2 class="dialog-title" id="create-item-title">Create item</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close item editor">'+icon('<path d="M18 6 6 18M6 6l12 12"/>')+'</button></div><div class="dialog-body"><form class="form" id="create-bank-item-form">'
-     +'<div class="form-grid">'+field('Item type','type','<select class="select" name="type"><option>Multiple choice</option><option>Text</option></select>')+field('Grade','grade','<input class="input" name="grade" type="number" min="1" max="12" value="5" required>')+field('Subject','subject','<select class="select" name="subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select>')+field('Standard (optional)','standard','<input class="input" name="standard">')+'</div>'
-     +field('Question','stem','<textarea class="textarea" name="stem" required></textarea>')+'<div data-create-options>'+field('Answer options (one per line)','options','<textarea class="textarea" name="options"></textarea>')+'</div><div class="form-grid"><div data-create-correct>'+field('Correct option number','correct','<input class="input" name="correct" type="number" min="1" max="8" value="1">')+'</div>'+field('Points','points','<input class="input" name="points" type="number" min="1" max="100" value="1" required>')+'</div>'+field('Answer explanation','answer','<textarea class="textarea" name="answer" required></textarea>')+'<p class="field-error" role="alert" data-create-error></p></form></div><div class="dialog-footer"><button class="btn btn-ghost" type="button" data-cancel-create>Cancel</button><button class="btn" type="submit" form="create-bank-item-form">Save item</button></div></dialog>');
-    document.body.append(dialog);const form=dialog.querySelector('form');
-    dialog.querySelector('[data-cancel-create]').onclick=()=>dialog.close();
-    form.elements.type.onchange=()=>{const text=form.elements.type.value==='Text';dialog.querySelector('[data-create-options]').hidden=text;dialog.querySelector('[data-create-correct]').hidden=text;};
-    form.onsubmit=event=>{
-     event.preventDefault();const f=form.elements,error=dialog.querySelector('[data-create-error]'),stem=f.stem.value.trim(),rationale=f.answer.value.trim(),options=f.options.value.split('\n').map(v=>v.trim()).filter(Boolean),correct=Number(f.correct.value)-1,text=f.type.value==='Text';
-     if(!stem||!rationale){error.textContent='Enter a question and an answer explanation.';return;}
-     if(!text&&(options.length<2||options.length>8||new Set(options).size!==options.length||correct<0||correct>=options.length)){error.textContent='Enter 2–8 distinct options and a valid correct option number.';return;}
-     const marks=Number(f.points.value),now=new Date(),item={id:'own-item-'+Date.now(),bankId:'mine-items',stem,grade:String(f.grade.value),subject:f.subject.value,type:f.type.value,std:f.standard.value.trim(),rate:0,status:'Draft',edited:(now.getMonth()+1)+'/'+now.getDate()+'/'+String(now.getFullYear()).slice(-2),req:'Worth '+marks+' '+(marks===1?'point':'points')+'. '+rationale,why:'',rationale,sample:text?rationale:'',assoc:[],...(!text?{opts:options,correct:[correct]}:{})};
-     try{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));selected.clear();selected.add('mine-items');sessionStorage.setItem(key,JSON.stringify([...selected]));dialog.close();instance.setState({ibSource:'mine',ibBanks:[...selected],ibSel:item.id,ibQ:'',ibF:{}});}catch{error.textContent='Couldn’t save the item. Please try again.';}
+   function createBankItem(openPage=false){
+    if(!openPage){const url=new URL(location.href);url.searchParams.set('view','create');url.searchParams.set('from',instance.state?.ibSource==='mine'?'mine':'library');location.assign(url.pathname+url.search);return;}
+    const backUrl=new URL(location.href);backUrl.searchParams.delete('view');backUrl.searchParams.delete('from');backUrl.searchParams.delete('preview');if(sourceQuery.get('from')==='mine')backUrl.searchParams.set('view','mine');
+    const leave=()=>location.assign(backUrl.pathname+backUrl.search);
+    const dialog=element('<div class="page item-author-page"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="item-author-fields"><div class="form-grid"><div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div><div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div></div><div class="qc-manual"></div></div><div class="item-author-inspector"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
+    itemAuthorPage=dialog;document.querySelector('main').replaceChildren(dialog);document.title='Teacher · Create Item';
+    const host=dialog.querySelector('.qc-manual'),grade=dialog.querySelector('#create-item-grade'),subject=dialog.querySelector('#create-item-subject');
+    let editor=null,options=null;
+    const mountEditor=()=>{
+     const draft=options?.draft?structuredClone(options.draft):undefined;
+     editor?.destroy();host.replaceChildren();
+     const standards=Object.entries(STANDARD_DESCRIPTIONS).filter(([code])=>subject.value==='ELA'?new RegExp('^[A-Z]+[.]'+grade.value+'[.]').test(code):code.startsWith(grade.value+'.')).map(([code,description])=>[code,description,description]);
+     if(!standards.length)standards.push(['','No standard selected','']);
+     if(draft&&!standards.some(([code])=>code===draft.standard))draft.standard=standards[0][0];
+     options={settings:{grade:grade.value,subject:subject.value==='ELA'?'English':'Mathematics'},standards,scope:dialog,mountSide:dialog.querySelector('.item-author-inspector'),draft,view:'items',onCancel:leave,onSave:question=>{
+      const now=new Date(),marks=question.marks,item={...question,id:'own-item-'+Date.now(),bankId:'mine-items',grade:grade.value,subject:subject.value,type:'Multiple choice',std:question.standard||'',opts:question.options,correct:[question.correct],rate:0,status:'Draft',edited:new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Johannesburg',month:'numeric',day:'numeric',year:'2-digit'}).format(now),req:'Standard '+(question.standard||'not set')+', depth of knowledge '+question.dok+', worth '+marks+' '+(marks===1?'point':'points')+'.',why:'',rationale:'',assoc:[]};
+      try{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));}catch{throw new Error('Couldn’t save the item. Please try again.');}
+      selected.clear();selected.add('mine-items');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}
+      editor?.destroy();location.assign('CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(item.id)+'&preview=1');
+     }};
+     editor=window.capItemQuality.mount(host,options);
+     host.querySelector('form').id='bank-item-composer';
     };
-    dialog.addEventListener('close',()=>{dialog.remove();document.querySelector('[data-create-bank-item]')?.focus();},{once:true});dialog.showModal();
+    grade.addEventListener('change',mountEditor);subject.addEventListener('change',mountEditor);
+    dialog.querySelector('[data-cancel-create]').onclick=leave;
+    mountEditor();
+
    }
+   if(sourceQuery.get('view')==='create')createBankItem(true);
    document.addEventListener('click',event=>{
     if(event.target.closest('[data-create-bank-item]')){createBankItem();return;}
     // 30 Nov: Use item, New assessment: start a new assessment whose first test holds this item, then go to Test setup.

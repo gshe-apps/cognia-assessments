@@ -28,15 +28,15 @@ window.capReferenceEditor=(page,{model,active,save,esc,node,icon})=>{
 };
 /* Step 2, Assessment details (10 Nov 2026, Figma 1488:12324): test pills, a test form on the left and the
    assessment settings on the right. Built from the plugin's input, select, textarea, tab, check and btn classes. */
-window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
+window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=false})=>{
  page.classList.add('rj-details','review-booklet');
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
  hero.querySelector(':scope>div>p')?.remove();
- const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent='Review test details';const back=node('<a class="btn btn-ghost btn-icon book-mobile-only" href="CAP-T05-Questions.dc.html" aria-label="Back to items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);}
- const previewId=new URLSearchParams(location.search).get('previewTest'),previewOnly=!!previewId;
+ const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent=libraryPreview?active(model()).title:'Review test details';const back=node('<a class="btn btn-ghost btn-icon '+(libraryPreview?'':'book-mobile-only')+'" href="'+(libraryPreview?'CAP-T21-AssessmentLibrary.dc.html':'CAP-T05-Questions.dc.html')+'" aria-label="'+(libraryPreview?'Back to tests':'Back to items')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);}
+ const previewId=new URLSearchParams(location.search).get('previewTest'),previewOnly=!!previewId||libraryPreview;
  const m=previewOnly?structuredClone(model()):model();
- if(previewOnly){m.tests=m.tests.filter(test=>test.id===previewId);m.active=previewId;page.classList.add('booklet-modal-preview');}
+ if(previewId){m.tests=m.tests.filter(test=>test.id===previewId);m.active=previewId;page.classList.add('booklet-modal-preview');document.documentElement.classList.add('booklet-preview-document');}
  let t=previewOnly?m.tests[0]:active(m);if(!t)return;
  const original=page.querySelector('.reviewgrid aside section'),instructions=original.querySelector('#instructions'),time=original.querySelector('#timeLimit'),reviewed=original.querySelector('#reviewed');
  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
@@ -49,7 +49,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  /* 20 Nov: Add another test is an outline button at the far right of the header. (Save as draft moved to the
     floating bar on 23 Nov, see teacher-flow-upgrade.js.) */
  const addBtn=node('<button type="button" class="btn btn-outline btn-lg ad-add-test" aria-haspopup="dialog">Add another test</button>');
- const placeAdd=()=>{if(!addBtn.isConnected)hero.append(addBtn)};
+ const placeAdd=()=>{if(!libraryPreview&&!addBtn.isConnected)hero.append(addBtn)};
  placeAdd();new MutationObserver(placeAdd).observe(hero,{childList:true});
 
  const host=node('<section class="ad-layout"><div class="ad-main"></div><div class="ad-settings"></div></section>');
@@ -110,7 +110,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   const stds=[...new Set([...(d.standards||[]),x.standard,...qs.flatMap(q=>q.standards||[q.standard])].filter(Boolean))].join(', ');
   return `<div class="book-cover-tools"><span class="book-cover-icon">${fileText}</span>${editButton(x,view)}</div>
    <div class="book-cover-name"><h2 class="text-heading font-semibold">${esc(x.title)}</h2><div class="book-cover-meta text-body-small">${x.grade?`<span>Grade ${esc(x.grade)}</span>`:''}<span>${esc(x.subject)}</span></div></div>
-   <p class="text-body-base book-cover-description">${esc(d.description||'A short check of key fraction concepts, including representing, comparing and adding fractions.')}</p>
+   <p class="text-body-base book-cover-description">${esc(d.description||(libraryPreview?'Preview the items and learner settings for this test.':'A short check of key fraction concepts, including representing, comparing and adding fractions.'))}</p>
    <dl class="ad-dl book-facts">${row('Items',plural(qs.length,'item'),tabs.find(([key])=>key==='items')[2])}${row('Total points',plural(points,'point'),svg('<path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>'))}${row('Standards',stds,svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'))}${row('Pathway',x.pathway||'College and career readiness',svg('<path d="m22 10-10-5L2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5M22 10v6"/>'))}</dl>
    `;
  }
@@ -497,7 +497,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  const bankedId=()=>'assessment-'+m.tests.map(x=>x.id).join('-')+'-banked';
  try{if(JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]').some(e=>e.id===bankedId()))paintBanked()}catch{}
  bankButton.addEventListener('click',e=>{if(bankButton.dataset.banked){e.stopPropagation();try{const archive=JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]');localStorage.setItem('cogniaAssessmentArchiveV1',JSON.stringify(archive.filter(x=>x.id!==bankedId())));const work=JSON.parse(localStorage.getItem('cogniaAssessmentWork')||'{}');delete work.banked;localStorage.setItem('cogniaAssessmentWork',JSON.stringify(work))}catch{}paintUnbanked();return}host.rjPersist?.();setTimeout(()=>{if(!e.defaultPrevented)paintBanked()})});
- draw();if(previewOnly){hero.remove();page.querySelector('.actionbar')?.remove();}page.addEventListener('click',e=>{if(e.target.closest('a'))host.rjPersist?.()},true);
+ draw();if(previewId){hero.remove();page.querySelector('.actionbar')?.remove();}if(libraryPreview){tools.remove();page.querySelector('.reviewgrid')?.remove();page.querySelector('.actionbar')?.remove();}page.addEventListener('click',e=>{if(e.target.closest('a'))host.rjPersist?.()},true);
 };
 window.capReferenceAssign=page=>{
  page.classList.add('rj-assign');const hero=page.querySelector('.tf-hero');hero.querySelector('h1').textContent='Choose who gets it';hero.querySelector('p').textContent='Pick a class, select students, and set up one or more sessions.';const journey=document.createElement('section');journey.className='ra-journey';journey.setAttribute('aria-label','Assignment journey');journey.innerHTML='<h2>Journey</h2><nav class="ra-progress" aria-label="Assessment progress"><a href="CAP-T05-Questions.dc.html" class="done"><span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>Create</a><i aria-hidden="true"></i><a href="CAP-T08-AudienceDelivery.dc.html" class="active" aria-current="step"><span>2</span>Assign</a><i aria-hidden="true"></i><a href="CAP-T09-ConfirmAssignment.dc.html"><span>3</span>Review</a></nav>';const assignProgress=journey.querySelector('.ra-progress');assignProgress.classList.add('tf-steps');assignProgress.setAttribute('aria-label','Assessment progress');hero.querySelector('.tf-steps')?.remove();hero.append(assignProgress);page.querySelector('.tf-top')?.remove();const back=page.querySelector('.tf-bottom .actionbar>a:first-child');if(back){back.textContent='Back';back.setAttribute('aria-label','Back to test details')}const form=page.querySelector('#deliveryForm'),left=form.querySelector('.reviewgrid>.formcard'),right=form.querySelector('.reviewgrid>.formcard:nth-child(2)'),cls=left.querySelector('#classId'),roster=left.querySelector('.roster-list');

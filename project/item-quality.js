@@ -172,12 +172,13 @@
   if (opts) pending = opts;
   host = host || document.querySelector('.uc-page .qc-manual');
   if (!host || !pending || host.querySelector('.uc-iq')) return;
-  const {settings = {}, inst} = pending;
+  const mountOptions=pending;
+  const {settings = {}, inst, onSave, onCancel, standards, scope, mountSide} = mountOptions;
   document.getElementById('uc-iq-panel')?.remove();
-  const page = host.closest('main > .page') || document;
-  const side = page.querySelector('.buildergrid > div');
+  const page = scope || host.closest('main > .page') || document;
+  const side = mountSide || page.querySelector('.buildergrid > div');
   const ctx = {grade: String(settings.grade || '5'), subject: settings.subject || 'Mathematics'};
-  const stds = (STANDARDS[ctx.grade] || []).slice();
+  const stds = (standards || STANDARDS[ctx.grade] || []).slice();
   if (settings.standard && !stds.some(s => s[0] === settings.standard)) stds.unshift([settings.standard, settings.standard, '']);
   const blank = () => ({type:'Multiple choice', standard: settings.standard || stds[0]?.[0] || '', dok:'2', points:'1', stem:'', options:['','','',''], correct:null, mis:['','','',''], editing:[false,false,false,false], components:[], supports:{language:{on:false,text:'',words:''}, visual:{on:false}, read:{on:false}, hint:{on:false,text:''}, extension:{on:false,text:''}}, suggest:'', undoStem:'', editId:null});
   /* The runtime can rebuild this section on any state change, so the draft and view live outside the DOM. */
@@ -248,7 +249,7 @@
   const fillForm = () => {
    el.type.value = S.type; el.standard.value = S.standard; el.dok.value = S.dok; el.points.value = S.points; el.stem.value = S.stem;
    S.options.forEach((o, i) => { $(`[data-iq-opt="${i}"]`).value = o; $(`[data-iq-mis="${i}"]`).value = S.mis[i]; });
-   $('[data-iq-submit]').textContent = S.editId ? 'Save changes' : 'Add to test';
+   $('[data-iq-submit]').textContent = S.editId ? 'Save changes' : onSave ? 'Save item' : 'Add to test';
   };
 
   function supportsOn() { return Object.entries(S.supports).filter(([, v]) => v.on).map(([k]) => k); }
@@ -376,6 +377,7 @@
    if (view === 'items') return;
    const keep = panel.querySelector('details.accordion-item')?.open;
    panel.innerHTML = view === 'analysis' ? analysisView() : view === 'supports' ? supportsView() : previewView();
+   if(onSave){const back=panel.querySelector('.uc-iq-back');if(back){back.dataset.iqView='items';back.innerHTML=icon('arrowLeft')+'Back to item';}}
    if (keep != null) { const d = panel.querySelector('details.accordion-item'); if (d && view === 'analysis') d.open = keep; }
    if (animate) { panel.classList.remove('uc-iq-enter'); void panel.offsetWidth; panel.classList.add('uc-iq-enter'); }
   }
@@ -484,6 +486,7 @@
   });
   form.addEventListener('reset', e => {
    e.preventDefault();
+   if(onCancel){onCancel();return;}
    const wasEditing = !!S.editId;
    S = blank(); fillForm(); el.error.textContent = ''; refresh(true);
    if (wasEditing) { setView('items', false); el.msg.textContent = 'Edit cancelled.'; }
@@ -496,8 +499,17 @@
    if (!S.stem.trim()) return fail('Write the item first.', el.stem);
    if (S.options.filter(o => o.trim()).length < 2) return fail('Add at least two answer options.', form.querySelector('[data-iq-opt="0"]'));
    if (S.correct === null || !S.options[S.correct].trim()) return fail('Select the correct answer.', form.querySelector('[data-iq-correct="0"]'));
-   if (!inst) return fail('Items can’t be added on this screen.');
    const extras = () => ({difficulty:DOK_DIFFICULTY[S.dok], standard:S.standard, dok:S.dok, misconceptions:S.mis.slice(), learningComponents:S.components.slice(), supports:JSON.parse(JSON.stringify(S.supports)), quality:A ? {passed:A.passed, total:A.total} : null, manual:true});
+   if(onSave){
+    const kept=S.options.map((text,index)=>({text:text.trim(),index})).filter(option=>option.text);
+    if(new Set(kept.map(option=>option.text)).size!==kept.length)return fail('Make each answer option different.',form.querySelector('[data-iq-opt="0"]'));
+    if(!Number.isInteger(Number(S.points))||Number(S.points)<1||Number(S.points)>10)return fail('Enter a whole number of points from 1 to 10.',el.points);
+    refresh(true);
+    const question={stem:S.stem.trim(),options:kept.map(option=>option.text),correct:kept.findIndex(option=>option.index===S.correct),marks:Number(S.points),type:'Multiple choice',displayType:'Multiple choice',...extras(),misconceptions:kept.map(option=>S.mis[option.index])};
+    try{onSave(question);}catch(error){fail(error.message||'Couldn’t save the item. Please try again.');}
+    return;
+   }
+   if (!inst) return fail('Items can’t be added on this screen.');
    if (S.editId) {
     const id = S.editId, kept = S.options.map((o, i) => ({o: o.trim(), i})).filter(x => x.o), prev = inst.state.written?.[id] || inst.state.edits?.[id] || {};
     const updated = {...prev, id, stem:S.stem.trim(), options:kept.map(x => x.o), correct:kept.findIndex(x => x.i === S.correct), marks:Number(S.points) || 1, type:'Multiple choice', displayType:'Multiple choice', ...extras(), misconceptions:kept.map(x => S.mis[x.i])};
@@ -574,6 +586,7 @@
 
   fillForm(); refresh(true);
   if (restoreView !== 'items') setView(restoreView, false);
+  return {destroy(){clearTimeout(timer);panel.remove();if(pending===mountOptions)pending=null;}};
  }
 
  /* The composer can rebuild the Create manually section after first paint, so mount whenever it appears. */

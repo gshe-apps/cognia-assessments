@@ -491,7 +491,7 @@ window.capTeacherClasses = function() {
  function render(root) {
   dimensions = dimensionsFor();
   // 1 Dec: no This week / This month toggle (the page shows this week); the task pills sit at the top right.
-  root.innerHTML = `<header class="results-hub-heading"><h1 class="text-heading font-semibold">Results</h1></header>
+  root.innerHTML = `<header class="results-hub-heading tests-heading-title"><h1 class="text-heading font-semibold">Results</h1><span class="badge badge-destructive">To do</span></header>
   <div class="rh-toolbar">
    <div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
    ${pills()}

@@ -83,7 +83,7 @@
   });
   document.addEventListener('scroll', hide, true);
   window.addEventListener('resize', hide);
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hide(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !e.defaultPrevented) { hide(); document.querySelector('.ib-preview-open [aria-label="Close item preview"]')?.click(); } });
 
   /* Runs after cognia-components.js has opened or closed the menu on the same click. */
   document.addEventListener('click', function (e) {

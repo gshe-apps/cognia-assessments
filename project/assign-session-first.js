@@ -95,8 +95,6 @@
     hero.classList.add('allocation-hero');
     hero.querySelector('h1').textContent = 'Assign to learners and sessions';
     hero.querySelector('p')?.remove();
-    hero.insertAdjacentHTML('beforeend',`<button type="button" class="btn btn-ghost" data-add-session>${icon('plus')}Add session</button>`);
-    hero.querySelector('[data-add-session]').addEventListener('click',()=>addSession());
     page.querySelector('.tf-top')?.remove();
     window.capRenderAssessmentProgress?.(hero.querySelector('.tf-steps'), 3, ['href="CAP-T04-Setup.dc.html"', 'href="CAP-T05-Questions.dc.html"', 'href="CAP-T06-Review.dc.html?stage=details"']);
     page.querySelectorAll('.tf-test-disclosure, .assessment-test-list').forEach((el) => el.remove());
@@ -140,28 +138,28 @@
     }
 
     function drawTests() {
-      host.querySelector('[data-tests]').hidden = true;
+      const tabs=host.querySelector('[data-tests]');
+      host.querySelector('.assign-b-toolbar').hidden=tests.length<2;
+      tabs.innerHTML=tests.map(t=>`<button type="button" class="tab" data-test="${esc(t.id)}" aria-pressed="${t.id===testId}">${esc(t.title)}</button>`).join('');
     }
 
 
     const scheduleDisplay=(field,value)=>value?(field==='date'?new Date(value+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}):value):(field==='date'?'Select date':'Select time');
     const sessionSchedule=s=>s.noLimit?'Available at any time':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
     function drawSessions() {
-      const s=active(),i=testSessions().indexOf(s),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
+      const s=active(),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
       const schedule=(label,field,type,value,symbol,compact=false)=>`<label class="input-group assign-b-schedule-field ${compact?'assign-b-schedule-compact':''}"><span class="input-group-addon">${icon(symbol)}</span><span class="text-body-small ${compact?'sr-only':''}">${label}</span><span class="text-body-base font-semibold" data-schedule-value="${field}">${esc(scheduleDisplay(field,value))}</span><input class="input sr-only" type="${type}" data-field="${field}" aria-label="${label}" required value="${esc(value)}" ${disabled}></label>`;
       learnerSection.remove();
       host.querySelector('[data-sessions]').innerHTML=`
-       <div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>
+       <div class="assign-b-session-nav"><div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-add-session>${icon('plus')}Add session</button></div>
        <section class="card assign-b-session" data-session="${esc(s.id)}" aria-label="${esc(s.name)}, ${esc(testTitle())}">
         <div class="assign-b-session-head">
          <h2 class="assign-b-session-name"><button type="button" class="btn btn-ghost" data-edit-session-name aria-label="Edit session name: ${esc(s.name)}"><span data-head-name>${esc(s.name||'Unnamed session')}</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m16 3 5 5-13 13H3v-5zM14 5l5 5"/></svg></button><input class="input" data-field="name" aria-label="Session name" required maxlength="80" value="${esc(s.name)}" hidden></h2>
          <div class="assign-b-session-tools"><div class="assign-b-stack-summary" ><span class="badge badge-secondary" data-session-count>${icon('users')}${learnerCount(count)}</span><span class="text-body-small font-semibold" data-session-schedule>${icon('calendar')}${esc(sessionSchedule(s))}</span></div>
           <div class="dropdown dropdown-end"><button type="button" class="btn btn-ghost btn-icon" aria-label="Actions for ${esc(s.name)}" aria-haspopup="menu" aria-expanded="false" aria-controls="assign-b-menu-${esc(s.id)}">${icon('moreVertical')}</button><div class="menu" role="menu" id="assign-b-menu-${esc(s.id)}" hidden>
-           ${tests.length>1?tests.map(t=>`<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-test="${esc(t.id)}">${esc(t.title)}</button>`).join(''):''}
-           <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-session-access>More settings</button>
 
            <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-duplicate="${esc(s.id)}">${icon('copy')}Duplicate</button>
-           ${i>0?`<button type="button" class="menu-item is-destructive" role="menuitem" tabindex="-1" data-remove="${esc(s.id)}">${icon('trash')}Delete</button>`:''}
+           <button type="button" class="menu-item is-destructive" role="menuitem" tabindex="-1" data-remove="${esc(s.id)}" ${testSessions().length===1?'disabled aria-disabled="true" title="Keep at least one session"':''}>${icon('trash')}Remove</button>
           </div></div>
 
          </div>
@@ -198,7 +196,7 @@
         <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<span class="assign-b-class-tab-wrap"><button type="button" class="card assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}" aria-label="${esc(t.name)}, ${learnerCount(session.recipients.filter(id=>id.startsWith(t.id+':')).length)}" title="${esc(t.name)}">${esc(compactClassTabs?t.name.replace(/^Grade\s+/i,''):t.name)}<span class="badge badge-secondary">${session.recipients.filter(id=>id.startsWith(t.id+':')).length}</span></button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-class="${t.id}" aria-label="Remove ${esc(t.name)} from this session">${icon('x')}</button></span>`).join('')}</div><button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
 
         <section class="card assign-b-class" id="assign-b-class-panel" role="tabpanel" tabindex="0" aria-labelledby="assign-b-tab-${c.id}"><div class="card-content">
-          ${shown.length?`<div class="scroll-area assign-b-learner-scroll" tabindex="0" role="region" aria-label="Scroll ${esc(c.name)} learners"><ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul></div>`:'<div class="empty-state"><p class="empty-title">No matching learners</p><p>Try another learner or class name.</p></div>'}
+          ${shown.length?`<div class="scroll-area assign-b-learner-scroll" tabindex="0" role="region" aria-label="Scroll ${esc(c.name)} learners"><ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul></div>`:'<div class="empty-state assign-b-empty-roster"><p class="empty-title">No matching learners</p><p>Try another learner or class name.</p></div>'}
         </div></section>
       </div>`;
     }
@@ -297,12 +295,14 @@
       if (b.dataset.class) { classId = b.dataset.class; drawLearners(); return; }
       if (b.dataset.supports) { openSupports(students.find((s) => s.id === b.dataset.supports)); return; }
       if (b.dataset.duplicate) { addSession(data.sessions.find((s) => s.id === b.dataset.duplicate)); return; }
-      if (b.dataset.remove && testSessions().indexOf(data.sessions.find((s) => s.id === b.dataset.remove)) > 0) {
-        const gone = data.sessions.find((s) => s.id === b.dataset.remove);
+      if (b.dataset.remove) {
+        const sessions=testSessions();
+        const gone=sessions.find(s=>s.id===b.dataset.remove);
+        if(!gone||sessions.length<=1)return;
         data.sessions = data.sessions.filter((s) => s !== gone);
         delete activeByTest[testId];
         update();
-        hero.querySelector('[data-add-session]').focus();
+        host.querySelector('[data-add-session]').focus();
         announce(`${gone.name} removed. Its learners are no longer assigned for ${testTitle()}.`);
         return;
       }

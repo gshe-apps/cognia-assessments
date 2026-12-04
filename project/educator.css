@@ -6969,10 +6969,14 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .assign-b-settings-content { padding-block-start: var(--space-3); }
 .assign-b-row .item-title .badge { margin-inline-start: var(--space-2); vertical-align: middle; }
 /* Session-first assignment, with scheduling and its roster in a single card. */
+.assign-session-review .assign-b-session-nav { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); }
+.assign-session-review .assign-b-session-nav > [data-add-session] { flex:none; }
 .assign-session-review .assign-b-session-tabs { display:flex; align-self:flex-start; max-inline-size:100%; overflow-x:auto; margin-inline:var(--space-4); margin-block-end:calc(-1 * var(--space-3)); }
 .assign-session-review .assign-b-session-tab { display:block; flex:none; min-inline-size:var(--space-24); padding:var(--space-3) var(--space-6) var(--space-6); cursor:pointer; font-size:var(--text-body-small); }
 .assign-session-review .assign-b-session-tab[aria-selected="true"] { background-color:var(--card); color:var(--card-foreground); }
-.assign-session-review .assign-b-session { position:relative; z-index:10; }
+.assign-session-review .assign-b-session { position:relative; z-index:10; transition:transform var(--duration), box-shadow var(--duration); }
+@media(hover:hover) { .assign-session-review .assign-b-sessions:hover .assign-b-session { box-shadow:var(--shadow-md); } }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) { .assign-session-review .assign-b-sessions:hover .assign-b-session { transform:translateY(calc(-1 * var(--space-1))); } }
 .assign-session-review .assign-b-session-head { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:0 var(--space-4); }
 .assign-session-review .assign-b-session-name { grid-column:1; grid-row:1; }
 .assign-session-review .assign-b-session-tools { grid-column:2; grid-row:1; }
@@ -7028,14 +7032,15 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .assign-session-review .assign-b-picker-action { margin-inline-start:auto; }
 .assign-session-review .assign-b-picker-learners { padding-inline-start:var(--space-8); }
 .assign-session-review [data-picker-folder][aria-expanded="false"] .icon { transform:rotate(-90deg); }
-.assign-session-review .assign-b-class-list { display:grid; gap:var(--space-4); }
+.assign-session-review .assign-b-class-list { min-block-size:calc(5 * var(--space-16) + var(--space-20)); align-content:start; display:grid; gap:var(--space-4); }
 .assign-session-review .assign-b-class-browser { display:flex; flex-direction:column; gap:0; }
 .assign-session-review .assign-b-class-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:var(--space-2); }
 .assign-session-review .assign-b-class-toolbar > [data-clear-class] { margin-inline-start:auto; }
 .assign-session-review .assign-b-class-tabs { display:flex; max-inline-size:100%; overflow-x:auto; min-inline-size:0; gap:0; margin-block-end:calc(-1 * var(--space-3)); }
 .assign-session-review .assign-b-class { position:relative; z-index:10; padding:0; gap:0; background-color:var(--background); }
 .assign-session-review .assign-b-class > .card-content { padding:var(--space-3); }
-.assign-session-review .assign-b-learner-scroll { max-block-size:calc(5 * var(--space-12) + 10 * var(--space-2)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-color:transparent transparent; transition:scrollbar-color var(--duration); }
+.assign-session-review .assign-b-learner-scroll { block-size:calc(5 * var(--space-12) + 10 * var(--space-2)); max-block-size:calc(5 * var(--space-12) + 10 * var(--space-2)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; scrollbar-color:transparent transparent; transition:scrollbar-color var(--duration); }
+.assign-session-review .assign-b-empty-roster { block-size:calc(5 * var(--space-12) + 10 * var(--space-2)); }
 .assign-session-review .assign-b-learner-scroll:is(:hover,:focus-visible) { scrollbar-color:var(--border) transparent; }
 .assign-session-review .assign-b-list { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-2); padding-block-start:var(--space-2); }
 .assign-session-review .assign-b-row { min-block-size:calc(var(--space-12) + var(--space-2)); min-height:0; padding:var(--space-2) var(--space-3); gap:var(--space-3); background-color:var(--card); text-align:start; cursor:default; }

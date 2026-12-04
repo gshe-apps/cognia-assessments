@@ -7323,6 +7323,10 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 @media(max-width:520px) { .cap-create-entry-dialog .cap-setup-library-list {grid-template-columns:minmax(0,1fr);} }
 
 /* Confirm assessment: summary folder, included tests and delivery sessions. */
+/* Keep the requested title hierarchy within the three-size scale: 24, 20 and 16. */
+:where(:root:has(.confirm-summary)) :is(.shell-nav a,.profile-trigger,.hubcopy,.hublang,.shell-footer nav a) { font-size:var(--text-body-base); }
+.confirm-summary :is(.text-body-small,.badge,.avatar) { font-size:var(--text-body-base); }
+.confirm-summary .tf-bottom :is(.btn,.actionbar) { font-size:var(--text-body-base); }
 :where(.confirm-summary) .confirm-heading { display:grid; grid-template-columns:auto minmax(0,1fr); column-gap:var(--space-4); padding-block-end:var(--space-4); }
 :where(.confirm-summary) .confirm-heading p { grid-column:2; margin-block-start:var(--space-1); }
 :where(.confirm-summary) .confirm-back { grid-row:1 / 3; }

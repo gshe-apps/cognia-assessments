@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const target=svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>');
   const graduation=svg('<path d="m2 10 10-5 10 5-10 5zM6 12v5c3 3 9 3 12 0v-5M22 10v6"/>');
   const listIcon=svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>');
-  const context=test=>'<div class="confirm-context text-body-small"><span>'+esc(/^Grade /i.test(test.grade||'')?test.grade:'Grade '+(test.grade||'Not set'))+'</span><span>'+esc(test.subject||'Subject not set')+'</span></div>';
+  const context=test=>'<div class="confirm-context text-body-base"><span>'+esc(/^Grade /i.test(test.grade||'')?test.grade:'Grade '+(test.grade||'Not set'))+'</span><span>'+esc(test.subject||'Subject not set')+'</span></div>';
   const testPager=tests.length>1?'<nav class="confirm-test-pager" aria-label="Included test navigation"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-confirm-prev aria-label="Previous test" disabled>'+svg('<path d="m15 18-6-6 6-6"/>')+'</button><span class="text-body-small" data-confirm-position aria-live="polite">1 of '+tests.length+'</span><button type="button" class="btn btn-ghost btn-icon btn-sm" data-confirm-next aria-label="Next test">'+svg('<path d="m9 18 6-6-6-6"/>')+'</button></nav>':'';
   const testCards=tests.map((test,i)=>{
    const items=test.questions||[],ready=items.length>0;

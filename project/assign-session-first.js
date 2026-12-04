@@ -157,7 +157,7 @@
     function drawSessions() {
       const s=active(),i=testSessions().indexOf(s),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
       const others=testSessions().filter(x=>x!==s);
-      const schedule=(label,field,type,value,symbol)=>`<label class="input-group assign-b-schedule-field"><span class="input-group-addon">${icon(symbol)}</span><span class="text-body-small">${label}</span><span class="text-body-base font-semibold" data-schedule-value="${field}">${esc(scheduleDisplay(field,value))}</span><input class="input sr-only" type="${type}" data-field="${field}" aria-label="${label}" required value="${esc(value)}" ${disabled}></label>`;
+      const schedule=(label,field,type,value,symbol,compact=false)=>`<label class="input-group assign-b-schedule-field ${compact?'assign-b-schedule-compact':''}"><span class="input-group-addon">${icon(symbol)}</span><span class="text-body-small ${compact?'sr-only':''}">${label}</span><span class="text-body-base font-semibold" data-schedule-value="${field}">${esc(scheduleDisplay(field,value))}</span><input class="input sr-only" type="${type}" data-field="${field}" aria-label="${label}" required value="${esc(value)}" ${disabled}></label>`;
       learnerSection.remove();
       host.querySelector('[data-sessions]').innerHTML=`
        ${others.length?`<div class="assign-b-stack" role="group" aria-label="Other sessions for ${esc(testTitle())}">${others.map(o=>`<button type="button" class="card assign-b-stack-item" data-activate="${esc(o.id)}" aria-label="Open ${esc(o.name)}, ${learnerCount(o.recipients.length)} assigned"><span class="assign-b-stack-text"><span class="text-body-base font-semibold">${esc(o.name)}</span></span><span class="assign-b-stack-summary"><span class="badge badge-theme-solid">${learnerCount(o.recipients.length)}</span><span class="text-body-small font-semibold">${esc(sessionSchedule(o))}</span></span></button>`).join('')}</div>`:''}
@@ -177,11 +177,16 @@
          </div>
         </div>
         <div class="assign-b-session-body" id="assign-b-body-${esc(s.id)}" ${collapsedSessions.has(s.id)?'hidden':''}>
-         <div class="assign-b-instruction-row"><label class="field"><span class="label">Session instructions</span><textarea class="textarea" maxlength="500" rows="1" data-instructions placeholder="Add instructions for learners, for example, what to do, what to focus on, or any important details.">${esc(s.instructions||'')}</textarea></label>
-         <div class="separator assign-b-instruction-divider" role="separator" aria-orientation="vertical"></div><label class="field assign-b-attempts"><span class="label">Attempts</span><select class="select" id="attempts" aria-label="Attempts">${['1','2','3'].map(v=>`<option value="${v}" ${data.attempts===v?'selected':''}>${v} ${v==='1'?'attempt':'attempts'}</option>`).join('')}</select></label></div>
-         <div class="assign-b-schedule">${schedule('Date','date','date',s.scheduleFields?.date??s.opens.slice(0,10),'calendar')}${schedule('Start time','start','time',s.scheduleFields?.start??s.opens.slice(11,16),'clock')}${schedule('End time','end','time',s.scheduleFields?.end??s.due.slice(11,16),'clock')}</div>
-         <div class="assign-b-settings-content" data-advanced ${settingsOpen.has(s.id)?'':'hidden'}><label class="allocation-check"><input class="checkbox" type="checkbox" data-anytime ${s.noLimit?'checked':''}>Available at any time</label><label class="field"><span class="label">Time limit</span><select class="select" id="deliveryTime">${['None','5 minutes','10 minutes','15 minutes','20 minutes'].map(v=>`<option ${data.time===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
-         <div class="separator" role="separator"></div><div data-roster-slot></div>
+         <section class="assign-b-setup" aria-label="Session setup">
+          <div class="assign-b-access-row">
+           <label class="field assign-b-attempts"><span class="label text-body-small font-semibold">Attempts</span><select class="select" id="attempts" aria-label="Attempts">${['1','2','3'].map(v=>`<option value="${v}" ${data.attempts===v?'selected':''}>${v} ${v==='1'?'attempt':'attempts'}</option>`).join('')}</select></label>
+           <div class="field"><span class="label text-body-small font-semibold">Date</span>${schedule('Date','date','date',s.scheduleFields?.date??s.opens.slice(0,10),'calendar',true)}</div>
+          </div>
+          <div class="field"><span class="label text-body-small font-semibold">Schedule</span><div class="assign-b-schedule">${schedule('Start time','start','time',s.scheduleFields?.start??s.opens.slice(11,16),'clock')}${schedule('End time','end','time',s.scheduleFields?.end??s.due.slice(11,16),'clock')}</div></div>
+          <div class="assign-b-settings-content" data-advanced ${settingsOpen.has(s.id)?'':'hidden'}><label class="allocation-check"><input class="checkbox" type="checkbox" data-anytime ${s.noLimit?'checked':''}>Available at any time</label><label class="field"><span class="label">Time limit</span><select class="select" id="deliveryTime">${['None','5 minutes','10 minutes','15 minutes','20 minutes'].map(v=>`<option ${data.time===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
+          <label class="field assign-b-instructions"><span class="label text-body-small font-semibold">Session instructions</span><textarea class="textarea" maxlength="500" rows="6" data-instructions placeholder="Add instructions for learners, for example, what to do, what to focus on, or any important details.">${esc(s.instructions||'')}</textarea></label>
+         </section>
+         <div class="separator separator-vertical assign-b-session-divider" role="separator" aria-orientation="vertical"></div><div data-roster-slot></div>
         </div>
        </section>`;
       host.querySelector('[data-roster-slot]').append(learnerSection);
@@ -194,16 +199,16 @@
       if(!assignedClasses.length){list.replaceChildren();return;}
       const c=assignedClasses.find(c=>c.id===classId)||assignedClasses[0];classId=c.id;
       const shown=students.filter(s=>s.classId===c.id&&session.recipients.includes(s.id));
-      const rows=shown.map(s=>`<li class="card item assign-b-row" data-row="${s.id}">
+      const rows=shown.map(s=>`<li class="item item-muted assign-b-row" data-row="${s.id}">
         <span class="avatar avatar-lg assign-b-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" width="1983" height="793" style="--portrait-column:${students.indexOf(s)%5};--portrait-row:${Math.floor(students.indexOf(s)/5)}"></span>
         <div class="item-content"><span class="text-body-small font-semibold">${esc(s.name)}</span></div>
         ${hasSupports(s)?`<button type="button" class="badge badge-warning" data-supports="${s.id}" aria-haspopup="dialog" aria-label="Review supports for ${esc(s.name)}" title="Review supports for ${esc(s.name)}">${icon('support')}<span class="assign-b-support-label font-normal">Supports</span></button>`:''}
         <button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-learner="${s.id}" aria-label="Remove ${esc(s.name)} from this session">${icon('trash')}</button>
       </li>`).join('');
       list.innerHTML=`<div class="assign-b-class-browser">
-        <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<button type="button" class="btn btn-ghost assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}">${esc(t.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
-        <section class="card assign-b-class" id="assign-b-class-panel" role="tabpanel" tabindex="0" aria-labelledby="assign-b-tab-${c.id}"><div class="card-content">
-          ${shown.length?`<ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul>`:'<div class="empty-state"><p class="empty-title">No learners to display</p><p>Try another class or learner name.</p></div>'}
+        <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<button type="button" class="btn btn-ghost btn-pill assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}">${esc(t.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
+        <section class="card card-ghost assign-b-class" id="assign-b-class-panel" role="tabpanel" tabindex="0" aria-labelledby="assign-b-tab-${c.id}"><div class="card-content">
+          ${shown.length?`<div class="scroll-area assign-b-learner-scroll" tabindex="0" role="region" aria-label="Scroll ${esc(c.name)} learners"><ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul></div>`:'<div class="empty-state"><p class="empty-title">No learners to display</p><p>Try another class or learner name.</p></div>'}
         </div></section>
       </div>`;
     }

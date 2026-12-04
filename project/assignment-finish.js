@@ -21,74 +21,56 @@ document.addEventListener('DOMContentLoaded',()=>{
  const audience=()=>`<div class="af-audience-grid"><div>${icons.users}<span><small>Class</small><b>${className}</b></span></div><div>${icons.users}<span><small>Students</small><b>${students} students</b></span></div>${sessions.map((s,i)=>`<div>${icons.calendar}<span><small>${sessions.length===1?'Session':'Session '+(i+1)}</small><b>${s.noLimit?'Any time':dates(s.opens)}</b></span></div><div>${icons.clock}<span><small>${sessions.length===1?'Time':'Time '+(i+1)}</small><b>${s.noLimit?'No time limit':esc(s.opens?.slice(11,16))+'–'+esc(s.due?.slice(11,16))}</b></span></div>${d.allocationVersion===1?`<div><span><small>Assigned to ${esc(s.name)}</small><b>${(s.recipients||[]).length} students</b><span>${(s.recipients||[]).map(id=>esc(studentName(id))).join(', ')}</span></span></div>`:''}`).join('')}</div>`;
  const studentCount=count=>count+' student'+(count===1?'':'s');
  const page=document.querySelector('main>.page');if(!page)return;page.classList.add('af-page');document.body.classList.add('af-body');
- if(confirm){page.classList.add('af-confirm');const hero=page.querySelector('.tf-hero');if(hero){hero.querySelector('h1').textContent='Review and confirm';hero.querySelector('p')?.remove();const progress=page.querySelector('.tf-steps');if(progress){window.capRenderAssessmentProgress(progress,4,[
+ if(confirm){page.classList.add('af-confirm');const hero=page.querySelector('.tf-hero');if(hero){hero.querySelector('h1').textContent='Confirm assessment';hero.querySelector('p')?.remove();const progress=page.querySelector('.tf-steps');if(progress){window.capRenderAssessmentProgress(progress,4,[
   'href="CAP-T04-Setup.dc.html"','href="CAP-T05-Questions.dc.html"',
   'href="CAP-T06-Review.dc.html?stage=details"','href="CAP-T08-AudienceDelivery.dc.html"'
  ]);hero.append(progress)}page.querySelector('.tf-top')?.remove();}
  /* 13 Nov: an assessment opened from the Tests table is already assigned, so this is a read-only view:
     no floating bar, and a back chevron beside the title returns to Tests. */
  if(confirm&&new URLSearchParams(location.search).get('view')==='assigned'){document.body.classList.add('af-assigned-view');const title=page.querySelector('.tf-hero h1');if(title&&!page.querySelector('.af-title-row')){const row=document.createElement('div');row.className='af-title-row';row.innerHTML='<a class="btn btn-ghost btn-icon" href="CAP-T03-Assessments.dc.html" aria-label="Back to tests"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>';title.before(row);row.append(title)}}
- /* 4/4 Finalize, Figma CAP 1514:5780: centred column with the test card stack, the items of the
-    test in front, audience and session tiles and the assessment settings list.
-    With several tests the other tests fan out behind; choosing one brings it to the front. */
- const grid=page.querySelector('.reviewgrid'),error=page.querySelector('#confirmError');grid.className='af-review';
+ const grid=page.querySelector('.reviewgrid'),error=page.querySelector('#confirmError');
  const count=(n,word)=>n+' '+word+(n===1?'':'s');
  const pointsOf=test=>(test.questions||[]).reduce((n,q)=>n+Number(q.marks||1),0);
- const typeOf=q=>q.displayType||({'Text entry':'Short answer','Extended text':'Extended response'}[q.type]||q.type||'Item');
- const plain={'One attempt only':'1','2 attempts':'2','3 attempts':'3','Allowed':'Yes','Not allowed':'No','None':'No limit'};
- const show=v=>plain[v]||String(v).replace(/ minutes?$/,' min');
- const attempts=settings.attempts||(d.attempts==='2'?'2 attempts':d.attempts==='3'?'3 attempts':'One attempt only');
- const settingRows=[['Attempts',attempts],['Show results',settings.results||'After submission'],['Item order',settings.questionOrder||'As created'],['Answer option order',settings.optionOrder||'As created'],['Calculator allowed?',settings.calculator==='Allowed'?'Yes, '+(settings.calculatorType||'Basic'):settings.calculator||'Not allowed'],['Notes allowed?',settings.notes||'Not allowed'],['Time limit',settings.limit||d.time||'5 minutes']];
- const visibleItems=3;let front=Math.max(0,tests.indexOf(t)),expanded=false;
- const cardRows=test=>[['Grade','Grade '+(test.grade||'5')],['Subject',test.subject||'Mathematics'],['Number of items',(test.questions||[]).length],['Total points',pointsOf(test)]].map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+esc(b)+'</dd></div>').join('');
- const itemRow=(q,i)=>'<li class="af-item"><span class="af-item-number">'+(i+1)+'</span><div class="af-item-body"><div class="af-item-meta"><span class="text-body-small">'+esc(typeOf(q))+'</span><span class="badge badge-secondary">'+count(Number(q.marks||1),'point')+'</span></div><p>'+esc(q.stem)+'</p></div></li>';
- const sessionTile=(s,i)=>{const n=((d.allocationVersion===1?s.recipients:d.recipients)||[]).length;const time=s.noLimit?'Any time':(s.opens?.slice(11,16)||'Not set')+' - '+(s.due?.slice(11,16)||'Not set');return '<div class="af-tile af-session"><div><span>'+esc(s.name||'Session '+(i+1))+'</span><span class="badge badge-outline">'+count(n,'student')+'</span></div><div><b>'+esc(s.noLimit?'No set date':dates(s.opens))+'</b><b>'+esc(time)+'</b></div></div>'};
- /* Shuffle: the chosen card lifts out from behind and drops in front, while the old front card
-    sinks to the back. Positions come from layout offsets, so rotation does not skew the maths. */
- const shuffle=prev=>{
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const nf=grid.querySelector('.af-test-card-front'),nb=grid.querySelector('[data-af-test="'+prev+'"]');if(!nf||!nb||!nf.animate)return;
-  const dx=nb.offsetLeft-nf.offsetLeft,dy=nb.offsetTop-nf.offsetTop,rest=getComputedStyle(nb).transform,frontBg=getComputedStyle(nf).backgroundColor,backBg=getComputedStyle(nb).backgroundColor,frontInk=getComputedStyle(nf).color,backInk=getComputedStyle(nb).color;
-  const timing={duration:600,easing:'linear'},ease='cubic-bezier(.3,.7,.3,1)';
-  nf.animate([
-   {transform:'translate('+dx+'px,'+dy+'px) '+rest,transformOrigin:'bottom left',zIndex:0,backgroundColor:backBg,color:backInk,easing:ease},
-   {offset:.45,transform:'translate('+(dx*.55+24)+'px,'+(dy-84)+'px) rotate(5deg)',transformOrigin:'bottom left',zIndex:0,easing:ease},
-   {offset:.46,zIndex:2,easing:ease},
-   {transform:'rotate(-4deg)',transformOrigin:'bottom center',zIndex:2,backgroundColor:frontBg,color:frontInk}
-  ],timing);
-  nb.animate([
-   {transform:'translate('+(-dx)+'px,'+(-dy)+'px) rotate(-4deg)',transformOrigin:'bottom center',zIndex:2,backgroundColor:frontBg,color:frontInk,easing:ease},
-   {offset:.45,transform:'translate('+(-dx*.45-20)+'px,'+(-dy+18)+'px) rotate(-7deg)',transformOrigin:'bottom center',zIndex:2,easing:ease},
-   {offset:.46,zIndex:0,easing:ease},
-   {transform:rest,transformOrigin:'bottom left',zIndex:0,backgroundColor:backBg,color:backInk}
-  ],timing);
- };
- /* 18 Nov: the review confirmation lives here on Finalize (moved from step 2). Creating the assessment needs it ticked. */
- const askReview=!event&&!document.body.classList.contains('af-assigned-view');let reviewedOk=true;
  const render=()=>{
-  const active=tests[front]||{},items=active.questions||[],others=tests.map((x,i)=>i).filter(i=>i!==front).slice(0,2);
-  /* 17 Nov: the assessment title sits inside each test card, above the test name. */
-  const eyebrow='<p class="af-card-eyebrow">'+esc(m.title||'Fall 2026')+'</p>';
-  grid.innerHTML='<div class="af-stack'+(others.length?' has-others':'')+'">'
-  +others.map((i,n)=>'<button type="button" class="af-test-card af-test-card-behind" style="--af-fan:'+(n+1)+'" data-af-test="'+i+'" aria-label="Show '+esc(tests[i].title||'Test '+(i+1))+'">'+eyebrow+'<h3>'+esc(tests[i].title||'Test '+(i+1))+'</h3><dl>'+cardRows(tests[i])+'</dl></button>').reverse().join('')
-  +'<section class="af-test-card af-test-card-front" aria-labelledby="af-front-title">'+eyebrow+'<h3 id="af-front-title">'+esc(active.title||'Test '+(front+1))+'</h3><dl>'+cardRows(active)+'</dl></section></div>'
-  +'<section class="af-items card" aria-labelledby="af-items-title"><h3 id="af-items-title" class="text-body-base font-semibold">Items included ('+items.length+')</h3>'
-  +(items.length?'<ol class="af-item-list">'+items.map((q,i)=>i<visibleItems||expanded?itemRow(q,i):'').join('')+'</ol>':'<p class="af-muted">No items have been added.</p>')
-  +(items.length>visibleItems?'<button type="button" class="btn btn-ghost btn-sm af-more" aria-expanded="'+expanded+'">'+(expanded?'Show fewer items':'View more items')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg></button>':'')+'</section>'
-  +'<section class="af-block" aria-labelledby="af-audience-title"><h3 id="af-audience-title" class="text-body-base font-semibold">Audience and session</h3><div class="af-tiles"><div class="af-tile af-classes"><span>'+(className.includes(',')?'Classes':'Class')+'</span><b>'+esc(className)+'</b></div><div class="af-tile af-students"><span>Students</span><b>'+students+'</b></div></div>'+sessions.map(sessionTile).join('')+'</section>'
-  +'<section class="af-block" aria-labelledby="af-settings-title"><h3 id="af-settings-title" class="text-body-base font-semibold">Assessment settings</h3><dl class="af-settings-list">'+settingRows.map(([a,b])=>'<div><dt>'+a+'</dt><dd>'+esc(show(b))+'</dd></div>').join('')+'</dl></section>'+(askReview?'<label class="check af-reviewed"><input type="checkbox" class="checkbox" id="af-reviewed"'+(reviewedOk?' checked':'')+'><span class="label">I’ve reviewed the items, answer keys, and any AI-generated content.</span></label>':'')+'<div data-af-error></div>';
+  page.classList.add('confirm-summary');
+  page.querySelector('.tf-bottom')?.classList.remove('card-themed');
+  document.title='Confirm assessment';
+  const layers=svg('<path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>');
+  const backIcon=svg('<path d="m12 19-7-7 7-7M5 12h14"/>');
+  const hero=page.querySelector('.tf-hero');
+  if(hero&&!hero.querySelector('.confirm-back,.af-title-row')){
+   hero.insertAdjacentHTML('afterbegin','<a class="btn btn-ghost btn-icon confirm-back" href="CAP-T08-AudienceDelivery.dc.html" aria-label="Back to learners and sessions">'+backIcon+'</a>');
+   const title=hero.querySelector('h1');
+   title.insertAdjacentHTML('afterend','<p>A final check of your assessment before you assign it to learners.</p>');
+  }
+  if(hero){hero.className='confirm-heading';hero.querySelector('h1')?.classList.add('text-heading','font-semibold');hero.querySelector('p')?.classList.add('text-body-small','text-muted-foreground');}
+  const allRecipients=[...new Set(sessions.flatMap(s=>d.allocationVersion===1?s.recipients||[]:d.recipients||[]))];
+  const metric=(icon,n,label)=>'<div class="confirm-metric">'+icon+'<div><strong class="text-heading font-semibold">'+n+'</strong><span class="text-body-small text-muted-foreground">'+label+'</span></div></div>';
+  const testCards=tests.map(test=>{
+   const items=test.questions||[],ready=items.length>0;
+   return '<article class="card"><div class="card-content confirm-test"><span class="item-media item-media-icon confirm-file">'+icons.file+'</span><div class="confirm-test-copy"><h3 class="text-body-base font-semibold">'+esc(test.title||'Untitled test')+'</h3><div class="confirm-facts text-body-small text-muted-foreground"><span>'+icons.file+count(items.length,'item')+'</span><span>'+icons.bookmark+count(pointsOf(test),'point')+'</span></div></div><span class="badge '+(ready?'badge-success':'badge-warning')+'">'+(ready?icons.check:'')+(ready?'Ready':'Add items')+'</span></div></article>';
+  }).join('');
+  const sessionCards=sessions.map((session,i)=>{
+   const ids=d.allocationVersion===1?session.recipients||[]:d.recipients||[];
+   const date=session.opens?new Date(session.opens.slice(0,10)+'T12:00:00'):null;
+   const valid=date&&!Number.isNaN(date.getTime());
+   const datePart=options=>valid?new Intl.DateTimeFormat('en-GB',options).format(date):'—';
+   const names=ids.slice(0,3).map(id=>studentName(id));
+   const avatars=names.map(name=>'<span class="avatar" title="'+esc(name)+'">'+esc(String(name).split(' ').map(w=>w[0]).slice(0,2).join(''))+'</span>').join('')+(ids.length>3?'<span class="avatar">+'+(ids.length-3)+'</span>':'');
+   return '<article class="card"><div class="card-content confirm-session"><div class="card card-themed confirm-date"><div class="card-content"><span class="text-body-small">'+(session.noLimit?'Any':datePart({month:'short'}))+'</span><strong class="text-heading font-semibold">'+(session.noLimit?'time':datePart({day:'2-digit'}))+'</strong><span class="text-body-small">'+(session.noLimit?'':datePart({weekday:'short'}))+'</span></div></div><div class="confirm-session-copy"><h3 class="text-body-base font-semibold">'+esc(session.name||'Session '+(i+1))+'</h3><span class="confirm-time text-body-small text-muted-foreground">'+icons.clock+esc(session.noLimit?'Any time':(session.opens?.slice(11,16)||'Not set')+' – '+(session.due?.slice(11,16)||'Not set'))+'</span></div><div class="confirm-audience"><div class="confirm-avatars" aria-label="'+esc(ids.map(studentName).join(', '))+'">'+avatars+'</div><span class="text-body-small text-muted-foreground">'+count(ids.length,'learner')+'</span></div></div></article>';
+  }).join('');
+  grid.className='confirm-folder';
+  grid.innerHTML='<div class="card card-themed confirm-folder-back" aria-hidden="true"></div><div class="card confirm-folder-paper" aria-hidden="true"></div><section class="card confirm-sheet" aria-label="Assessment summary"><div class="card-content"><header class="confirm-overview"><div class="confirm-identity"><span class="item-media item-media-icon confirm-assessment-icon">'+layers+'</span><div><h2 class="text-heading font-semibold" data-confirm-title>'+esc(m.title||'Your assessment')+'</h2>'+(m.details?.description?'<p class="text-body-small text-muted-foreground">'+esc(m.details.description)+'</p>':'')+'</div></div><div class="confirm-metrics">'+metric(layers,tests.length,'Tests')+metric(icons.calendar,sessions.length,'Sessions')+metric(icons.users,allRecipients.length,'Learners')+'</div></header><div class="confirm-columns"><section aria-labelledby="confirm-tests-heading"><h2 id="confirm-tests-heading" class="text-body-base font-semibold">Tests</h2><p class="text-body-small text-muted-foreground">Included in this assessment.</p><div class="confirm-list">'+(testCards||'<p>No tests have been added.</p>')+'</div></section><section aria-labelledby="confirm-sessions-heading"><h2 id="confirm-sessions-heading" class="text-body-base font-semibold">Assigned sessions</h2><p class="text-body-small text-muted-foreground">When and to whom the assessment will be delivered.</p><div class="confirm-list">'+(sessionCards||'<p>No sessions have been added.</p>')+'</div></section></div><div data-af-error></div></div></section>';
   if(error)grid.querySelector('[data-af-error]').append(error);
-  const reviewBox=grid.querySelector('#af-reviewed');if(reviewBox)reviewBox.onchange=()=>{reviewedOk=reviewBox.checked;reviewBox.setCustomValidity('')};
-  grid.querySelectorAll('[data-af-test]').forEach(b=>b.onclick=()=>{const prev=front;front=Number(b.dataset.afTest);expanded=false;render();shuffle(prev);grid.querySelector('[data-af-test="'+prev+'"]')?.focus({preventScroll:true})});
-  const more=grid.querySelector('.af-more');if(more)more.onclick=()=>{expanded=!expanded;render();grid.querySelector('.af-more')?.focus()};
  };
+
  render();
  if(event){
   const backLink=page.querySelector('.af-title-row a');
   if(backLink){backLink.href='CAP-T01-Overview.dc.html';backLink.setAttribute('aria-label','Back to Overview');}
   return;
  }
- const bar=page.querySelector('.actionbar'),back=bar.querySelector('a:not(.solid)'),cta=bar.querySelector('a.solid');back.textContent='Back';back.href='CAP-T08-AudienceDelivery.dc.html';cta.textContent='Create';page.querySelectorAll(':scope>.assessment-test-list,:scope>.tf-test-disclosure').forEach(e=>e.hidden=true);
+ const bar=page.querySelector('.actionbar'),back=bar.querySelector('a:not(.solid)'),cta=bar.querySelector('a.solid');back.textContent='Back';back.href='CAP-T08-AudienceDelivery.dc.html';cta.innerHTML='Assign assessment '+svg('<path d="M5 12h14m-6-7 7 7-7 7"/>');page.querySelectorAll(':scope>.assessment-test-list,:scope>.tf-test-disclosure').forEach(e=>e.hidden=true);
  }
 
  function renderSuccess(container, modal){

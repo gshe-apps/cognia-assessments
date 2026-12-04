@@ -6,18 +6,8 @@
    shows all sessions together.
    Remove this file, its script tag and its educator.css block if Option A is chosen. */
 (() => {
-  const optionA = window.capReferenceAssign;
-  if (!optionA || !window.capPrototypeOptions) return;
-  const choice = window.capPrototypeOptions.register({
-    id: 'assign',
-    title: 'Assign learners step',
-    default: 'b',   // 27 Nov: Option B opens unless the reviewer picks Option A
-    options: [
-      { key: 'a', name: 'Option A: Learners first', description: 'Choose classes and learners, then put each learner in a session.' },
-      { key: 'b', name: 'Option B: Session first', description: 'Pick a test, set up its sessions, then tick the learners who take each one.' },
-    ],
-  });
-  window.capReferenceAssign = (page) => (choice === 'b' ? sessionFirst(page) : optionA(page));
+  // Session-first assignment is now the chosen flow; no prototype selector.
+  window.capReferenceAssign = sessionFirst;
 
   function sessionFirst(page) {
     const key = 'cogniaDeliverySessions';
@@ -66,7 +56,6 @@
     const pickerFolders=new Set();
     const settingsOpen = new Set();
     const expandedClasses = new Set(['5a']);
-    const collapsedSessions = new Set();
     const testSessions = (id = testId) => data.sessions.filter((s) => s.testId === id);
     const active = () => testSessions().find((s) => s.id === activeByTest[testId]) || testSessions()[0];
     const sessionOf = (id) => testSessions().find((s) => s.recipients.includes(id));
@@ -79,6 +68,9 @@
     // 24 Nov: stacked session cards read "Nov 24, 09:00 - 09:30".
     const range = (s) => s.noLimit ? 'Available at any time' : `${new Date(s.opens).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${s.opens.slice(11, 16)} - ${s.due.slice(11, 16)}`;
     const ICON = {
+      filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
+      list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+      file: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
       folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
       support: '<circle cx="12" cy="12" r="10"/><path d="M12 7v5m0 5h.01"/>',
       profile: '<circle cx="12" cy="8" r="4"/><path d="M20 21v-2a8 8 0 0 0-16 0v2"/>',
@@ -120,14 +112,14 @@
       </div>
       <div class="assign-b-sessions" data-sessions></div>
       <section class="assign-b-learners" aria-labelledby="assign-b-learners-title">
-        <div class="assign-b-roster-heading"><h2 class="text-heading font-semibold" id="assign-b-learners-title">Learners in this session</h2>
+        <div class="assign-b-roster-heading"><h2 class="text-body-base font-semibold" id="assign-b-learners-title">Assign learners</h2><div class="assign-b-search-row">
         <div class="popover-wrap popover-end assign-b-add-picker"><div class="search" role="search">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON.search}</svg>
-          <input class="input search-input" type="search" placeholder="Add classes or learners" aria-label="Add classes or learners" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="assign-b-picker" data-search>
+          <input class="input search-input" type="search" placeholder="Search learners and classes" aria-label="Search learners and classes" role="combobox" aria-haspopup="dialog" aria-expanded="false" aria-controls="assign-b-picker" data-search>
           <span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search">${icon('x')}</button><span class="tooltip" role="tooltip">Clear search</span></span>
         </div>
         <div class="popover" id="assign-b-picker" role="dialog" aria-label="Add classes or learners" hidden><div class="command"><div class="command-list" data-picker-options></div></div></div>
-        </div>
+        </div></div>
         </div>
         <div class="assign-b-results">
           <div class="assign-b-class-list" data-list aria-label="Classes and learners"></div>
@@ -152,22 +144,20 @@
     }
 
 
-    const scheduleDisplay=(field,value)=>value?(field==='date'?new Date(value+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}):value):(field==='date'?'Select date':'Select time');
+    const scheduleDisplay=(field,value)=>value?(field==='date'?new Date(value+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}):value):(field==='date'?'Select date':'Select time');
     const sessionSchedule=s=>s.noLimit?'Available at any time':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
     function drawSessions() {
       const s=active(),i=testSessions().indexOf(s),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
-      const others=testSessions().filter(x=>x!==s);
       const schedule=(label,field,type,value,symbol,compact=false)=>`<label class="input-group assign-b-schedule-field ${compact?'assign-b-schedule-compact':''}"><span class="input-group-addon">${icon(symbol)}</span><span class="text-body-small ${compact?'sr-only':''}">${label}</span><span class="text-body-base font-semibold" data-schedule-value="${field}">${esc(scheduleDisplay(field,value))}</span><input class="input sr-only" type="${type}" data-field="${field}" aria-label="${label}" required value="${esc(value)}" ${disabled}></label>`;
       learnerSection.remove();
       host.querySelector('[data-sessions]').innerHTML=`
-       ${others.length?`<div class="assign-b-stack" role="group" aria-label="Other sessions for ${esc(testTitle())}">${others.map(o=>`<button type="button" class="card assign-b-stack-item" data-activate="${esc(o.id)}" aria-label="Open ${esc(o.name)}, ${learnerCount(o.recipients.length)} assigned"><span class="assign-b-stack-text"><span class="text-body-base font-semibold">${esc(o.name)}</span></span><span class="assign-b-stack-summary"><span class="badge badge-theme-solid">${learnerCount(o.recipients.length)}</span><span class="text-body-small font-semibold">${esc(sessionSchedule(o))}</span></span></button>`).join('')}</div>`:''}
+       <div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>
        <section class="card assign-b-session" data-session="${esc(s.id)}" aria-label="${esc(s.name)}, ${esc(testTitle())}">
-        <div class="assign-b-session-head" data-session-heading>
+        <div class="assign-b-session-head">
          <h2 class="assign-b-session-name"><button type="button" class="btn btn-ghost" data-edit-session-name aria-label="Edit session name: ${esc(s.name)}"><span data-head-name>${esc(s.name||'Unnamed session')}</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m16 3 5 5-13 13H3v-5zM14 5l5 5"/></svg></button><input class="input" data-field="name" aria-label="Session name" required maxlength="80" value="${esc(s.name)}" hidden></h2>
-         <div class="assign-b-session-tools"><div class="assign-b-stack-summary" ${collapsedSessions.has(s.id)?'':'hidden'}><span class="badge badge-theme-solid" data-session-count>${learnerCount(count)}</span><span class="text-body-small font-semibold">${esc(sessionSchedule(s))}</span></div>
+         <div class="assign-b-session-tools"><div class="assign-b-stack-summary" ><span class="badge badge-secondary" data-session-count>${icon('users')}${learnerCount(count)}</span><span class="text-body-small font-semibold" data-session-schedule>${icon('calendar')}${esc(sessionSchedule(s))}</span></div>
           <div class="dropdown dropdown-end"><button type="button" class="btn btn-ghost btn-icon" aria-label="Actions for ${esc(s.name)}" aria-haspopup="menu" aria-expanded="false" aria-controls="assign-b-menu-${esc(s.id)}">${icon('moreVertical')}</button><div class="menu" role="menu" id="assign-b-menu-${esc(s.id)}" hidden>
            ${tests.length>1?tests.map(t=>`<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-test="${esc(t.id)}">${esc(t.title)}</button>`).join(''):''}
-           <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-session-collapse>${collapsedSessions.has(s.id)?'Expand session':'Collapse session'}</button>
            <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-session-access>More settings</button>
 
            <button type="button" class="menu-item" role="menuitem" tabindex="-1" data-duplicate="${esc(s.id)}">${icon('copy')}Duplicate</button>
@@ -176,17 +166,14 @@
 
          </div>
         </div>
-        <div class="assign-b-session-body" id="assign-b-body-${esc(s.id)}" ${collapsedSessions.has(s.id)?'hidden':''}>
+        <div class="assign-b-session-body" id="assign-b-body-${esc(s.id)}">
          <section class="assign-b-setup" aria-label="Session setup">
-          <div class="assign-b-access-row">
-           <label class="field assign-b-attempts"><span class="label text-body-small font-semibold">Attempts</span><select class="select" id="attempts" aria-label="Attempts">${['1','2','3'].map(v=>`<option value="${v}" ${data.attempts===v?'selected':''}>${v} ${v==='1'?'attempt':'attempts'}</option>`).join('')}</select></label>
-           <div class="field"><span class="label text-body-small font-semibold">Date</span>${schedule('Date','date','date',s.scheduleFields?.date??s.opens.slice(0,10),'calendar',true)}</div>
-          </div>
-          <div class="field"><span class="label text-body-small font-semibold">Schedule</span><div class="assign-b-schedule">${schedule('Start time','start','time',s.scheduleFields?.start??s.opens.slice(11,16),'clock')}${schedule('End time','end','time',s.scheduleFields?.end??s.due.slice(11,16),'clock')}</div></div>
+          <div class="field assign-b-schedule-group"><span class="label text-body-base font-semibold">Schedule</span>${schedule('Date','date','date',s.scheduleFields?.date??s.opens.slice(0,10),'calendar')}<div class="assign-b-schedule">${schedule('Start time','start','time',s.scheduleFields?.start??s.opens.slice(11,16),'clock')}${schedule('End time','end','time',s.scheduleFields?.end??s.due.slice(11,16),'clock')}</div></div>
+          <label class="field assign-b-attempts"><span class="label text-body-base font-semibold">Attempts</span><select class="select" id="attempts" aria-label="Attempts">${['1','2','3'].map(v=>`<option value="${v}" ${data.attempts===v?'selected':''}>${v} ${v==='1'?'attempt':'attempts'}</option>`).join('')}</select></label>
           <div class="assign-b-settings-content" data-advanced ${settingsOpen.has(s.id)?'':'hidden'}><label class="allocation-check"><input class="checkbox" type="checkbox" data-anytime ${s.noLimit?'checked':''}>Available at any time</label><label class="field"><span class="label">Time limit</span><select class="select" id="deliveryTime">${['None','5 minutes','10 minutes','15 minutes','20 minutes'].map(v=>`<option ${data.time===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
-          <label class="field assign-b-instructions"><span class="label text-body-small font-semibold">Session instructions</span><textarea class="textarea" maxlength="500" rows="6" data-instructions placeholder="Add instructions for learners, for example, what to do, what to focus on, or any important details.">${esc(s.instructions||'')}</textarea></label>
+          <label class="field assign-b-instructions"><span class="label text-body-base font-semibold">Instructions</span><textarea class="textarea" maxlength="500" aria-label="Session instructions" rows="4" data-instructions placeholder="Add instructions for learners, for example, what to do, what to focus on, or any important details.">${esc(s.instructions||'')}</textarea></label>
          </section>
-         <div class="separator separator-vertical assign-b-session-divider" role="separator" aria-orientation="vertical"></div><div data-roster-slot></div>
+         <div data-roster-slot></div>
         </div>
        </section>`;
       host.querySelector('[data-roster-slot]').append(learnerSection);
@@ -198,7 +185,9 @@
       const assignedClasses=classes.filter(c=>students.some(s=>s.classId===c.id&&session.recipients.includes(s.id)));
       if(!assignedClasses.length){list.replaceChildren();return;}
       const c=assignedClasses.find(c=>c.id===classId)||assignedClasses[0];classId=c.id;
-      const shown=students.filter(s=>s.classId===c.id&&session.recipients.includes(s.id));
+      const compactClassTabs=assignedClasses.length>=5;
+      const roster=students.filter(s=>s.classId===c.id&&session.recipients.includes(s.id));
+      const shown=roster.filter(s=>!search.trim()||s.name.toLowerCase().includes(search.trim().toLowerCase())||c.name.toLowerCase().includes(search.trim().toLowerCase()));
       const rows=shown.map(s=>`<li class="item item-muted assign-b-row" data-row="${s.id}">
         <span class="avatar avatar-lg assign-b-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" width="1983" height="793" style="--portrait-column:${students.indexOf(s)%5};--portrait-row:${Math.floor(students.indexOf(s)/5)}"></span>
         <div class="item-content"><span class="text-body-small font-semibold">${esc(s.name)}</span></div>
@@ -206,9 +195,10 @@
         <button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-learner="${s.id}" aria-label="Remove ${esc(s.name)} from this session">${icon('trash')}</button>
       </li>`).join('');
       list.innerHTML=`<div class="assign-b-class-browser">
-        <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<button type="button" class="btn btn-ghost btn-pill assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}">${esc(t.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
-        <section class="card card-ghost assign-b-class" id="assign-b-class-panel" role="tabpanel" tabindex="0" aria-labelledby="assign-b-tab-${c.id}"><div class="card-content">
-          ${shown.length?`<div class="scroll-area assign-b-learner-scroll" tabindex="0" role="region" aria-label="Scroll ${esc(c.name)} learners"><ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul></div>`:'<div class="empty-state"><p class="empty-title">No learners to display</p><p>Try another class or learner name.</p></div>'}
+        <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<span class="assign-b-class-tab-wrap"><button type="button" class="card assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}" aria-label="${esc(t.name)}, ${learnerCount(session.recipients.filter(id=>id.startsWith(t.id+':')).length)}" title="${esc(t.name)}">${esc(compactClassTabs?t.name.replace(/^Grade\s+/i,''):t.name)}<span class="badge badge-secondary">${session.recipients.filter(id=>id.startsWith(t.id+':')).length}</span></button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-class="${t.id}" aria-label="Remove ${esc(t.name)} from this session">${icon('x')}</button></span>`).join('')}</div><button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
+
+        <section class="card assign-b-class" id="assign-b-class-panel" role="tabpanel" tabindex="0" aria-labelledby="assign-b-tab-${c.id}"><div class="card-content">
+          ${shown.length?`<div class="scroll-area assign-b-learner-scroll" tabindex="0" role="region" aria-label="Scroll ${esc(c.name)} learners"><ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul></div>`:'<div class="empty-state"><p class="empty-title">No matching learners</p><p>Try another learner or class name.</p></div>'}
         </div></section>
       </div>`;
     }
@@ -265,31 +255,15 @@
       activeByTest[testId] = id;
       update();
       host.querySelector('[data-edit-session-name]')?.click();
-      announce(`${active().name} added to ${testTitle()}. Tick the learners who take it.`);
+      announce(`${active().name} added to ${testTitle()}. Add classes or learners using the search field.`);
     }
 
-    // 24 Nov: switching sessions shuffles the cards smoothly. Each card is measured before and after the
-    // redraw, then slides from its old place to its new one (skipped when the learner prefers less motion).
-    function shuffle(redraw) {
-      const cards = () => [...host.querySelectorAll('[data-sessions] [data-activate], [data-sessions] [data-session]')];
-      const key = (el) => el.dataset.activate || el.dataset.session;
-      const before = new Map(cards().map((el) => [key(el), el.getBoundingClientRect().top]));
-      redraw();
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      cards().forEach((el) => {
-        const top = before.get(key(el));
-        if (top === undefined) return;
-        const dy = top - el.getBoundingClientRect().top;
-        if (dy) el.animate([{ transform: `translateY(${dy}px)` }, { transform: 'translateY(0)' }], { duration: 300, easing: 'cubic-bezier(.2, 0, 0, 1)' });
-      });
-    }
     host.addEventListener('click', (event) => {
       const b = event.target.closest('button');
       if (!b) return;
       if(b.hasAttribute('data-edit-session-name')){
         b.hidden=true;const input=b.parentElement.querySelector('input');input.hidden=false;input.focus();input.select();return;
       }
-      if(b.hasAttribute('data-session-collapse')){toggleSession();return;}
       if(b.hasAttribute('data-session-access')){
         const id=active().id;settingsOpen.has(id)?settingsOpen.delete(id):settingsOpen.add(id);
         update();host.querySelector(settingsOpen.has(id)?'[data-anytime]':'.assign-b-session-tools .dropdown > button').focus();return;
@@ -300,9 +274,10 @@
         update();host.querySelector('[data-search]').focus();
         announce('All classes and learners removed from '+active().name+'.');return;
       }
+      if(b.dataset.removeClass){active().recipients=active().recipients.filter(id=>!id.startsWith(b.dataset.removeClass+':'));update();host.querySelector('[data-search]').focus();return;}
       if(b.dataset.pickerFolder){event.stopPropagation();const id=b.dataset.pickerFolder;pickerFolders.has(id)?pickerFolders.delete(id):pickerFolders.add(id);drawPicker();host.querySelector('[data-picker-folder="'+id+'"]').focus();return;}
-      if(b.dataset.pickerAddClass){event.stopPropagation();const id=b.dataset.pickerAddClass;students.filter(s=>s.classId===id).forEach(s=>setLearner(s.id,true));classId=id;update();host.querySelector('[data-search]').focus();return;}
-      if(b.dataset.pickerAddLearner){event.stopPropagation();const learner=students.find(s=>s.id===b.dataset.pickerAddLearner);setLearner(learner.id,true);classId=learner.classId;update();host.querySelector('[data-search]').focus();return;}
+      if(b.dataset.pickerAddClass){event.stopPropagation();const id=b.dataset.pickerAddClass;students.filter(s=>s.classId===id).forEach(s=>setLearner(s.id,true));classId=id;search='';host.querySelector('[data-search]').value='';update();host.querySelector('[data-search]').focus();return;}
+      if(b.dataset.pickerAddLearner){event.stopPropagation();const learner=students.find(s=>s.id===b.dataset.pickerAddLearner);setLearner(learner.id,true);classId=learner.classId;search='';host.querySelector('[data-search]').value='';update();host.querySelector('[data-search]').focus();return;}
       if(b.dataset.classTab){classId=b.dataset.classTab;drawLearners();host.querySelector('[data-class-tab="'+classId+'"]').focus();return;}
       if(b.dataset.removeLearner){const id=b.dataset.removeLearner;if(active().recipients.includes(id))setLearner(id,false);active().excludedRecipients=[...new Set([...(active().excludedRecipients||[]),id])];update();(host.querySelector('[data-class-tab="'+classId+'"]')||host.querySelector('[data-search]')).focus();return;}
       if (b.hasAttribute('data-add-session')) { addSession(); return; }
@@ -315,21 +290,11 @@
       }
       if (b.dataset.activate) {
         activeByTest[testId] = b.dataset.activate;
-        shuffle(update);
-        host.querySelector('[data-field="name"]')?.focus();
+        update();
+        host.querySelector('[data-activate="'+active().id+'"]')?.focus();
         return;
       }
       if (b.dataset.class) { classId = b.dataset.class; drawLearners(); return; }
-      if (b.hasAttribute('data-select-all')) {
-        const roster = students.filter((s) => s.classId === classId);
-        const all = roster.every((s) => active().recipients.includes(s.id));
-        roster.forEach((s) => setLearner(s.id, !all));
-        const className = classes.find((c) => c.id === classId).name;
-        announce(all ? `All ${className} learners removed from ${active().name}.` : `All ${className} learners added to ${active().name}.`);
-        update();
-        host.querySelector('[data-select-all]').focus();
-        return;
-      }
       if (b.dataset.supports) { openSupports(students.find((s) => s.id === b.dataset.supports)); return; }
       if (b.dataset.duplicate) { addSession(data.sessions.find((s) => s.id === b.dataset.duplicate)); return; }
       if (b.dataset.remove && testSessions().indexOf(data.sessions.find((s) => s.id === b.dataset.remove)) > 0) {
@@ -343,7 +308,7 @@
       }
       if (b.closest('.search-clear')) {
         search = host.querySelector('[data-search]').value = '';
-        drawLearners();
+        drawLearners();drawPicker();
         host.querySelector('[data-search]').focus();
       }
     });
@@ -356,19 +321,18 @@
       input.focus();
       try{input.showPicker?.();}catch{}
     });
-    function toggleSession(){
-      const id=active().id;collapsedSessions.has(id)?collapsedSessions.delete(id):collapsedSessions.add(id);
-      update();host.querySelector('.assign-b-session-tools .dropdown > button')?.focus();
-    }
-    host.addEventListener('click',event=>{
-      if(event.target.closest('[data-session-heading]')&&!event.target.closest('button,input,label,a,.dropdown'))toggleSession();
-    });
     host.addEventListener('keydown',event=>{
       const input=host.querySelector('[data-search]');
       if(event.key==='Escape'&&pickerOpen){event.preventDefault();event.stopPropagation();closePicker();input.focus();return;}
       if(event.target===input&&event.key==='ArrowDown'){event.preventDefault();openPicker();host.querySelector('#assign-b-picker button:not(:disabled)')?.focus();return;}
       if(event.target.closest('#assign-b-picker')&&['ArrowDown','ArrowUp'].includes(event.key)){
         event.preventDefault();const buttons=[...host.querySelectorAll('#assign-b-picker button:not(:disabled)')].filter(b=>b.getClientRects().length),i=buttons.indexOf(event.target);buttons[(i+(event.key==='ArrowDown'?1:-1)+buttons.length)%buttons.length]?.focus();return;
+      }
+      const sessionTab=event.target.closest('[data-activate]');
+      if(sessionTab&&['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){
+        event.preventDefault();const tabs=testSessions(),index=tabs.indexOf(active());
+        const next=tabs[event.key==='Home'?0:event.key==='End'?tabs.length-1:(index+(event.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length];
+        activeByTest[testId]=next.id;update();host.querySelector('[data-activate="'+next.id+'"]').focus();return;
       }
       const tab=event.target.closest('[data-class-tab]');
       if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
@@ -385,7 +349,7 @@
     });
     host.addEventListener('input', (event) => {
       const el = event.target;
-      if (el.matches('[data-search]')) {search=el.value;pickerOpen=true;drawPicker();return;}
+      if (el.matches('[data-search]')) {search=el.value;pickerOpen=true;drawLearners();drawPicker();return;}
       if (!el.closest('[data-session]')) return;
       const s = active();
       const card = el.closest('[data-session]');
@@ -399,6 +363,7 @@
         s.due = date + 'T' + card.querySelector('[data-field=end]').value;
         const display=card.querySelector('[data-schedule-value="'+el.dataset.field+'"]');
         if(display)display.textContent=scheduleDisplay(el.dataset.field,el.value);
+        card.querySelector('[data-session-schedule]').innerHTML=icon('calendar')+esc(sessionSchedule(s));
       }
       if (el.hasAttribute('data-instructions')) s.instructions = el.value;
       save();
@@ -492,14 +457,13 @@
       const empty = data.sessions.find((s) => !s.recipients.length);
       const incomplete = data.sessions.find((s) => !s.name.trim() || (!s.noLimit && (!Number.isFinite(Date.parse(s.opens)) || !Number.isFinite(Date.parse(s.due)) || s.due <= s.opens)));
       const problem = empty || incomplete;
-      if (empty) message = `Tick at least one learner for ${empty.name || 'each session'} in ${testTitle(empty.testId)}, or remove that session.`;
+      if (empty) message = `Add at least one learner to ${empty.name || 'each session'} in ${testTitle(empty.testId)}, or remove that session.`;
       else if (incomplete) message = `Complete the name of ${incomplete.name || 'each session'} in ${testTitle(incomplete.testId)} and set an end time after its start time.`;
       const error = host.querySelector('[data-error]');
       if (problem) {
         event.preventDefault();
         testId = problem.testId;
         activeByTest[testId] = problem.id;
-        collapsedSessions.delete(problem.id);
         update();
         error.textContent = message;
         error.hidden = false;

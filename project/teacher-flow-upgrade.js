@@ -162,7 +162,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(a.dataset.tfBack&&a.getAttribute('href')===href&&a.querySelector('svg')&&a.textContent.trim()==='Back')return;
     a.dataset.tfBack='1';a.href=href;a.removeAttribute('title');a.removeAttribute('aria-label');a.innerHTML=arrowLeft+'Back';
    });
-   const label=step<4?'Continue':'Create';
+   const label=step<4?'Continue':'Assign assessment';
    bar.querySelectorAll('.solid').forEach(b=>{if(b.textContent.trim()!==label)b.textContent=label});
   }
   /* 23 Nov: Save as draft sits in the floating bar on every step, between Back and Continue, as an outline

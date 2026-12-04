@@ -28,7 +28,7 @@ window.capReferenceEditor=(page,{model,active,save,esc,node,icon})=>{
 };
 /* Step 2, Assessment details (10 Nov 2026, Figma 1488:12324): test pills, a test form on the left and the
    assessment settings on the right. Built from the plugin's input, select, textarea, tab, check and btn classes. */
-window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=false})=>{
+window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=false,insights=null})=>{
  page.classList.add('rj-details','review-booklet');
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
@@ -84,7 +84,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
  const editLabel={overview:'Edit details',items:'Edit items',settings:'Edit settings'};
  const plural=(n,word)=>n+' '+word+(n===1?'':'s');
  const kindOf=q=>q.displayType||({'Text entry':'Short answer','Extended text':'Extended response','Choice':'Multiple choice'}[q.type]||q.type||'Item');
- const editButton=(x,view)=>previewOnly?'':`<button type="button" class="btn btn-ghost btn-sm" data-edit-details="${esc(x.id)}">${pencil}${editLabel[view]}</button>`;
+ const editButton=(x,view)=>previewOnly&&!(libraryPreview&&view==='overview')?'':`<button type="button" class="btn btn-ghost btn-sm" data-edit-details="${esc(x.id)}">${pencil}${editLabel[view]}</button>`;
  const heading=(title)=>`<h3 class="text-heading font-semibold">${title}</h3>`;
  const pageHead=(title,edit='')=>`<div class="book-heading"><div>${heading(title)}</div>${edit}</div>`;
  function panel(x,view){
@@ -110,7 +110,8 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
   const stds=[...new Set([...(d.standards||[]),x.standard,...qs.flatMap(q=>q.standards||[q.standard])].filter(Boolean))].join(', ');
   return `<div class="book-cover-tools"><span class="book-cover-icon">${fileText}</span>${editButton(x,view)}</div>
    <div class="book-cover-name"><h2 class="text-heading font-semibold">${esc(x.title)}</h2><div class="book-cover-meta text-body-small">${x.grade?`<span>Grade ${esc(x.grade)}</span>`:''}<span>${esc(x.subject)}</span></div></div>
-   <p class="text-body-base book-cover-description">${esc(d.description||(libraryPreview?'Preview the items and learner settings for this test.':'A short check of key fraction concepts, including representing, comparing and adding fractions.'))}</p>
+   ${libraryPreview?'':`   <p class="text-body-base book-cover-description">${esc(d.description||(libraryPreview?'Preview the items and learner settings for this test.':'A short check of key fraction concepts, including representing, comparing and adding fractions.'))}</p>`}
+   ${insights?`<div class="book-cover-highlights">${insights.skills?`<div class="book-highlight"><span class="icon-accent" data-tone="info">${svg('<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>')}</span><div class="item-content"><span class="text-body-base font-semibold text-foreground">Builds core skills</span><span class="text-body-small text-muted-foreground">${esc(insights.skills)}</span></div></div>`:''}${Number.isFinite(Number(insights.average))?`<div class="book-highlight"><span class="icon-accent" data-tone="success">${svg('<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>')}</span><div class="item-content"><span class="text-body-base font-semibold text-foreground">Proven results</span><span class="text-body-small text-muted-foreground">${esc(insights.average)}% average score${insights.classes?' across '+Number(insights.classes).toLocaleString('en-US')+' classes':''}.</span></div></div>`:''}</div>`:''}
    <dl class="ad-dl book-facts">${row('Items',plural(qs.length,'item'),tabs.find(([key])=>key==='items')[2])}${row('Total points',plural(points,'point'),svg('<path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>'))}${row('Standards',stds,svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'))}${row('Pathway',x.pathway||'College and career readiness',svg('<path d="m22 10-10-5L2 10l10 5 10-5ZM6 12v5c3 3 9 3 12 0v-5M22 10v6"/>'))}</dl>
    `;
  }
@@ -464,7 +465,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
    /* Delete test (20 Nov): only offered when the assessment has another test, so it never ends up empty. */
    const onDelete=m.tests.length>1?()=>{m.tests=m.tests.filter(v=>v!==x);delete views[x.id];delete previewState[x.id];delete itemPage[x.id];
      if(m.active===x.id)m.active=m.tests[0].id;selected=m.active;persist();draw();main.querySelector('.ad-card-edit:not([hidden]),.ad-test-tab[aria-selected="true"]')?.focus()}:null;
-   openSetup(b,{heading:view==='settings'?'Edit settings':'Edit test details',submitLabel:'Save changes',showAssessmentTitle:true,expandSettings:view==='settings',onDelete,
+   openSetup(b,{heading:view==='settings'?'Edit settings':'Edit test details',submitLabel:'Save changes',showAssessmentTitle:!libraryPreview,expandSettings:view==='settings',onDelete,
     initial:{...x,title:m.title,testName:x.title,grade:String(x.grade||'5'),subject:x.subject||'Mathematics',standard:(d.standards||[])[0]||x.standard||'',pathway:x.pathway,
      duration:minutesOf(d.duration)||'',description:d.description||'',resource:d.resource||'',notes:d.notes||'',assessmentSettings:m.settings},
     onSubmit(details,api){

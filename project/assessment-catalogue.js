@@ -43,28 +43,24 @@ document.addEventListener('DOMContentLoaded',()=>{
  const page=document.querySelector('main>.page');if(!page)return;page.className='page assessments-workspace';
  if(params.has('savedAssessment')){const row=assessments().find(row=>row.id===params.get('savedAssessment'));renderLibraryDetail(row?{...row,subject:row.tests[0]?.subject||'',grade:row.grade}:null,row||null);return;}
  if(params.has('assessment')){renderLibraryDetail(library.find(assessment=>assessment.id===params.get('assessment')));return;}
- page.innerHTML=`<header class="assessments-page-heading tests-page-heading"><div class="tests-heading-title"><h1 class="text-heading font-semibold">Assessments</h1></div><div data-assessment-create-menu></div></header>
+ page.innerHTML=`<header class="assessments-page-heading tests-page-heading"><div class="tests-heading-title"><h1 class="text-heading font-semibold">Assessments</h1><span class="text-body-small text-muted-foreground assessments-total" id="assessment-total"></span></div><div data-assessment-create-menu></div></header>
  <section class="assessments-panel" id="assessment-panel-mine" role="region" aria-label="Assessments"><div class="assessments-panel-content"><div class="assessments-toolbar"><span class="select-wrap"><select class="select select-md" aria-label="Assessment status" id="assessment-status"><option value="all">All statuses</option><option value="draft">Draft</option><option value="scheduled">Scheduled</option><option value="completed">Completed</option></select></span></div><div class="assessment-card-grid" id="assessment-cards"></div><div id="assessment-empty" class="empty-state" role="status" hidden><span class="empty-media">${icon('search')}</span><p class="empty-title">No assessments match</p><p>Choose another status to see your assessments.</p><button class="btn btn-outline" data-clear>Clear filters</button></div></div></section>
  <section class="assessments-panel" id="assessment-panel-library" role="region" aria-label="Assessment library" hidden><div class="assessments-panel-content"><div class="assessment-card-grid" id="assessment-library-list"></div></div></section>`;
  window.capMountAssessmentCreateMenu(page);const $=s=>page.querySelector(s);
  const sourceToolbar=document.createElement('div');
  sourceToolbar.className='assessments-source-toolbar';
- const assessmentCount=document.createElement('span');
- assessmentCount.id='assessment-count';assessmentCount.className='text-body-small text-muted-foreground';assessmentCount.setAttribute('role','status');
+ // 4 Dec: the filtered count left the toolbar; the total sits by the page title (#assessment-total).
  page.querySelector('.assessments-page-heading').after(sourceToolbar);
  const mineFilters=page.querySelector('.assessments-toolbar');
- sourceToolbar.append(assessmentCount,mineFilters);
+ sourceToolbar.append(mineFilters);
  const libraryFilters=document.createElement('div');
  libraryFilters.className='assessments-library-toolbar';
- const librarySearch=document.createElement('div');librarySearch.className='assessments-library-search';librarySearch.innerHTML=search('assessment-library-search','Search assessments');
- /* 30 Nov: one search for both tabs, in the row under the tabs. */
+ // 4 Dec: no search on My assessments; the Status select takes its place on the right of the toolbar.
  const filterControl=document.createElement('div');filterControl.className='popover-wrap popover-end';
  const filterFields=[['grade','Grade level',assessment=>assessment.grade],['subject','Subject',assessment=>assessment.subject],['standard','Standard',assessment=>assessment.tests.map(test=>test.standard).filter(Boolean)]];
-// 2 Dec: on My assessments the status filter sits in the filter popover with grade, subject and standard (not next to search).
- const statusField=`<div class="field" data-status-field><label class="label" for="assessment-status">Status</label>${mineFilters.querySelector('.select-wrap').outerHTML.replace('select-md','select-sm').replace(' aria-label="Assessment status"','')}</div>`;
- mineFilters.querySelector('.select-wrap').remove();
+// 4 Dec: the Status select is back in the toolbar (select-md, same 40px height as the filter button); the popover holds grade, subject and standard.
  filterControl.innerHTML=`<button class="btn btn-ghost btn-icon" type="button" data-al-filter aria-label="Filter assessments" aria-haspopup="dialog" aria-expanded="false" aria-controls="assessment-library-filters"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z"/></svg><span class="sr-only" data-active-filter-count></span></button><div class="popover assessment-library-filters" id="assessment-library-filters" role="dialog" aria-label="Filter assessments" hidden>
- ${statusField}${filterFields.map(([key,label,value])=>`<div class="field"><label class="label" for="library-filter-${key}">${label}</label><select class="select select-sm" id="library-filter-${key}" data-library-filter="${key}"><option value="">All ${key==='grade'?'grades':key==='subject'?'subjects':'standards'}</option>${[...new Set(assessments().map(row=>({...row,subject:row.tests[0]?.subject||''})).flatMap(value))].sort().map(option=>`<option value="${esc(option)}">${key==='grade'?'Grade ':''}${esc(option)}</option>`).join('')}</select></div>`).join('')}
+ ${filterFields.map(([key,label,value])=>`<div class="field"><label class="label" for="library-filter-${key}">${label}</label><select class="select select-sm" id="library-filter-${key}" data-library-filter="${key}"><option value="">All ${key==='grade'?'grades':key==='subject'?'subjects':'standards'}</option>${[...new Set(assessments().map(row=>({...row,subject:row.tests[0]?.subject||''})).flatMap(value))].sort().map(option=>`<option value="${esc(option)}">${key==='grade'?'Grade ':''}${esc(option)}</option>`).join('')}</select></div>`).join('')}
  <button class="btn btn-ghost btn-sm" type="button" data-reset-library-filters>Clear filters</button></div>`;
  libraryFilters.append(filterControl);
  /* 30 Nov: under the title, the tabs with Create assessment on the right; below them search and filter on the left,
@@ -72,7 +68,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // 30 Nov (later): as on Tests, Create assessment sits by the title; the tabs on the left and, on the right, the status
  // filter (My assessments), search and the filter popover, which holds grade, subject and standard.
  const toolbarEnd=document.createElement('div');toolbarEnd.className='tests-toolbar-end assessments-toolbar-end';
- toolbarEnd.append(mineFilters,librarySearch,filterControl);sourceToolbar.append(toolbarEnd);
+ toolbarEnd.append(filterControl,mineFilters);sourceToolbar.append(toolbarEnd);
  filterControl.addEventListener('change',event=>{
   const key=event.target.dataset.libraryFilter;
   if(key==='grade')libraryGrade=event.target.value;
@@ -82,7 +78,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  filterControl.querySelector('[data-reset-library-filters]').onclick=()=>{
   libraryGrade=librarySubject=libraryStandard='';
-  status='all';filterControl.querySelectorAll('select').forEach(select=>{select.value=select.id==='assessment-status'?'all':'';});draw();
+  filterControl.querySelectorAll('select').forEach(select=>{select.value='';});draw();
  };
  function setTab(){active='mine';$('#assessment-panel-mine').hidden=false;$('#assessment-panel-library').hidden=true;const u=new URL(location.href);if(!['drafts','completed'].includes(u.searchParams.get('view')))u.searchParams.set('view','mine');history.replaceState(null,'',u);draw()}
  function openAssessment(row){if(!row)return;if(row.entry&&window.capOpenSaved)return window.capOpenSaved(row.id);if(row.event)localStorage.setItem('cogniaScheduledAssessmentTests',JSON.stringify(calendarModel(row.event)));location.href=row.href||'CAP-T06-Review.dc.html'}
@@ -135,7 +131,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  function drawMine(){
   ownRows=assessments().filter(row=>['draft','scheduled','completed'].includes(row.status));
   const rows=ownRows.filter(row=>(status==='all'||row.status===status)&&(!libraryGrade||String(row.grade)===libraryGrade)&&(!librarySubject||row.tests.some(test=>test.subject===librarySubject))&&(!libraryStandard||row.tests.some(test=>test.standard===libraryStandard))&&(row.title+' '+row.tests.map(test=>test.title).join(' ')+' '+row.classLabel).toLowerCase().includes(term));
-  $('#assessment-count').textContent=plural(rows.length,'assessment');
+  $('#assessment-total').textContent=plural(ownRows.length,'total assessment');
   $('#assessment-empty').hidden=!!rows.length;$('#assessment-status').value=status;
   $('#assessment-cards').innerHTML=rows.map(row=>{
    const tone={draft:'warning',scheduled:'info',completed:'success'}[row.status]||'secondary';
@@ -222,11 +218,21 @@ document.addEventListener('DOMContentLoaded',()=>{
   openAssessment(row);
  }
  function resultEvent(row){return row.event||(window.capOverviewCalendar?.events||[]).find(event=>row.tests.some(test=>test.id==='calendar-'+event.id));}
+ // 4 Dec: Scheduled cards open Overview's scheduled preview (window.capScheduledPreview, overview-dashboard.js).
+ // A row that matches a calendar event passes that event; a saved assignment is mapped into the same shape.
+ function scheduledEvent(row){
+  const event=resultEvent(row);
+  if(event)return {...event,status:'pending'};
+  const tests=row.tests||[],session=row.entry?.delivery?.sessions?.[0]||{};
+  const at=v=>{const d=v?new Date(v):null;return d&&!Number.isNaN(d.getTime())?d:null;},minutes=d=>d.getHours()*60+d.getMinutes();
+  const opens=at(session.opens||row.date),due=at(session.due),sameDay=opens&&due&&opens.toDateString()===due.toDateString();
+  return {id:row.id,title:row.title,classLabel:row.classLabel||'Grade '+row.grade,subject:tests[0]?.subject,type:tests[0]?.assessmentType||'Formative',date:opens||window.capOverviewCalendar?.today||new Date(),start:opens?minutes(opens):540,end:sameDay?minutes(due):NaN,questions:tests.flatMap(test=>test.questions||test.items||[]),testCount:tests.length,standards:tests.map(test=>test.standard),learnerCount:row.learners||undefined,href:'CAP-T03-Assessments.dc.html?view=mine&savedAssessment='+encodeURIComponent(row.id)};
+ }
  function showAssessment(row,trigger){
   if(!row)return;
   if(row.status==='draft'){resumeDraft(row);return;}
+  if(row.status==='scheduled'){if(window.capScheduledPreview)window.capScheduledPreview(scheduledEvent(row),trigger);else openAssessment(row);return;}
   const completed=row.status==='completed',delivery=row.entry?.delivery||{},event=resultEvent(row),tests=row.tests||[];
-  const questions=test=>test.questions||test.items||[],points=test=>questions(test).reduce((sum,q)=>sum+Number(q.marks??q.points??1),0);
   const sessions=delivery.sessions?.length?delivery.sessions:row.event?[{name:row.session||'Session 1',opens:calendarDate(row.event)+'T'+time(row.event.start),due:calendarDate(row.event)+'T'+time(row.event.end),count:row.learners}]:[];
   function calendarDate(event){const day=window.capOverviewCalendar.date(event);return [day.getFullYear(),String(day.getMonth()+1).padStart(2,'0'),String(day.getDate()).padStart(2,'0')].join('-');}
   function time(minutes){return Number.isFinite(minutes)?String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0'):'';}
@@ -241,14 +247,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   const results=graded.length?'<div class="assessment-results-metrics">'+metric('star',average+'%','Class average')+metric('users',graded.length,'Graded learners')+metric('check',Math.max(...graded.map(score=>score.percent))+'%','Highest score')+'</div><div class="table-wrap"><table class="table"><caption class="sr-only">Learner results</caption><thead><tr><th scope="col">Learner</th><th scope="col">Score</th><th scope="col">Result</th></tr></thead><tbody>'+scores.map(score=>'<tr><td>'+esc(score.name)+'</td><td>'+(score.total===null?'Not graded':score.total+' / '+maximum)+'</td><td>'+(score.percent===null?'Not graded':'<span class="text-'+tone(score.percent)+'-value font-semibold">'+score.percent+'%</span>')+'</td></tr>').join('')+'</tbody></table></div>':'<div class="empty-state"><h3 class="empty-title">Results are not available yet</h3><p>Scored learner responses will appear here when they are available.</p></div>';
   const body=completed?'<div class="assessment-status-overview"><span class="badge badge-success">Completed</span><div class="confirm-metrics">'+metric('layers',tests.length,tests.length===1?'Test':'Tests')+divider+metric('calendar',sessions.length,sessions.length===1?'Session':'Sessions')+divider+metric('users',learnerCount||scores.length,'Learners')+'</div></div><div class="separator" role="separator"></div><section aria-labelledby="assessment-results-heading"><h3 id="assessment-results-heading" class="text-body-base font-semibold">Assessment results</h3>'+results+'</section>':'';
   const dialog=modal(row.title,body,trigger);dialog.classList.add('assessment-status-dialog','confirm-summary');
-  if(!completed){
-   const summary=document.createElement('div');
-   const names={'5a':['Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis'],'5b':['Finn Adams','Grace Chen','Hannah Davis','Isaac Evans']};
-   const studentName=id=>{const [classId,index]=String(id).split(':');return names[classId]?.[index]||String(id);};
-   const recipients=recipientIds.length?recipientIds:Array.from({length:learnerCount},(_,index)=>'Learner '+(index+1));
-   window.capRenderAssessmentSummary(summary,{model:{title:row.title,tests},delivery:{...delivery,recipients,sessions:sessions.map(session=>({...session,recipients:session.recipients||recipients}))},studentName,icons:{calendar:icon('calendar'),users:icon('users'),clock:icon('clock')},esc,svg:path=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>',count:plural,pointsOf:points});
-   dialog.querySelector('.dialog-body').replaceChildren(summary);
-  }
   const footer=document.createElement('div');footer.className='dialog-footer';footer.innerHTML='<button class="btn btn-ghost btn-lg" data-close-summary>Close</button>'+(completed&&row.href?'<a class="btn btn-lg" href="'+esc(row.href)+'">View full results'+icon('arrow')+'</a>':'');dialog.append(footer);
   footer.querySelector('[data-close-summary]').onclick=()=>dialog.close();
   animateAssessmentPreview(dialog,trigger);
@@ -320,9 +318,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   page.querySelector('[data-delete-detail]')?.addEventListener('click',()=>confirmDelete(personal,page));
   showTest(0);
  }
- function draw(){mineFilters.hidden=true;filterControl.querySelector('[data-status-field]').hidden=active!=='mine';filterControl.querySelector('.popover').hidden=true;filterControl.querySelector('[aria-haspopup]').setAttribute('aria-expanded','false');active==='mine'?drawMine():drawLibrary()}
- $('#assessment-library-search').oninput=e=>{term=e.target.value.trim().toLowerCase();draw()};$('#assessment-status').onchange=e=>{status=e.target.value;drawMine()};
- page.addEventListener('click',e=>{const libraryCard=e.target.closest('[data-library-card]');if(libraryCard){e.preventDefault();location.assign(libraryCard.href);return;}const card=e.target.closest('[data-assessment-card]');if(card){if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();showAssessment(ownRows.find(row=>row.id===card.dataset.assessmentCard),card);return;}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-clear')){term='';status='all';libraryGrade=librarySubject=libraryStandard='';$('#assessment-library-search').value='';filterControl.querySelectorAll('select').forEach(select=>select.value=select.id==='assessment-status'?'all':'');draw()}if(b.dataset.open)openAssessment(ownRows.find(r=>r.id===b.dataset.open));if(b.dataset.tests){const r=ownRows.find(r=>r.id===b.dataset.tests),d=modal(r.title,`<p class="text-body-small text-muted-foreground">${plural(r.tests.length,'test')} in this assessment</p><div class="item-group">${r.tests.map((t,i)=>`<button class="item item-outline al-test" data-included="${i}"><span class="item-media item-media-icon">${icon('file')}</span><span class="item-content"><span class="text-body-base font-semibold">${esc(t.title)}</span><span class="item-description">${plural((t.questions||[]).length,'item')}</span></span><span class="item-actions">${icon('right')}</span></button>`).join('')}</div>`,b);d.querySelectorAll('[data-included]').forEach(button=>button.onclick=()=>preview(r.tests[Number(button.dataset.included)],button))}if(b.dataset.librarySelect){selected=b.dataset.librarySelect;drawLibrary()}if(b.hasAttribute('data-preview-test'))preview(library.find(a=>a.id===selected).tests[Number(b.dataset.previewTest)],b);if(b.dataset.useAssessment)window.capStartLibraryForm(b.dataset.useAssessment)});
+ function draw(){mineFilters.hidden=active!=='mine';filterControl.querySelector('.popover').hidden=true;filterControl.querySelector('[aria-haspopup]').setAttribute('aria-expanded','false');active==='mine'?drawMine():drawLibrary()}
+ const searchInput=$('#assessment-library-search');if(searchInput)searchInput.oninput=e=>{term=e.target.value.trim().toLowerCase();draw()};$('#assessment-status').onchange=e=>{status=e.target.value;drawMine()};
+ page.addEventListener('click',e=>{const libraryCard=e.target.closest('[data-library-card]');if(libraryCard){e.preventDefault();location.assign(libraryCard.href);return;}const card=e.target.closest('[data-assessment-card]');if(card){if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();showAssessment(ownRows.find(row=>row.id===card.dataset.assessmentCard),card);return;}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-clear')){term='';status='all';libraryGrade=librarySubject=libraryStandard='';if(searchInput)searchInput.value='';filterControl.querySelectorAll('select').forEach(select=>select.value='');draw()}if(b.dataset.open)openAssessment(ownRows.find(r=>r.id===b.dataset.open));if(b.dataset.tests){const r=ownRows.find(r=>r.id===b.dataset.tests),d=modal(r.title,`<p class="text-body-small text-muted-foreground">${plural(r.tests.length,'test')} in this assessment</p><div class="item-group">${r.tests.map((t,i)=>`<button class="item item-outline al-test" data-included="${i}"><span class="item-media item-media-icon">${icon('file')}</span><span class="item-content"><span class="text-body-base font-semibold">${esc(t.title)}</span><span class="item-description">${plural((t.questions||[]).length,'item')}</span></span><span class="item-actions">${icon('right')}</span></button>`).join('')}</div>`,b);d.querySelectorAll('[data-included]').forEach(button=>button.onclick=()=>preview(r.tests[Number(button.dataset.included)],button))}if(b.dataset.librarySelect){selected=b.dataset.librarySelect;drawLibrary()}if(b.hasAttribute('data-preview-test'))preview(library.find(a=>a.id===selected).tests[Number(b.dataset.previewTest)],b);if(b.dataset.useAssessment)window.capStartLibraryForm(b.dataset.useAssessment)});
  const backAnimations=new WeakMap();
  function highlightBack(card,highlight){
   

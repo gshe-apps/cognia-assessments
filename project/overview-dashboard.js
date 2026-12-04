@@ -1,12 +1,7 @@
 (() => {
  // 30 Nov: Results moved to the Results page (CAP-T13). Old links to Overview's Results tab go there.
- if (new URLSearchParams(location.search).get('view') === 'results') { location.replace('CAP-T13-Results.dc.html'); return; }
- function ready() {
-  const root = document.querySelector('.od-dashboard');
-  if (!root || root.dataset.overviewReady) return;
-  root.dataset.overviewReady = 'true';
-  window.capMountAssessmentCreateMenu(root);
-
+ // 4 Dec: this script also loads on Assessments (CAP-T03) for the shared scheduled preview, so only Overview redirects.
+ if (!/CAP-T03-Assessments/.test(location.pathname) && new URLSearchParams(location.search).get('view') === 'results') { location.replace('CAP-T13-Results.dc.html'); return; }
   // Lucide SVG paths, with color inherited from the Cognia icon class.
   const icons = {
    calendar: '<path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" />',
@@ -32,6 +27,81 @@
   circleDashed: '<path d="M10.1 2.182a10 10 0 0 1 3.8 0" /><path d="M13.9 21.818a10 10 0 0 1-3.8 0" /><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7" /><path d="M2.182 13.9a10 10 0 0 1 0-3.8" /><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69" /><path d="M21.818 10.1a10 10 0 0 1 0 3.8" /><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69" /><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7" />',
   };
   const icon = (name, tone = '') => '<svg class="icon'+(tone ? ' icon-'+tone : '')+'" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+icons[name]+'</svg>';
+
+ // 2 Dec (later): the scheduled preview, simplified: icon, title and status, three small cards (class and subject;
+ // type, tests and items; standards), a date and time bar, that it is editable until the session starts, the assigned
+ // learners (six, then Show N more) and one button.
+ // 4 Dec: shared with the Assessments page as window.capScheduledPreview(eventLike, trigger). eventLike is a calendar
+ // event, or the same shape built from a saved assessment: {id, title, classLabel, subject, type, start, end (minutes),
+ // date, questions, learnerCount, testCount, standards, href}.
+ const previewRoster = ['Ava Patel','Noah Kim','Zoe Martin','Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis','Finn Walker','Grace Lee','Harper Scott','Isaac Turner','Jade Morgan','Kai Robinson','Leo Adams','Maya Patel','Nina Lopez','Owen Hall','Priya Shah','Quinn Baker','Ruby Evans','Sam Carter','Tara Young'];
+ const previewPhotos = {'Ava Patel':'assets/avatars/learner-maria-gonzalez.png','Noah Kim':'assets/avatars/learner-jack-alfredo.png','Zoe Martin':'assets/avatars/learner-kathrine-benedict.png'};
+ const previewEsc = text => String(text ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const previewAvatar = name => `<span class="avatar" aria-hidden="true">${previewPhotos[name] ? `<img src="${previewEsc(previewPhotos[name])}" alt="">` : previewEsc(name.split(' ').map(part => part[0]).join('').slice(0, 2))}</span>`;
+ function scheduledPreview(item, trigger) {
+  const data = window.capOverviewCalendar || {};
+  const esc = previewEsc;
+  const clock = new Intl.DateTimeFormat('en-US', {hour:'numeric', minute:'2-digit'});
+  const clockDate = minute => new Date(2026, 0, 1, 0, minute);
+  const day = item.date ? new Date(item.date) : data.date(item);
+  const dayDate = new Intl.DateTimeFormat('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}).format(day);
+  const time = Number.isFinite(item.end) && item.end > item.start ? clock.formatRange(clockDate(item.start), clockDate(item.end)) : clock.format(clockDate(item.start));
+  const total = item.learnerCount || item.scores?.length || 24;
+  const count = item.questions?.length || 0;
+  const tests = item.testCount || 1;
+  const subject = item.subject || data.subject;
+  const href = item.href || 'CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent='+encodeURIComponent(item.id);
+  const assigned = Array.from({length:total}, (_, i) => previewRoster[i % previewRoster.length]);
+  const sStd = [...new Set([item.standard, ...(item.standards || []), ...(item.questions || []).map(q => q.standard)].filter(Boolean))];
+  const minis = [[item.classLabel, subject], [item.type, `${tests} ${tests === 1 ? 'test' : 'tests'}, ${count} ${count === 1 ? 'item' : 'items'}`], ['Standards', sStd.length ? sStd.slice(0, 3).join(', ') : 'Not tagged']];
+  const dialog = document.createElement('dialog');
+  dialog.className = 'dialog od-event-preview od-ep od-ep-scheduled';
+  dialog.setAttribute('aria-labelledby', 'od-event-title');
+  dialog.innerHTML = `<div class="od-ep-head">
+    <span class="od-ep-mark od-ep-mark-sm" data-status="pending" aria-hidden="true">${icon('layers')}</span>
+    <div class="od-ep-titles">
+     <div class="od-ep-title-row"><h2 class="dialog-title" id="od-event-title" tabindex="-1" autofocus>${esc(item.title)}</h2><span class="badge badge-info">Scheduled</span></div>
+    </div>
+    <button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+   </div>
+   <div class="dialog-body od-ep-body">
+    <dl class="od-ep-minis">${minis.map(([title, sub]) => `<div class="od-ep-mini"><dt class="text-body-base font-semibold">${esc(title)}</dt><dd class="text-body-base text-muted-foreground">${esc(sub)}</dd></div>`).join('')}</dl>
+    <div class="od-ep-when">
+     <dl class="od-ep-when-list">
+      <div>${icon('calendar')}<dt class="sr-only">Date</dt><dd class="text-body-base font-semibold">${esc(dayDate)}</dd></div>
+      <span class="od-ep-when-rule" aria-hidden="true"></span>
+      <div>${icon('clock')}<dt class="sr-only">Time</dt><dd class="text-body-base font-semibold">${esc(time)}</dd></div>
+     </dl>
+     <p class="text-body-small text-muted-foreground od-ep-when-note">Editable until the session starts.</p>
+    </div>
+    <section class="od-ep-section" aria-labelledby="od-ep-learners">
+     <div class="od-ep-section-title"><h3 class="text-body-base font-semibold" id="od-ep-learners">Assigned learners</h3><span class="badge badge-secondary">${total}</span></div>
+     <ul class="od-ep-people" role="list" id="od-ep-people">${assigned.map((name, i) => `<li class="od-ep-person"${i >= 6 ? ' hidden' : ''}>${previewAvatar(name)}<span class="text-body-base od-ep-learner-name">${esc(name)}</span></li>`).join('')}</ul>
+     ${total > 6 ? `<button type="button" class="od-ep-more text-body-small font-semibold" aria-expanded="false" aria-controls="od-ep-people" data-show-more>Show ${total - 6} more ${icon('chevronDown')}</button>` : ''}
+    </section>
+   </div>
+   <div class="dialog-footer"><a class="btn btn-lg" href="${esc(href)}">Review test</a></div>`;
+  dialog.querySelector('[data-show-more]')?.addEventListener('click', event => {
+   const button = event.currentTarget;
+   const open = button.getAttribute('aria-expanded') !== 'true';
+   dialog.querySelectorAll('.od-ep-person').forEach((li, i) => { if (i >= 6) li.hidden = !open; });
+   button.setAttribute('aria-expanded', String(open));
+   button.innerHTML = (open ? 'Show fewer ' : `Show ${total - 6} more `) + icon(open ? 'chevronUp' : 'chevronDown');
+  });
+  // The close button and the backdrop close through cognia-components.js; Escape closes natively. Focus returns to the card.
+  dialog.addEventListener('close', () => { dialog.remove(); trigger?.focus({preventScroll:true}); }, {once:true});
+  (trigger?.closest('.theme-assessments') || document.querySelector('.theme-assessments') || document.body).append(dialog);
+  dialog.showModal();
+  return dialog;
+ }
+ window.capScheduledPreview = scheduledPreview;
+
+ function ready() {
+  const root = document.querySelector('.od-dashboard');
+  if (!root || root.dataset.overviewReady) return;
+  root.dataset.overviewReady = 'true';
+  window.capMountAssessmentCreateMenu(root);
+
   const weekButton = (step, direction, label) => `<span class="tooltip-wrap">
    <button type="button" class="btn btn-ghost btn-icon" data-week-step="${step}" aria-label="${label}">${icon(direction)}</button>
    <span class="tooltip" role="tooltip" aria-hidden="true">${label}</span>
@@ -125,6 +195,7 @@
   //  Needs scoring: scoring progress, and the learners still to score first, each with a Score link.
   //  Draft: where the build is (Details, Add items, Review, Assign) and what has been added so far.
   function openPreview(item, trigger) {
+   if (item.status === 'pending') { scheduledPreview(item, trigger); return; }
    const date = fullDate.format(data.date(item));
    const roster = ['Ava Patel','Noah Kim','Zoe Martin','Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis','Finn Walker','Grace Lee','Harper Scott','Isaac Turner','Jade Morgan','Kai Robinson','Leo Adams','Maya Patel','Nina Lopez','Owen Hall','Priya Shah','Quinn Baker','Ruby Evans','Sam Carter','Tara Young'];
    const photoOf = {'Ava Patel':'assets/avatars/learner-maria-gonzalez.png','Noah Kim':'assets/avatars/learner-jack-alfredo.png','Zoe Martin':'assets/avatars/learner-kathrine-benedict.png'};
@@ -205,12 +276,6 @@
      <dl class="od-ep-metrics">${metric('fileCheck','Items added',questions.length)}${metric('target','Total points',points(questions))}</dl>`;
     people = null;
     action=`<button type="button" class="btn btn-lg" data-resume-calendar-draft>Continue draft</button>`;
-   } else {
-    tone='info'; markIcon='calendar'; sectionTitle='Session details';
-    section = `<dl class="od-ep-metrics od-ep-metrics-3 od-ep-split">${metric('timer','Duration',(item.end-item.start)+' minutes')}${metric('layers','Assessment type',item.type)}${metric('book','Subject',item.subject||data.subject)}</dl>
-     <p class="od-ep-note text-body-small text-muted-foreground">${icon('info')}Learners can start at ${esc(clock.format(clockDate(item.start)))} on ${esc(date)}. You can still edit the test until then.</p>`;
-    people = Array.from({length:total}, (_, i) => ({name:roster[i % roster.length], tag:'<span class="badge badge-secondary">Assigned</span>'}));
-    action=`<a class="btn btn-lg" href="${eventLink(item)}">Review test</a>`;
    }
    const itemCount = draft ? draft.model.tests.flatMap(test => test.questions || []).length : (item.questions?.length ?? '—');
    const fact = (ic, label, value) => `<div class="od-ep-fact"><span class="od-ep-tile" aria-hidden="true">${icon(ic)}</span><div><dt class="text-body-small text-muted-foreground">${esc(label)}</dt><dd class="text-body-base font-semibold">${esc(value)}</dd></div></div>`;
@@ -239,50 +304,7 @@
     ${learners}
    </div>
    <div class="dialog-footer"><button class="btn btn-ghost btn-lg" type="button" data-dismiss-event>Close</button>${action}</div>`;
-   // 2 Dec (later): the scheduled preview, simplified: icon, title and status, one line of context,
-   // a date and time bar, that it is editable until the session starts, the assigned learners
-   // (four, then Show N more) and one button. The completed, scoring and draft previews follow later.
-   if (item.status === 'pending') {
-    const dayDate = new Intl.DateTimeFormat('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}).format(data.date(item));
-    const count = item.questions?.length;
-    const context = [item.type + ' test', item.classLabel, item.subject || data.subject, count ? count + (count === 1 ? ' item' : ' items') : ''].filter(Boolean);
-    const assigned = Array.from({length:total}, (_, i) => roster[i % roster.length]);
-    // 2 Dec: the same three small cards as the other previews, in the scheduled light blue.
-    const sStd = [...new Set([item.standard, ...(item.questions || []).map(q => q.standard)].filter(Boolean))];
-    const schedMinis = [[item.classLabel, item.subject || data.subject], [item.type, `1 test, ${count || 0} ${count === 1 ? 'item' : 'items'}`], ['Standards', sStd.length ? sStd.slice(0, 3).join(', ') : 'Not tagged']];
-    dialog.classList.add('od-ep-scheduled');
-    dialog.innerHTML = `<div class="od-ep-head">
-     <span class="od-ep-mark od-ep-mark-sm" data-status="pending" aria-hidden="true">${icon('layers')}</span>
-     <div class="od-ep-titles">
-      <div class="od-ep-title-row"><h2 class="dialog-title" id="od-event-title" tabindex="-1" autofocus>${esc(item.title)}</h2><span class="badge badge-info">${esc(statusLabels[item.status])}</span></div>
-     </div>
-     <button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
-    </div>
-    <div class="dialog-body od-ep-body">
-     <dl class="od-ep-minis">${schedMinis.map(([title, sub]) => `<div class="od-ep-mini"><dt class="text-body-base font-semibold">${esc(title)}</dt><dd class="text-body-base text-muted-foreground">${esc(sub)}</dd></div>`).join('')}</dl>
-     <div class="od-ep-when">
-      <dl class="od-ep-when-list">
-       <div>${icon('calendar')}<dt class="sr-only">Date</dt><dd class="text-body-base font-semibold">${esc(dayDate)}</dd></div>
-       <span class="od-ep-when-rule" aria-hidden="true"></span>
-       <div>${icon('clock')}<dt class="sr-only">Time</dt><dd class="text-body-base font-semibold">${esc(timeOf(item))}</dd></div>
-      </dl>
-      <p class="text-body-small text-muted-foreground od-ep-when-note">Editable until the session starts.</p>
-     </div>
-     <section class="od-ep-section" aria-labelledby="od-ep-learners">
-      <div class="od-ep-section-title"><h3 class="text-body-base font-semibold" id="od-ep-learners">Assigned learners</h3><span class="badge badge-secondary">${total}</span></div>
-      <ul class="od-ep-people" role="list" id="od-ep-people">${assigned.map((name, i) => `<li class="od-ep-person"${i >= 6 ? ' hidden' : ''}>${avatarOf({name})}<span class="text-body-base od-ep-learner-name">${esc(name)}</span></li>`).join('')}</ul>
-      ${total > 6 ? `<button type="button" class="od-ep-more text-body-small font-semibold" aria-expanded="false" aria-controls="od-ep-people" data-show-more>Show ${total - 6} more ${icon('chevronDown')}</button>` : ''}
-     </section>
-    </div>
-    <div class="dialog-footer"><a class="btn btn-lg" href="${eventLink(item)}">Review test</a></div>`;
-    dialog.querySelector('[data-show-more]')?.addEventListener('click', event => {
-     const button = event.currentTarget;
-     const open = button.getAttribute('aria-expanded') !== 'true';
-     dialog.querySelectorAll('.od-ep-person').forEach((li, i) => { if (i >= 6) li.hidden = !open; });
-     button.setAttribute('aria-expanded', String(open));
-     button.innerHTML = (open ? 'Show fewer ' : `Show ${total - 6} more `) + icon(open ? 'chevronUp' : 'chevronDown');
-    });
-   }
+   // 4 Dec: the scheduled preview is scheduledPreview() above, shared with Assessments.
    // 2 Dec: the draft preview: icon, title and Draft badge, a grey facts bar (type, grade, subject, tests, items),
    // Assessment setup with a three-step tracker (done steps green with a tick, the next one an open ring), and when it was created.
    if (item.status === 'pencil' && draft) {

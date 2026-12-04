@@ -34,7 +34,10 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
  hero.querySelector(':scope>div>p')?.remove();
  const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent='Review test details';const back=node('<a class="btn btn-ghost btn-icon book-mobile-only" href="CAP-T05-Questions.dc.html" aria-label="Back to items"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);}
- const m=model();let t=active(m);if(!t)return;
+ const previewId=new URLSearchParams(location.search).get('previewTest'),previewOnly=!!previewId;
+ const m=previewOnly?structuredClone(model()):model();
+ if(previewOnly){m.tests=m.tests.filter(test=>test.id===previewId);m.active=previewId;page.classList.add('booklet-modal-preview');}
+ let t=previewOnly?m.tests[0]:active(m);if(!t)return;
  const original=page.querySelector('.reviewgrid aside section'),instructions=original.querySelector('#instructions'),time=original.querySelector('#timeLimit'),reviewed=original.querySelector('#reviewed');
  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
  const minus=svg('<path d="M5 12h14"/>'),plus=svg('<path d="M5 12h14"/><path d="M12 5v14"/>');
@@ -81,7 +84,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  const editLabel={overview:'Edit details',items:'Edit items',settings:'Edit settings'};
  const plural=(n,word)=>n+' '+word+(n===1?'':'s');
  const kindOf=q=>q.displayType||({'Text entry':'Short answer','Extended text':'Extended response','Choice':'Multiple choice'}[q.type]||q.type||'Item');
- const editButton=(x,view)=>`<button type="button" class="btn btn-ghost btn-sm" data-edit-details="${esc(x.id)}">${pencil}${editLabel[view]}</button>`;
+ const editButton=(x,view)=>previewOnly?'':`<button type="button" class="btn btn-ghost btn-sm" data-edit-details="${esc(x.id)}">${pencil}${editLabel[view]}</button>`;
  const heading=(title)=>`<h3 class="text-heading font-semibold">${title}</h3>`;
  const pageHead=(title,edit='')=>`<div class="book-heading"><div>${heading(title)}</div>${edit}</div>`;
  function panel(x,view){
@@ -135,6 +138,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    behavior.querySelector('summary').tabIndex=settingsMedia.matches?0:-1;
    behavior.ontoggle=()=>{if(!behavior.isConnected)return;if(settingsMedia.matches)behaviorOpen[x.id]=behavior.open;else if(!behavior.open)behavior.open=true;};
   }
+  if(previewOnly)item.querySelectorAll('[data-book-setting],[data-book-toggle]').forEach(control=>control.disabled=true);
   if(view==='items')drawItem(item,x);
  }
  function drawItem(item,x){
@@ -245,6 +249,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   animations.at(-1).onfinish=finish;
  }
  function syncDelivery(){
+  if(previewOnly)return;
   time.value=m.settings?.limit||'5 minutes';
   const delivery=JSON.parse(localStorage.getItem('cogniaDeliverySessions')||'null');if(delivery){delivery.time=time.value;delivery.attempts=m.settings?.attempts==='2 attempts'?'2':m.settings?.attempts==='3 attempts'?'3':'1';localStorage.setItem('cogniaDeliverySessions',JSON.stringify(delivery))}
  }
@@ -257,6 +262,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   setup.open(initial,{expandSettings});
  }
  const persist=(syncTitle=true)=>{
+  if(previewOnly)return;
   if(syncTitle)m.title=model().title||m.title;
   m.settings=m.settings||{};
   m.tests.forEach(x=>{const d=detailsFor(x);d.instructions=instructions.value});
@@ -366,6 +372,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   const cancelDrag=()=>{pointer=null;dragged=null;clearDrop();};
   item.ondragstart=event=>event.preventDefault();
   item.onpointerdown=event=>{
+   if(previewOnly)return;
    const pick=event.target.closest('[data-book-pick]');
    if(!pick||event.button!==0||item.querySelector('.ad-curl'))return;
    pointer={id:event.pointerId,x:event.clientX,y:event.clientY,pick,rect:pick.getBoundingClientRect()};
@@ -409,7 +416,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
   item.onkeydown=event=>{
    if(event.key==='Escape'&&pointer){cancelDrag();event.preventDefault();return;}
    const pick=event.target.closest('[data-book-pick]');
-   if(pick&&event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){
+   if(!previewOnly&&pick&&event.altKey&&['ArrowUp','ArrowDown'].includes(event.key)){
     event.preventDefault();const from=Number(pick.dataset.bookPick);
     reorder(from,from+(event.key==='ArrowUp'?-1:1));
    }
@@ -431,11 +438,11 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
    const preview=event.target.closest('[data-book-full-preview]');
    if(preview){window.capLearnerPreview(t,{state:previewState[t.id]??={},onClose:()=>preview.focus({preventScroll:true})});return;}
    const toggle=event.target.closest('[data-book-toggle]');
-   if(toggle){m.settings={...m.settings,[toggle.dataset.bookToggle]:toggle.getAttribute('aria-checked')==='true'?toggle.dataset.off:toggle.dataset.on};persist();fill(item,t,'settings');item.querySelector('[data-book-toggle="'+toggle.dataset.bookToggle+'"]').focus();return;}
+   if(toggle&&!previewOnly){m.settings={...m.settings,[toggle.dataset.bookToggle]:toggle.getAttribute('aria-checked')==='true'?toggle.dataset.off:toggle.dataset.on};persist();fill(item,t,'settings');item.querySelector('[data-book-toggle="'+toggle.dataset.bookToggle+'"]').focus();return;}
    const edit=event.target.closest('[data-edit-details]');
    if(edit)editDetails(edit);
   };
-  item.onchange=event=>{const control=event.target.closest('[data-book-setting]');if(!control)return;m.settings={...m.settings,[control.dataset.bookSetting]:control.value};persist();fill(item,t,'settings');item.querySelector('[data-book-setting="'+control.dataset.bookSetting+'"]').focus();};
+  item.onchange=event=>{if(previewOnly)return;const control=event.target.closest('[data-book-setting]');if(!control)return;m.settings={...m.settings,[control.dataset.bookSetting]:control.value};persist();fill(item,t,'settings');item.querySelector('[data-book-setting="'+control.dataset.bookSetting+'"]').focus();};
   item.querySelector('.ad-test-tabs').onkeydown=event=>{
    const keys=['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'];
    if(!keys.includes(event.key))return;
@@ -490,7 +497,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node})=>{
  const bankedId=()=>'assessment-'+m.tests.map(x=>x.id).join('-')+'-banked';
  try{if(JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]').some(e=>e.id===bankedId()))paintBanked()}catch{}
  bankButton.addEventListener('click',e=>{if(bankButton.dataset.banked){e.stopPropagation();try{const archive=JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]');localStorage.setItem('cogniaAssessmentArchiveV1',JSON.stringify(archive.filter(x=>x.id!==bankedId())));const work=JSON.parse(localStorage.getItem('cogniaAssessmentWork')||'{}');delete work.banked;localStorage.setItem('cogniaAssessmentWork',JSON.stringify(work))}catch{}paintUnbanked();return}host.rjPersist?.();setTimeout(()=>{if(!e.defaultPrevented)paintBanked()})});
- draw();page.addEventListener('click',e=>{if(e.target.closest('a'))host.rjPersist?.()},true);
+ draw();if(previewOnly){hero.remove();page.querySelector('.actionbar')?.remove();}page.addEventListener('click',e=>{if(e.target.closest('a'))host.rjPersist?.()},true);
 };
 window.capReferenceAssign=page=>{
  page.classList.add('rj-assign');const hero=page.querySelector('.tf-hero');hero.querySelector('h1').textContent='Choose who gets it';hero.querySelector('p').textContent='Pick a class, select students, and set up one or more sessions.';const journey=document.createElement('section');journey.className='ra-journey';journey.setAttribute('aria-label','Assignment journey');journey.innerHTML='<h2>Journey</h2><nav class="ra-progress" aria-label="Assessment progress"><a href="CAP-T05-Questions.dc.html" class="done"><span><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5" /></svg></span>Create</a><i aria-hidden="true"></i><a href="CAP-T08-AudienceDelivery.dc.html" class="active" aria-current="step"><span>2</span>Assign</a><i aria-hidden="true"></i><a href="CAP-T09-ConfirmAssignment.dc.html"><span>3</span>Review</a></nav>';const assignProgress=journey.querySelector('.ra-progress');assignProgress.classList.add('tf-steps');assignProgress.setAttribute('aria-label','Assessment progress');hero.querySelector('.tf-steps')?.remove();hero.append(assignProgress);page.querySelector('.tf-top')?.remove();const back=page.querySelector('.tf-bottom .actionbar>a:first-child');if(back){back.textContent='Back';back.setAttribute('aria-label','Back to test details')}const form=page.querySelector('#deliveryForm'),left=form.querySelector('.reviewgrid>.formcard'),right=form.querySelector('.reviewgrid>.formcard:nth-child(2)'),cls=left.querySelector('#classId'),roster=left.querySelector('.roster-list');

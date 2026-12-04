@@ -4,7 +4,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const isQuestions=/CAP-T05-/.test(page),isSetup=page==='CAP-T04-Setup.dc.html',isReview=page==='CAP-T06-Review.dc.html';
  let model;try{model=JSON.parse(localStorage.getItem(storageKey));}catch{}
  if(!model?.tests?.length)model={title:'Fractions check',active:'test-1',tests:[{id:'test-1',title:'Fractions check',grade:'5',subject:'Mathematics',standard:'5.NF.A.1',page:'CAP-T05-Questions.dc.html',state:null,questions:null}]};
- const persist=()=>{if(page==='CAP-T10-Scheduled.dc.html')return;localStorage.setItem(storageKey,JSON.stringify(model));try{const legacy=JSON.parse(localStorage.getItem('cogniaAssessmentWork'))||{};legacy.tests=model.tests.length;localStorage.setItem('cogniaAssessmentWork',JSON.stringify(legacy));}catch{}};
+ const persist=()=>{if(page==='CAP-T10-Scheduled.dc.html'||(isReview&&new URLSearchParams(location.search).has('previewTest')))return;localStorage.setItem(storageKey,JSON.stringify(model));try{const legacy=JSON.parse(localStorage.getItem('cogniaAssessmentWork'))||{};legacy.tests=model.tests.length;localStorage.setItem('cogniaAssessmentWork',JSON.stringify(legacy));}catch{}};
  if(page==='CAP-T10-Scheduled.dc.html'){try{const scheduled=JSON.parse(localStorage.getItem('cogniaScheduledAssessmentTests'));if(scheduled?.tests?.length)model=scheduled;}catch{}}
  const active=()=>model.tests.find(t=>t.id===model.active)||model.tests[0];
  const count=t=>t.questions?.length??(t.state?.chosen?.length??3);

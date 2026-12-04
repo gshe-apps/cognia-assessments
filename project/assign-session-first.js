@@ -93,7 +93,7 @@
     page.classList.add('allocation-page', 'assign-b-page', 'assign-session-review');
     const hero = page.querySelector('.tf-hero');
     hero.classList.add('allocation-hero');
-    hero.querySelector('h1').textContent = 'Assign to learners and sessions';
+    hero.querySelector('h1').textContent = 'Assign assessment';
     hero.querySelector('p')?.remove();
     page.querySelector('.tf-top')?.remove();
     window.capRenderAssessmentProgress?.(hero.querySelector('.tf-steps'), 3, ['href="CAP-T04-Setup.dc.html"', 'href="CAP-T05-Questions.dc.html"', 'href="CAP-T06-Review.dc.html?stage=details"']);

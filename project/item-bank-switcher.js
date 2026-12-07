@@ -432,7 +432,7 @@
     for(const item of items){const subject=/ela|english/i.test(item.subject||'')?'English':'Mathematics',group=String(item.grade||'5')+':'+subject;if(!groups.has(group))groups.set(group,{grade:String(item.grade||'5'),subject,items:[]});groups.get(group).items.push(item);}
     const tests=[...groups.values()].map((group,index)=>{const questions=group.items.map(bankQuestion),id='test-'+Date.now()+'-'+index;return {id,title:'New test'+(groups.size>1?' '+(index+1):''),grade:group.grade,subject:group.subject,standard:group.items[0].std||'',page:group.subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',questions,state:{chosen:questions.map(q=>q.id),written:Object.fromEntries(questions.map(q=>[q.id,q])),edits:{}}};});
     if(!tests.length)return;window.capPreserveAssessment?.();
-    try{localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:'New classroom assessment',active:tests[0].id,origin:'builder',tests}));localStorage.removeItem('cogniaDeliverySessions');}catch{instance.setState({ibBulkNotice:'Couldn’t start the assessment. Please try again.'});return;}
+    try{localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:'New classroom assessment',active:tests[0].id,origin:'builder',tests,intent:window.capItemIntentContext||null}));localStorage.removeItem('cogniaDeliverySessions');}catch{instance.setState({ibBulkNotice:'Couldn’t start the assessment. Please try again.'});return;}
     location.href='CAP-T04-Setup.dc.html';
    }
    function editableItemTargets(){

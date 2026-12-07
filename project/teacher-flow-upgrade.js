@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!step)return;
  const key='cogniaAssessmentTestsV1',archiveKey='cogniaAssessmentArchiveV1',workKey='cogniaAssessmentWork';
  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
- const arrowLeft=svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),check=svg('<path d="M20 6 9 17l-5-5"/>');
+ const arrowLeft=svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),check=svg('<path d="M20 6 9 17l-5-5"/>'),saveIcon=svg('<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7H7v7M7 3v5h8"/>');
  const stored=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
  const readJSON=(k,f)=>{try{return JSON.parse(stored(k))??f}catch{return f}};
  const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
@@ -143,12 +143,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  function paintDraft(button,saved){
   if(button.getAttribute('aria-pressed')===String(saved))return;
   button.setAttribute('aria-pressed',String(saved));
-  button.classList.toggle('btn-outline',!saved);button.classList.toggle('tf-draft-saved',saved);
-  button.innerHTML=saved?check+'Draft saved':'Save as draft';
-  button.title=saved?'Click to unsave this draft':'';
+  button.classList.remove('btn-outline','tf-draft-saved');button.classList.add('btn-ghost','btn-icon');
+  button.innerHTML=saved?check:saveIcon;
+  button.setAttribute('aria-label',saved?'Draft saved. Click to unsave':'Save as draft');
+  button.title=saved?'Draft saved. Click to unsave':'Save as draft';
  }
  function draftButton(){
-  const button=document.createElement('button');button.type='button';button.className='btn btn-outline btn-lg tf-bar-draft';button.dataset.tfDraft='';
+  const button=document.createElement('button');button.type='button';button.className='btn btn-ghost btn-icon btn-lg tf-bar-draft';button.dataset.tfDraft='';
   button.addEventListener('click',()=>{const saved=button.getAttribute('aria-pressed')!=='true';setSaved(saved);paintDraft(button,saved)});
   return button;
  }
@@ -162,6 +163,17 @@ document.addEventListener('DOMContentLoaded',()=>{
     if(a.dataset.tfBack&&a.getAttribute('href')===href&&a.querySelector('svg')&&a.textContent.trim()==='Back')return;
     a.dataset.tfBack='1';a.href=href;a.removeAttribute('title');a.removeAttribute('aria-label');a.innerHTML=arrowLeft+'Back';
    });
+   const back=bar.querySelector('button[data-tf-back]')||[...bar.querySelectorAll('a:not(.solid)')].find(a=>a.dataset.tfBack||/^back\b/i.test(a.textContent.trim()));
+   const title=document.querySelector('.tf-hero h1,.confirm-heading h1');
+   if(back&&title){
+    back.hidden=true;
+    let row=title.closest('.tf-step-heading');
+    if(!row){row=document.createElement('div');row.className='tf-step-heading';title.before(row);row.append(title);}
+    let arrow=row.querySelector('[data-step-back]');
+    if(!arrow){arrow=document.createElement('button');arrow.type='button';arrow.className='btn btn-ghost btn-icon';arrow.dataset.stepBack='';arrow.setAttribute('aria-label','Back to previous step');arrow.innerHTML=arrowLeft;row.prepend(arrow);}
+    arrow.onclick=()=>back.click();
+    const heading=row.closest('header');heading?.querySelectorAll('a[aria-label^="Back to"]').forEach(a=>{a.hidden=true;});
+   }
    const label=step<4?'Continue':'Assign assessment';
    bar.querySelectorAll('.solid').forEach(b=>{if(b.textContent.trim()!==label)b.textContent=label});
   }

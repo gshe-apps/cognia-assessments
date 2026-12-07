@@ -3,7 +3,7 @@
 // Items through localStorage (cogniaAssessmentIntentV1). client-connected-feedback.js renders the page and calls in here.
 (function () {
   const KEY = 'cogniaAssessmentIntentV1', HANDOFF = 'capTestIntentHandoffV1';
-  const state = {editing:false, draft:null, loading:false, evalId:null, askError:false};
+  const state = {editing:false, draft:null, loading:false, evalId:null, askError:false, adjust:false};
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
   const svg = path => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
   const icons = {
@@ -33,29 +33,47 @@
   const field = (id, label, key, html) => `<div class="field"><label class="label" for="${id}">${label}</label><select class="select select-md" id="${id}" data-intent-field="${key}">${html}</select></div>`;
   const topicLabel = g => { const t = E().topics[g]; return t ? t.charAt(0).toUpperCase() + t.slice(1) : g; };
 
-  // 1 and 2: the intent input, or the interpretation of a submitted intent with its editable context.
+  // 1 and 2: one intent line (label, full-width input, Find tests beside it). Below it, how the intent was read, with
+  // the context fields one click away, and a question when the grade or topic is missing.
   function intentHtml() {
-    const i = intent(), e = E();
-    if (!i || state.editing) {
-      const examples = Object.entries({ready:'Check whether my learners are ready to move on from ', gaps:'Identify learning gaps in ', understand:'Check whether my learners understand ', solve:'Assess how my learners apply what they know about '})
-        .map(([k, text]) => `<button type="button" class="btn btn-outline" data-intent-example="${esc(text)}">${esc(e.purposes[k].testExample)}</button>`).join('');
-      return `<section class="card ib-intent-card" aria-labelledby="tests-intent-title"><div class="card-content ib-intent-content"><form class="ib-intent-ask" id="tests-intent-form" novalidate>
-        <h2 class="text-body-base font-semibold" id="tests-intent-title"><label for="tests-intent-text">What do you want to establish about your learners?</label></h2>
-        <input class="input" type="text" id="tests-intent-text" placeholder="Describe what you want to understand about your learners" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(state.draft ?? i?.text ?? '')}">
-        ${state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish, or pick an example.</p>' : ''}
-        <div class="ib-intent-row"><div class="ib-examples" role="group" aria-label="Examples">${examples}</div><div class="ib-intent-submit">${i ? '<button type="button" class="btn btn-ghost" data-intent-cancel>Cancel</button>' : ''}<button type="submit" class="btn">Find tests</button></div></div>
-      </form></div></section>`;
+    const i = intent(), e = E(), value = state.draft ?? i?.text ?? '';
+    const examples = !i && !value ? `<div class="ib-examples" role="group" aria-label="Examples">${Object.entries({ready:'Check whether my learners are ready to move on from ', gaps:'Identify learning gaps in ', understand:'Check whether my learners understand ', solve:'Assess how my learners apply what they know about '})
+      .map(([k, text]) => `<button type="button" class="btn btn-ghost btn-sm" data-intent-example="${esc(text)}">${esc(e.purposes[k].testExample)}</button>`).join('')}</div>` : '';
+    let below = '';
+    if (i && !state.editing) {
+      const subjects = [...new Set(pool().map(it => it.subject))].sort(), areas = i.goal ? e.focusFor(i) : [];
+      const alert = !i.goal ? `<div class="alert alert-warning" role="status">${icons.warn}<div class="alert-title">Which topic do you want to assess?</div><div class="alert-description">We couldn’t match what you wrote to a topic in the library. Choose a topic below, or reword your intent.</div></div>`
+        : !i.grade ? `<div class="alert alert-warning" role="status">${icons.warn}<div class="alert-title">Which grade are your learners in?</div><div class="alert-description">${i.askedGrade ? 'There are no Grade ' + esc(i.askedGrade) + ' tests or items on ' + esc(e.topics[i.goal] || 'this topic') + ' yet. ' : 'You didn’t mention a grade. '}Choose one below to see matching tests.</div></div>` : '';
+      const open = state.adjust || !!alert;
+      below = `<div class="tests-intent-read"><p class="text-body-small text-muted-foreground">${i.goal ? 'Read as: ' + esc(e.objective(i)) : 'We need a little more detail to find tests.'}</p><button type="button" class="btn btn-ghost btn-sm" data-intent-adjust aria-expanded="${open}" aria-controls="tests-intent-fields">${open ? 'Hide details' : 'Adjust'}</button></div>${alert}
+        ${open ? `<div class="ib-intent-fields" id="tests-intent-fields">${field('tests-intent-purpose', 'Focus', 'purpose', options(Object.keys(e.purposes), i.purpose, k => e.purposes[k].label))}${field('tests-intent-subject', 'Subject', 'subject', options(subjects, i.subject, e.subjectName, 'Choose subject'))}${field('tests-intent-grade', 'Grade', 'grade', options(gradesFor(i.subject), i.grade, g => 'Grade ' + g, 'Choose grade'))}${field('tests-intent-goal', 'Topic', 'goal', options(e.goals(pool(), i.subject, i.grade).filter(g => e.topics[g]), i.goal, topicLabel, 'Choose topic'))}</div>${areas.length ? `<p class="text-body-small text-muted-foreground">Focus areas: ${esc(areas.join(', '))}</p>` : ''}` : ''}`;
     }
-    const subjects = [...new Set(pool().map(it => it.subject))].sort();
-    const alerts = !i.goal ? `<div class="alert alert-warning" role="status">${icons.warn}<div class="alert-title">Which topic do you want to assess?</div><div class="alert-description ib-alert-body"><p class="text-body-small">We couldn’t match what you wrote to a topic in the library. Choose a topic above, or edit what you wrote.</p><div class="ib-inline-actions"><button type="button" class="btn btn-outline btn-sm" data-intent-edit>Edit</button></div></div></div>`
-      : !i.grade ? `<div class="alert alert-warning" role="status">${icons.warn}<div class="alert-title">Which grade are your learners in?</div><div class="alert-description">${i.askedGrade ? 'There are no Grade ' + esc(i.askedGrade) + ' tests or items on ' + esc(e.topics[i.goal] || 'this topic') + ' yet. ' : 'You didn’t mention a grade. '}Choose one above to see recommended tests.</div></div>` : '';
-    const areas = i.goal ? e.focusFor(i) : [];
-    return `<section class="card ib-intent-card" aria-labelledby="tests-objective-label"><div class="card-content ib-intent-content">
-      <div class="ib-summary-head"><div class="ib-summary-copy"><p class="text-body-small text-muted-foreground" id="tests-objective-label">Your assessment intent</p><p class="text-body-base font-semibold">${esc(e.objective(i) || 'Tell us which topic you want to assess.')}</p>${i.text ? `<p class="text-body-small text-muted-foreground">You asked: “${esc(i.text)}”</p>` : ''}</div>
-      <div class="ib-summary-actions"><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Edit</button><button type="button" class="btn btn-ghost btn-sm" data-intent-clear>Clear</button></div></div>
-      <div class="ib-intent-fields">${field('tests-intent-purpose', 'Focus', 'purpose', options(Object.keys(e.purposes), i.purpose, k => e.purposes[k].label))}${field('tests-intent-subject', 'Subject', 'subject', options(subjects, i.subject, e.subjectName, 'Choose subject'))}${field('tests-intent-grade', 'Grade', 'grade', options(gradesFor(i.subject), i.grade, g => 'Grade ' + g, 'Choose grade'))}${field('tests-intent-goal', 'Topic', 'goal', options(e.goals(pool(), i.subject, i.grade).filter(g => e.topics[g]), i.goal, topicLabel, 'Choose topic'))}</div>
-      ${areas.length ? `<div class="ib-summary-copy"><p class="text-body-small text-muted-foreground">Relevant assessment focus</p><p class="text-body-small">${esc(areas.join(', '))}</p></div>` : ''}
-      ${alerts}</div></section>`;
+    return `<section class="tests-intent-bar" aria-labelledby="tests-intent-title"><form class="tests-intent-form" id="tests-intent-form" novalidate>
+      <label class="text-body-base font-semibold" id="tests-intent-title" for="tests-intent-text">Your assessment intent</label>
+      <div class="tests-intent-row"><input class="input input-md" type="text" id="tests-intent-text" placeholder="Describe what you want to establish about your learners" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(value)}">
+        ${i || value ? `<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon" data-intent-clear aria-label="Clear intent">${icons.close}</button><span class="tooltip" role="tooltip">Clear intent</span></span>` : ''}
+        <button type="submit" class="btn">Find tests${svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>')}</button></div>
+      ${state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish, or pick an example.</p>' : ''}
+      ${examples}${below}
+    </form></section>`;
+  }
+
+  // Test cards: one premium card for every list (library, My tests and matches), so the library reads as one product.
+  const folder = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
+  function tile(f, opts) {
+    const qs = (f.questions || f.items || []).length, ev = opts.ev, minutes = qs * 2;
+    const desc = ev ? ev.measures : (opts.description || f.description || '');
+    const action = ev ? `<button type="button" class="btn btn-outline tests-tile-action" data-eval-test="${esc(f.id)}" aria-expanded="${state.evalId === f.id}" aria-controls="tests-eval">Preview test</button>`
+      : `<a class="btn btn-outline tests-tile-action" href="${esc(opts.href)}" data-al-select="${esc(f.id)}">Preview test</a>`;
+    const fit = ev ? {strong:'Covers every focus area', usable:'Covers every focus area, some lightly', partial:'Covers ' + ev.covered.length + ' of ' + ev.rows.length + ' focus areas'}[ev.fit] : '';
+    return `<li><article class="card tests-tile${state.evalId === f.id ? ' card-selected' : ''}" aria-labelledby="tests-tile-${esc(f.id)}"><div class="card-content tests-tile-body">
+      <span class="tests-tile-icon text-muted-foreground">${svg(folder)}</span>
+      <div class="tests-tile-copy"><h3 class="text-body-base font-semibold" id="tests-tile-${esc(f.id)}">${esc(f.title)}</h3>${desc ? `<p class="text-body-small text-muted-foreground tests-tile-desc" title="${esc(desc)}">${esc(desc)}</p>` : ''}</div>
+      <div class="tests-tile-tags"><span class="badge badge-secondary">Grade ${esc(f.grade)}</span><span class="badge badge-secondary">${esc(f.subject)}</span>${f.demo ? '<span class="badge badge-outline">Demonstration</span>' : ''}</div>
+      <div class="tests-tile-facts text-body-small"><span>${svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/>')}${qs} ${qs === 1 ? 'item' : 'items'}</span>${qs ? `<span title="Estimated at about 2 minutes per item">${svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')}<span class="sr-only">Estimated </span>~${minutes} min</span>` : ''}</div>
+      ${ev ? `<div class="tests-tile-fit"><p class="text-body-small font-semibold">${esc(fit)}</p>${ev.gap ? `<p class="text-body-small text-muted-foreground">${esc(ev.gap)}</p>` : ''}</div>` : ''}
+      ${action}
+    </div></article></li>`;
   }
 
   // 3 and 4: recommended tests, the overall match summary and the evaluation panel.
@@ -65,17 +83,7 @@
     const cards = r.matches.map(ev => card(ev)).join('');
     return {summary, cards, count:r.matches.length, empty:!r.matches.length};
   }
-  function card(ev) {
-    const f = ev.test, fit = {strong:'Covers every focus area', usable:'Covers every focus area, some lightly', partial:'Partial match'}[ev.fit];
-    const icon = window.cogniaTopicIcons?.[f.topicIcon];
-    return `<li><article class="card tests-rec-card${state.evalId === f.id ? ' card-selected' : ''}" aria-labelledby="tests-rec-${esc(f.id)}"><div class="card-content tests-rec-body">
-      <div class="tests-card-head">${icon ? `<span class="item-media item-media-icon tests-card-icon" aria-hidden="true">${svg(icon)}</span>` : ''}<div class="tests-card-title"><h3 class="text-body-base font-semibold" id="tests-rec-${esc(f.id)}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground tests-card-meta"><span>Grade ${esc(f.grade)}</span><span>${esc(f.subject)}</span><span>${ev.questions} ${ev.questions === 1 ? 'item' : 'items'}</span></p></div></div>
-      <p class="text-body-small">${esc(ev.measures)}</p>
-      <p class="text-body-small"><span class="font-semibold">Why this test?</span> ${esc(ev.why)}</p>
-      ${ev.gap ? `<p class="text-body-small text-muted-foreground"><span class="font-semibold">Potential gap</span> ${esc(ev.gap)}</p>` : ''}
-      <div class="tests-rec-foot"><span class="text-body-small text-muted-foreground">${fit}${f.demo ? ', demonstration test' : ''}</span><button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(f.id)}" aria-expanded="${state.evalId === f.id}" aria-controls="tests-eval">Preview test</button></div>
-    </div></article></li>`;
-  }
+  function card(ev) { return tile(ev.test, {ev}); }
   function evaluation(list) {
     const f = state.evalId && list.find(t => t.id === state.evalId);
     if (!f || !complete()) return '';
@@ -118,7 +126,8 @@
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
       if (t.dataset.intentExample != null) { state.draft = t.dataset.intentExample; const f = document.getElementById('tests-intent-text'); if (f) { f.value = state.draft; f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
-      if (t.hasAttribute('data-intent-edit')) { state.editing = true; state.draft = intent()?.text || ''; ctx.rerender(); focusIntent(); return; }
+      if (t.hasAttribute('data-intent-adjust')) { state.adjust = !state.adjust; ctx.rerender(); requestAnimationFrame(() => document.querySelector('[data-intent-adjust]')?.focus()); return; }
+      if (t.hasAttribute('data-intent-edit')) { state.editing = false; state.adjust = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-cancel')) { Object.assign(state, {editing:false, draft:null, askError:false}); ctx.rerender(); return; }
       if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null}); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
       if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); state.evalId = t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
@@ -131,5 +140,5 @@
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && state.evalId) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); } });
   }
 
-  window.capTestsIntent = {state, intent, complete, intentHtml, recommended, evaluation, bind, setContext:c => { ctx = c; }};
+  window.capTestsIntent = {state, intent, complete, intentHtml, recommended, evaluation, bind, tile, setContext:c => { ctx = c; }};
 })();

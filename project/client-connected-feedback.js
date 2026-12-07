@@ -426,9 +426,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   /* 7 Dec 2026: the intent-led layer (tests-intent.js) adds the intent, Recommended tests and the test evaluation. */
   const TI=window.capTestsIntent&&window.capItemIntent?window.capTestsIntent:null;
   if(TI){
-   if(!libState.sourcePicked&&TI.complete()&&libState.source==='library')libState.source='recommended';
-   if(libState.source==='recommended'&&!TI.complete())libState.source='library';
-   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.sourcePicked=false;libState.source='recommended';},leaveRecommended:()=>{libState.source='library';}});
+   if(libState.source==='recommended')libState.source='library';
+   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';}});
   }
   root.innerHTML=`
    <header class="al-page-heading tests-page-heading">
@@ -436,7 +435,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     <a class="btn btn-ghost" href="CAP-T04-Setup.dc.html" data-create-test data-intent-create>${svg('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create test</a>
    </header>
    ${TI?TI.intentHtml():''}
-   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source">${TI&&TI.complete()?`<button class="tab" id="test-recommended-tab" type="button" role="tab" data-test-source="recommended" aria-selected="${libState.source==='recommended'}" tabindex="${libState.source==='recommended'?0:-1}" aria-controls="test-source-panel">Recommended</button>`:''}<button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><div class="tests-toolbar-end">
+   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><div class="tests-toolbar-end">
      <div class="search search-md" role="search">
       ${searchIcon.replace('<svg','<svg class="search-icon"')}
       <input class="input search-input" id="form-search" type="search" placeholder="${libState.source==='banked'?'Search my tests':'Search test library'}" aria-label="${libState.source==='banked'?'Search my tests':'Search test library'}" autocomplete="off">
@@ -453,8 +452,8 @@ document.addEventListener('DOMContentLoaded',()=>{
       </div>
      </div>
    </div></div>
-   ${TI?`<div class="ib-list-heading"><div class="ib-summary-copy"><h2 class="text-body-base font-semibold" id="tests-list-title">${libState.source==='recommended'?'Recommended tests':libState.source==='banked'?'My tests':'Test library'}</h2><p class="text-body-small text-muted-foreground">${libState.source==='recommended'?'Tests that help establish what you want to understand about your learners.':libState.source==='banked'?'Tests you have saved from your assessments.':'Browse every test. Use search and filters to narrow it down.'}</p></div><span class="text-body-small text-muted-foreground" id="tests-count" role="status" aria-live="polite"></span></div><div id="tests-match-host"></div>`:''}
-   <div class="tests-intent-layout" id="test-source-panel"><ul class="${libState.source==='recommended'?'tests-rec-grid':'tests-card-grid'}" id="form-results" aria-label="Tests"></ul><div id="tests-eval-host"></div></div>`;
+   ${TI?`<div class="tests-found"><p class="text-body-base font-semibold" id="tests-count" role="status" aria-live="polite"></p></div><div id="tests-match-host"></div>`:''}
+   <div class="tests-intent-layout" id="test-source-panel"><ul class="tests-tile-grid" id="form-results" aria-label="Tests"></ul><div id="tests-eval-host"></div></div>`;
   const $=selector=>root.querySelector(selector);
   const search=$('#form-search'),filters=$('#al-filters');
   let panel=null;
@@ -497,28 +496,24 @@ document.addEventListener('DOMContentLoaded',()=>{
   function draw(){
    const term=libState.term.trim().toLowerCase(),usage=read('cogniaLibraryUsageV1',{});
    const countEl=$('#tests-count'),matchHost=$('#tests-match-host'),evalHost=$('#tests-eval-host');
-   if(TI&&libState.source==='recommended'){
+   if(TI&&libState.source==='library'&&TI.complete()){
     const filtered=forms.filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))&&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)&&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format)));
-    if(TI.state.loading){$('#form-results').innerHTML='<li class="tests-card-empty" aria-busy="true"><p class="sr-only" role="status">Matching tests to your intent</p></li>'+[1,2].map(()=>'<li aria-hidden="true"><div class="card tests-rec-card"><div class="card-content tests-rec-body"><div class="skeleton ib-skeleton-title"></div><div class="skeleton ib-skeleton-line"></div><div class="skeleton ib-skeleton-line"></div></div></div></li>').join('');if(countEl)countEl.textContent='';if(matchHost)matchHost.innerHTML='';if(evalHost)evalHost.innerHTML='';return;}
+    if(TI.state.loading){$('#form-results').innerHTML='<li class="tests-card-empty" aria-busy="true"><p class="sr-only" role="status">Matching tests to your intent</p></li>'+[1,2,3].map(()=>'<li aria-hidden="true"><div class="card tests-tile"><div class="card-content tests-tile-body"><div class="skeleton ib-skeleton-title"></div><div class="skeleton ib-skeleton-line"></div><div class="skeleton ib-skeleton-line"></div></div></div></li>').join('');if(countEl)countEl.textContent='';if(matchHost)matchHost.innerHTML='';if(evalHost)evalHost.innerHTML='';return;}
     const rec=TI.recommended(filtered);
-    if(countEl)countEl.textContent=rec.count+(rec.count===1?' test':' tests');
+    if(countEl)countEl.textContent=rec.count+(rec.count===1?' test found':' tests found');
     if(matchHost)matchHost.innerHTML=rec.summary;
-    $('#form-results').innerHTML=rec.cards||((term||libState.grade||libState.subject||libState.dok||libState.format)?`<li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span><p class="empty-title">No recommended tests match your filters</p><p>Clear your search or filters to see every recommended test.</p><button type="button" class="btn btn-outline" data-clear-library>Clear filters</button></div></li>`:'');
+    $('#form-results').innerHTML=rec.cards||((term||libState.grade||libState.subject||libState.dok||libState.format)?`<li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span><p class="empty-title">No matching tests fit your filters</p><p>Clear your search or filters to see every matching test.</p><button type="button" class="btn btn-outline" data-clear-library>Clear filters</button></div></li>`:'');
     if(evalHost)evalHost.innerHTML=TI.evaluation(forms);
     $('#test-source-panel').classList.toggle('is-evaluating',!!evalHost?.innerHTML);
     return;
    }
-   if(matchHost)matchHost.innerHTML='';if(evalHost)evalHost.innerHTML='';
+   if(matchHost)matchHost.innerHTML='';if(evalHost)evalHost.innerHTML='';$('#test-source-panel').classList.remove('is-evaluating');
    const matches=(libState.source==='banked'?bankedTests:forms).filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))
     &&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)
     &&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format)))
     .sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
-   if(countEl)countEl.textContent=matches.length+(matches.length===1?' test':' tests');
-   $('#form-results').innerHTML=matches.length?matches.map(form=>`
-    <li><a class="card-link card-link-raised" href="${escape(testUrl(form.id))}" data-al-select="${escape(form.id)}" aria-label="Preview test: ${escape(form.title)}"><article class="card tests-card"><div class="card-content tests-card-body">
-     <div class="tests-card-head"><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${escape(form.title)}">${escape(form.title)}</h2><p class="text-body-small text-muted-foreground tests-card-meta"><span>Grade ${escape(form.grade)}</span><span>${escape(form.subject)}</span></p></div></div>
-     <div class="tests-card-footer"><span class="text-body-small font-semibold assessment-table-fact">${svg('<path d="M3 5h.01" /> <path d="M3 12h.01" /> <path d="M3 19h.01" /> <path d="M8 5h13" /> <path d="M8 12h13" /> <path d="M8 19h13" />')}${itemCount(form.questions.length)}</span>${form.standard?`<span class="badge ${standardBadgeOf(form)}" title="Standard">${escape(form.standard)}</span>`:''}</div>
-    </div></article></a></li>`).join(''):`
+   if(countEl)countEl.textContent=matches.length+(matches.length===1?' test found':' tests found');
+   $('#form-results').innerHTML=matches.length?matches.map(form=>TI?TI.tile(form,{href:testUrl(form.id),description:descriptionOf(form)}):'').join(''):`
     <li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span>
      <p class="empty-title">${libState.source==='banked'&&!bankedTests.length?'No saved tests yet':'No tests match'}</p><p>${libState.source==='banked'&&!bankedTests.length?'Your saved tests will appear here.':'Try a different search or clear your filters.'}</p>
      <button type="button" class="btn btn-outline" data-clear-library>Clear filters</button>

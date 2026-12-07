@@ -75,5 +75,8 @@ window.capItemBankData = function () {
       why: 'Distractors are common meanings students guess when they skip the surrounding sentence.',
       rationale: 'In the passage the town rebuilds after the storm, which signals recovering quickly.',
       assoc: [['Vocabulary Check', 'Grade 6 ELA']] },
+    { id:'intent-fractions-1', grade:'5', subject:'Maths', type:MC, std:'5.NF.A.1', status:'Active', edited:'12/7/26', stem:'What is 2/3 + 1/4?', opts:['3/7','11/12','3/12','8/12'], correct:[1], req:'Standard 5.NF.A.1, depth of knowledge 1, worth 1 point. Checks addition with unlike denominators.', benefit:'Checks addition with unlike denominators.', rationale:'Find a common denominator of 12: 8/12 + 3/12 = 11/12.', assoc:[] },
+    { id:'intent-fractions-2', grade:'5', subject:'Maths', type:MC, std:'5.NF.A.2', status:'Active', edited:'12/7/26', stem:'Mia uses 1/2 cup and 1/3 cup of flour. How much altogether?', opts:['2/5 cup','5/6 cup','1/6 cup','2/6 cup'], correct:[1], req:'Standard 5.NF.A.2, depth of knowledge 2, worth 1 point. Applies fraction addition in context.', benefit:'Applies fraction addition in context.', rationale:'3/6 + 2/6 = 5/6 cup.', assoc:[] },
+    { id:'intent-fractions-3', grade:'5', subject:'Maths', type:TX, std:'5.NF.A.1', status:'Active', edited:'12/7/26', stem:'A learner says 1/2 + 1/3 = 2/5. Explain the error.', sample:'The learner added the numerators and denominators directly. Convert to sixths: 3/6 + 2/6 = 5/6.', req:'Standard 5.NF.A.1, depth of knowledge 2, worth 2 points. Checks reasoning about a common misconception.', benefit:'Checks reasoning about a common misconception.', rationale:'Fractions must have a common denominator before adding.', assoc:[] },
   ];
 };

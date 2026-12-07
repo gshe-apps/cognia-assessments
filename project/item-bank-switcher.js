@@ -476,16 +476,17 @@
    }
    function createBankItem(openPage=false){
     if(!openPage){const url=new URL(location.href);url.searchParams.set('view','create');url.searchParams.set('from',instance.state?.ibSource==='mine'?'mine':'library');location.assign(url.pathname+url.search);return;}
-    const backUrl=new URL(location.href);backUrl.searchParams.delete('view');backUrl.searchParams.delete('from');backUrl.searchParams.delete('preview');if(sourceQuery.get('from')==='mine')backUrl.searchParams.set('view','mine');
+    const backUrl=new URL(location.href);backUrl.searchParams.delete('view');backUrl.searchParams.delete('from');backUrl.searchParams.delete('preview');backUrl.searchParams.delete('adapt');if(sourceQuery.get('from')==='mine')backUrl.searchParams.set('view','mine');
     const leave=()=>location.assign(backUrl.pathname+backUrl.search);
     const dialog=element('<div class="page item-author-page"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="qc-manual"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
     itemAuthorPage=dialog;document.querySelector('main').replaceChildren(dialog);document.title='Teacher · Create Item';
     // 7 Dec: Grade and Subject sit in the item form's Item details step, before Item type (split layout).
     const detailFields=[element('<div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div>'),element('<div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div>')];
     const host=dialog.querySelector('.qc-manual'),grade=detailFields[0].querySelector('select'),subject=detailFields[1].querySelector('select');
+    const adapted=instance.ibData().find(it=>it.id===sourceQuery.get("adapt"));if(adapted){grade.value=adapted.grade;subject.value=adapted.subject;dialog.querySelector("#create-item-title").textContent="Adapt item";}
     let editor=null,options=null;
     const mountEditor=()=>{
-     const draft=options?.draft?structuredClone(options.draft):undefined;
+     const draft=options?.draft?structuredClone(options.draft):adapted?{type:"Multiple choice",stem:adapted.stem,options:adapted.opts||[],correct:adapted.correct?.[0]??null,standard:adapted.std,dok:adapted.req?.match(/depth of knowledge\s+(\d+)/i)?.[1]||"2",points:adapted.req?.match(/(\d+) points?/i)?.[1]||"1",mis:["","","",""],editing:[false,false,false,false],components:[],supports:{language:{on:false,text:"",words:""},visual:{on:false},read:{on:false},hint:{on:false,text:""},extension:{on:false,text:""}},suggest:"",undoStem:"",editId:null}:undefined;
      editor?.destroy();host.replaceChildren();
      const standards=Object.entries(STANDARD_DESCRIPTIONS).filter(([code])=>subject.value==='ELA'?new RegExp('^[A-Z]+[.]'+grade.value+'[.]').test(code):code.startsWith(grade.value+'.')).map(([code,description])=>[code,description,description]);
      if(!standards.length)standards.push(['','No standard selected','']);
@@ -506,6 +507,12 @@
    }
    if(sourceQuery.get('view')==='create')createBankItem(true);
    const bulkItems=()=>{const all=instance.ibData();return (instance.state.ibBulkIds||[]).map(id=>all.find(item=>item.id===id)).filter(Boolean);};
+   function adaptOtherItem(item){
+    const dialog=element('<dialog class="dialog" aria-label="Adapt item"><div class="dialog-header"><h2 class="dialog-title">Adapt item</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close">'+icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')+'</button></div><form class="form"><div class="dialog-body"><div class="field"><label class="label" for="adapt-stem">Question</label><textarea class="textarea" id="adapt-stem" required>'+esc(item.stem)+'</textarea></div>'+(item.opts?item.opts.map((opt,i)=>'<div class="field"><label class="label" for="adapt-option-'+i+'">Answer '+String.fromCharCode(65+i)+'</label><input class="input" id="adapt-option-'+i+'" value="'+esc(opt)+'" required><label class="check"><input class="checkbox" type="'+(item.type==='Multi-select'?'checkbox':'radio')+'" name="adapt-correct" value="'+i+'" '+(item.correct?.includes(i)?'checked':'')+'>Correct answer</label></div>').join(''):'<div class="field"><label class="label" for="adapt-sample">Sample response</label><textarea class="textarea" id="adapt-sample">'+esc(item.sample||'')+'</textarea></div>')+'</div><div class="dialog-footer"><button type="button" class="btn btn-ghost dialog-close">Cancel</button><button type="submit" class="btn">Save item</button></div></form></dialog>');
+    document.body.append(dialog);dialog.querySelectorAll('.dialog-close').forEach(btn=>btn.onclick=()=>dialog.close());dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.querySelector('form').onsubmit=e=>{e.preventDefault();const stem=dialog.querySelector('#adapt-stem').value.trim();if(!stem)return;const copy={...structuredClone(item),stem,id:'own-item-'+Date.now(),bankId:'mine-items',sourceItemId:item.id,status:'Draft'};if(item.opts){copy.opts=item.opts.map((_,i)=>dialog.querySelector('#adapt-option-'+i).value);copy.correct=[...dialog.querySelectorAll('[name="adapt-correct"]:checked')].map(el=>Number(el.value));if(!copy.correct.length)return;}else copy.sample=dialog.querySelector('#adapt-sample').value;try{const saved=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...saved,copy]));location.assign('CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(copy.id)+'&preview=1');}catch{alert('Could not save this item.');}};
+    dialog.showModal();
+   }
    function saveBulkItems(){
     const items=bulkItems();if(!items.length)return;
     try{const saved=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]'),now=Date.now();let count=0;
@@ -552,6 +559,10 @@
    document.addEventListener('click',event=>{
     if(event.target.closest('[data-bulk-start]')){const items=bulkItems();if(items.length)newAssessmentWithItem(items);return;}
     if(event.target.closest('[data-bulk-save]')){saveBulkItems();return;}
+        const savePreview=event.target.closest('[data-save-preview-item]');
+    if(savePreview){const item=instance.ibData().find(it=>it.id===savePreview.dataset.savePreviewItem);if(!item)return;try{const saved=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');if(!item.bankId&&!saved.some(it=>it.sourceItemId===item.id)){saved.push({...structuredClone(item),id:'saved-item-'+Date.now(),sourceItemId:item.id,bankId:'mine-items'});localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify(saved));}instance.setState({ibPreviewSaveRefresh:Date.now()});}catch{alert('Could not save the item. Please try again.');}return;}
+    const adaptPreview=event.target.closest('[data-adapt-item]');
+    if(adaptPreview){const item=instance.ibData().find(it=>it.id===adaptPreview.dataset.adaptItem);if(!item)return;if(item.type!=='Multiple choice'){adaptOtherItem(item);return;}const url=new URL(location.href);url.searchParams.set('view','create');url.searchParams.set('from',instance.state?.ibSource==='mine'?'mine':'library');url.searchParams.set('adapt',item.id);location.assign(url.pathname+url.search);return;}
     if(event.target.closest('[data-create-bank-item]')){createBankItem();return;}
     // 30 Nov: Use item, New assessment: start a new assessment whose first test holds this item, then go to Test setup.
     const fresh=event.target.closest('[data-new-bank-assessment]');

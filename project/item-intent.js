@@ -37,7 +37,10 @@
     const grade = (t.match(/grade\s*(\d{1,2})|(\d{1,2})(?:st|nd|rd|th)[ -]grade/) || []).slice(1).find(Boolean) || '';
     const hit = goalKeys.find(([re, goal]) => re.test(t) && items.some(it => goalOf(it) === goal));
     const purpose = /gap|struggl|misconception|difficult|mistake|go wrong/.test(t) ? 'gaps' : /ready|readiness|progress|move on|next topic|master|well enough/.test(t) ? 'ready' : /problem.solving|solve problems|apply|application|real|practical|context|everyday|word problem|unfamiliar/.test(t) ? 'solve' : 'understand';
-    if (!hit) return {text, goal:'', subject:'', grade, purpose, missing:['goal']};
+    // Subject and grade are read even without a topic, so the screens can set their Grade and Subject filters.
+    const subject = /\b(maths?|mathematics|numeracy)\b/.test(t) ? 'Maths' : /\b(english|ela|reading|writing|language arts|literacy)\b/.test(t) ? 'ELA' : '';
+    if (!hit) { const known = grade && items.some(it => it.grade === grade && (!subject || it.subject === subject));
+      return {text, goal:'', subject, grade:known ? grade : '', purpose, askedGrade:grade && !known ? grade : '', missing:['goal']}; }
     const inGoal = items.filter(it => goalOf(it) === hit[1]);
     const gradeKnown = grade && inGoal.some(it => it.grade === grade);
     return {text, goal:hit[1], subject:inGoal[0].subject, grade:gradeKnown ? grade : '', purpose, askedGrade:grade && !gradeKnown ? grade : '', missing:gradeKnown ? [] : ['grade']};
@@ -128,6 +131,8 @@
         : anyStrong ? '' : 'We found tests that assess ' + joinAnd(found.slice(0, 3).map(lower)) + (unmet.length ? ', but none that directly assess whether learners can ' + joinAnd(unmet.map(a => canDo[a] || lower(a))) + '.' : ', but none covers every focus area with enough evidence on its own.')};
   }
 
-  window.capItemIntent = {focusFor, canDo, tagQuestion, testAsItem, evaluateTest, rankTests, purposes, stdTitles, topics, goalOf, kindOf, focusOf, dok, points, interpret, objective, context, inIntent, recommend, why, limitation, coverage, lower, joinAnd, subjectName,
+  // One example intent for both screens: it names the subject and grade, which the screens read to set their filters.
+  const placeholder = 'For example: Grade 5 maths, do my learners understand equivalent fractions?';
+  window.capItemIntent = {placeholder, focusFor, canDo, tagQuestion, testAsItem, evaluateTest, rankTests, purposes, stdTitles, topics, goalOf, kindOf, focusOf, dok, points, interpret, objective, context, inIntent, recommend, why, limitation, coverage, lower, joinAnd, subjectName,
     goals:(items, subject, grade) => [...new Set(items.filter(it => (!subject || it.subject === subject) && (!grade || it.grade === grade)).map(goalOf))].sort()};
 })();

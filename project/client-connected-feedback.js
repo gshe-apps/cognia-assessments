@@ -427,7 +427,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const TI=window.capTestsIntent&&window.capItemIntent?window.capTestsIntent:null;
   if(TI){
    if(libState.source==='recommended')libState.source='library';
-   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';}});
+   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},applyFilters:i=>{libState.grade=i&&grades.includes(String(i.grade))?String(i.grade):'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';}});
   }
   root.innerHTML=`
    <header class="al-page-heading tests-page-heading">

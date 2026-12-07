@@ -50,7 +50,7 @@
     }
     return `<section class="tests-intent-bar" aria-labelledby="tests-intent-title"><form class="tests-intent-form" id="tests-intent-form" novalidate>
       <label class="text-body-base font-semibold" id="tests-intent-title" for="tests-intent-text">Your assessment intent</label>
-      <div class="tests-intent-row"><input class="input input-md" type="text" id="tests-intent-text" placeholder="Describe what you want to establish about your learners" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(value)}">
+      <div class="tests-intent-row"><input class="input input-md" type="text" id="tests-intent-text" placeholder="${esc(e.placeholder)}" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(value)}">
         ${i || value ? `<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon" data-intent-clear aria-label="Clear intent">${icons.close}</button><span class="tooltip" role="tooltip">Clear intent</span></span>` : ''}
         <button type="submit" class="btn">Find tests${svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>')}</button></div>
       ${state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish, or pick an example.</p>' : ''}
@@ -117,19 +117,20 @@
       const text = (document.getElementById('tests-intent-text')?.value || '').trim();
       if (!text) { state.askError = true; ctx.rerender(); focusIntent(); return; }
       write(Object.assign({goal:'', grade:'', subject:''}, E().interpret(text, pool())));
+      ctx.applyFilters?.(intent());
       Object.assign(state, {editing:false, draft:null, askError:false, loading:true, evalId:null});
       ctx.useRecommended(); ctx.rerender();
       setTimeout(() => { state.loading = false; ctx.rerender(); }, 450);
     });
     root.addEventListener('input', e => { if (e.target.id === 'tests-intent-text') state.draft = e.target.value; });
-    root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
+    root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
       if (t.dataset.intentExample != null) { state.draft = t.dataset.intentExample; const f = document.getElementById('tests-intent-text'); if (f) { f.value = state.draft; f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
       if (t.hasAttribute('data-intent-adjust')) { state.adjust = !state.adjust; ctx.rerender(); requestAnimationFrame(() => document.querySelector('[data-intent-adjust]')?.focus()); return; }
       if (t.hasAttribute('data-intent-edit')) { state.editing = false; state.adjust = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-cancel')) { Object.assign(state, {editing:false, draft:null, askError:false}); ctx.rerender(); return; }
-      if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null}); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
+      if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null}); ctx.applyFilters?.(null); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
       if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); state.evalId = t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
       if (t.hasAttribute('data-eval-close')) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); return; }
       if (t.hasAttribute('data-find-items')) { handoff('find-items'); return; }

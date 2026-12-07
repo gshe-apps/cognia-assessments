@@ -349,6 +349,7 @@
     pageHeading.classList.add('dialog-header','cap-entry-heading');
    }
    else modal.querySelector('[data-setup-help]')?.remove();
+   if(!entryModal){const title=pageHeading.querySelector('h1'),row=make('<div class="tf-step-heading"></div>');title.before(row);const back=modal.querySelector('[data-entry-back]');back.className='btn btn-ghost btn-icon';back.setAttribute('aria-label','Back to previous step');back.innerHTML=icon('<path d="m12 19-7-7 7-7M19 12H5"/>');row.append(back,title);}
    modal.querySelector('.cap-setup-heading').replaceWith(pageHeading);
    modal.setAttribute('aria-labelledby','cap-setup-page-title');
    modal.querySelector('[data-setup-view="standard"] [data-close-setup]').remove();

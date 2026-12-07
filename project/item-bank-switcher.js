@@ -420,21 +420,22 @@
      }
     }
     if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
+    if(active.matches('[data-select-item]'))document.querySelector('[data-select-item="'+active.dataset.selectItem+'"]')?.focus({preventScroll:true});
     if(active.matches(tabSelector))document.getElementById(active.id)?.focus({preventScroll:true});
    };
    window.capSelectItemSource=source=>{selected.clear();selected.add(source==='mine'?'mine-items':'cognia-all-math');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}instance.setState({ibSource:source,ibBanks:[...selected],ibSel:null,ibQ:'',ibF:{},ibMs:null});};
    document.addEventListener('keydown',event=>{const tab=event.target.closest('[data-item-source]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const source=event.key==='Home'?'library':event.key==='End'?'mine':tab.dataset.itemSource==='mine'?'library':'mine';window.capSelectItemSource(source);document.querySelector('[data-item-source="'+source+'"]')?.focus();});
    instance.setState({ibBanks:[...selected],ibSource:initialSource,ibPreviewOpen:sourceQuery.get('preview')==='1'});
-   const bankQuestion=item=>({id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject});
-   function newAssessmentWithItem(item){
-    const question=bankQuestion(item),id='test-'+Date.now();
-    const subject=/ela|english/i.test(item.subject||'')?'English':'Mathematics';
-    const test={id,title:'New test',grade:String(item.grade||'5'),subject,standard:item.std||'',page:subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',questions:[question],state:{chosen:[question.id],written:{[question.id]:question},edits:{}}};
-    window.capPreserveAssessment?.();
-    try{localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:'New classroom assessment',active:id,origin:'builder',tests:[test]}));localStorage.removeItem('cogniaDeliverySessions');}catch{}
+   const bankQuestion=item=>({...item,id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject});
+   function newAssessmentWithItem(selection){
+    const items=Array.isArray(selection)?selection:[selection],groups=new Map();
+    for(const item of items){const subject=/ela|english/i.test(item.subject||'')?'English':'Mathematics',group=String(item.grade||'5')+':'+subject;if(!groups.has(group))groups.set(group,{grade:String(item.grade||'5'),subject,items:[]});groups.get(group).items.push(item);}
+    const tests=[...groups.values()].map((group,index)=>{const questions=group.items.map(bankQuestion),id='test-'+Date.now()+'-'+index;return {id,title:'New test'+(groups.size>1?' '+(index+1):''),grade:group.grade,subject:group.subject,standard:group.items[0].std||'',page:group.subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',questions,state:{chosen:questions.map(q=>q.id),written:Object.fromEntries(questions.map(q=>[q.id,q])),edits:{}}};});
+    if(!tests.length)return;window.capPreserveAssessment?.();
+    try{localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:'New classroom assessment',active:tests[0].id,origin:'builder',tests}));localStorage.removeItem('cogniaDeliverySessions');}catch{instance.setState({ibBulkNotice:'Couldn’t start the assessment. Please try again.'});return;}
     location.href='CAP-T04-Setup.dc.html';
    }
-   function addItemToTest(item,trigger){
+   function editableItemTargets(){
     const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};
     const entries=read('cogniaAssessmentArchiveV1',[]),current=read('cogniaAssessmentTestsV1',null);
     const targets=entries.filter(entry=>entry.status==='draft'&&entry.model?.origin!=='library').flatMap(entry=>(entry.model.tests||[]).map(test=>({entry,model:entry.model,test})));
@@ -442,22 +443,34 @@
     if(current?.origin!=='library'&&(!currentSaved||currentSaved.status==='draft')){
      for(const test of current?.tests||[]){const target=targets.find(target=>target.test.id===test.id);if(target){target.model=current;target.test=test;}else targets.unshift({model:current,test});}
     }
-    const contains=test=>(test.questions||[]).some(question=>question.id==='bank-'+item.id||question.stem===item.stem);
-    const dialog=element(`<dialog class="dialog" aria-label="Add to assessment"><div class="dialog-header"><h2 class="dialog-title">Add to assessment</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close test selection">${icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button></div><div class="dialog-body"><p class="text-body-small" role="status" aria-live="polite"></p>${targets.length?`<div class="dialog-list">${targets.map((target,index)=>`<button class="item" type="button" data-item-target="${index}" ${contains(target.test)?'disabled':''}><span class="item-content"><span class="item-title">${esc(target.test.title)}</span><span class="item-description">${esc(target.model.title)}</span></span><span class="badge badge-secondary">${contains(target.test)?'Added':'Draft'}</span></button>`).join('')}</div>`:'<div class="empty-state"><p class="empty-title">No editable tests</p><p>Create an assessment to add this item to a test.</p><a class="btn" href="CAP-T03-Assessments.dc.html">Go to assessments</a></div>'}</div></dialog>`);
+    return {entries,current,targets};
+   }
+   function addItemToTest(selection,trigger,directTarget){
+    const items=Array.isArray(selection)?selection:[selection];
+    const {entries,current,targets}=editableItemTargets();
+    const contains=(test,item)=>(test.questions||[]).some(question=>question.id==='bank-'+item.id||question.stem===item.stem);
+    const allAdded=test=>items.every(item=>contains(test,item));
+    function saveTarget(target){
+     const {entry,model,test}=target;
+     const additions=items.filter(item=>!contains(test,item)).map(bankQuestion);if(!additions.length)return;
+     const backup=structuredClone(test);test.questions||=[];test.questions.push(...additions);
+     test.state||={chosen:[],written:{},edits:{}};test.state.chosen||=[];test.state.written||={};
+     for(const question of additions){if(!test.state.chosen.includes(question.id))test.state.chosen.push(question.id);test.state.written[question.id]=question;}
+     try{
+      if(entry){entry.model=model;entry.updatedAt=new Date().toISOString();localStorage.setItem('cogniaAssessmentArchiveV1',JSON.stringify(entries));}
+      if(model===current)localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify(model));
+      return additions.length+(additions.length===1?' item added to ':' items added to ')+test.title+'.';
+     }catch{Object.assign(test,backup);return 'Couldn’t save the items. Please try again.';}
+    }
+    if(directTarget!==undefined){const target=targets[directTarget];if(!target)return;const message=saveTarget(target)||'These items are already in this test.';instance.setState({ibBulkNotice:message});requestAnimationFrame(()=>document.querySelector('#ib-bulk-use-trigger')?.focus({preventScroll:true}));return;}
+    const dialog=element(`<dialog class="dialog" aria-label="Add to assessment"><div class="dialog-header"><h2 class="dialog-title">Add to assessment</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close test selection">${icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button></div><div class="dialog-body"><p class="text-body-small" role="status" aria-live="polite"></p>${targets.length?`<div class="dialog-list">${targets.map((target,index)=>`<button class="item" type="button" data-item-target="${index}" ${allAdded(target.test)?'disabled':''}><span class="item-content"><span class="item-title">${esc(target.test.title)}</span><span class="item-description">${esc(target.model.title)}</span></span><span class="badge badge-secondary">${allAdded(target.test)?'Added':'Draft'}</span></button>`).join('')}</div>`:'<div class="empty-state"><p class="empty-title">No editable tests</p><p>Create an assessment to add this item to a test.</p><a class="btn" href="CAP-T03-Assessments.dc.html">Go to assessments</a></div>'}</div></dialog>`);
     document.body.append(dialog);
     dialog.onclose=()=>{dialog.remove();trigger.focus();};
     dialog.addEventListener('click',event=>{
      const button=event.target.closest('[data-item-target]');if(!button)return;
-     const {entry,model,test}=targets[Number(button.dataset.itemTarget)];
-     if(contains(test))return;
-     const question={id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject};
-     test.questions||=[];test.questions.push(question);
-     test.state||={chosen:[],written:{},edits:{}};test.state.chosen||=[];test.state.written||={};test.state.chosen.push(question.id);test.state.written[question.id]=question;
-     try{
-      if(entry){entry.model=model;entry.updatedAt=new Date().toISOString();localStorage.setItem('cogniaAssessmentArchiveV1',JSON.stringify(entries));}
-      if(model===current)localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify(model));
-      button.disabled=true;button.querySelector('.badge').textContent='Added';dialog.querySelector('[role="status"]').textContent='Item added to '+test.title+'.';
-     }catch{test.questions.pop();test.state.chosen.pop();delete test.state.written[question.id];dialog.querySelector('[role="status"]').textContent='Couldn’t save the item. Please try again.';}
+     const message=saveTarget(targets[Number(button.dataset.itemTarget)]);
+     if(message){button.disabled=true;button.querySelector('.badge').textContent='Added';dialog.querySelector('[role="status"]').textContent=message;}
+
     });
     dialog.showModal();
    }
@@ -465,10 +478,10 @@
     if(!openPage){const url=new URL(location.href);url.searchParams.set('view','create');url.searchParams.set('from',instance.state?.ibSource==='mine'?'mine':'library');location.assign(url.pathname+url.search);return;}
     const backUrl=new URL(location.href);backUrl.searchParams.delete('view');backUrl.searchParams.delete('from');backUrl.searchParams.delete('preview');if(sourceQuery.get('from')==='mine')backUrl.searchParams.set('view','mine');
     const leave=()=>location.assign(backUrl.pathname+backUrl.search);
-    const dialog=element('<div class="page item-author-page"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="item-author-fields"><div class="form-grid"><div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div><div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div></div><div class="qc-manual"></div></div><div class="item-author-inspector"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
+    const dialog=element('<div class="page al-library item-author-page"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="item-author-fields"><div class="form-grid"><div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div><div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div></div><div class="qc-manual"></div></div><div class="item-author-inspector"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
     itemAuthorPage=dialog;document.querySelector('main').replaceChildren(dialog);document.title='Teacher · Create Item';
     const host=dialog.querySelector('.qc-manual'),grade=dialog.querySelector('#create-item-grade'),subject=dialog.querySelector('#create-item-subject');
-    let editor=null,options=null;
+    const metadataFields=[grade.closest(".field"),subject.closest(".field")]; let editor=null,options=null;
     const mountEditor=()=>{
      const draft=options?.draft?structuredClone(options.draft):undefined;
      editor?.destroy();host.replaceChildren();
@@ -482,7 +495,13 @@
       editor?.destroy();location.assign('CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(item.id)+'&preview=1');
      }};
      editor=window.capItemQuality.mount(host,options);
-     host.querySelector('form').id='bank-item-composer';
+     const composer=host.querySelector('form');composer.id='bank-item-composer';
+     const layout=composer.querySelector('.form'), settingsGrid=layout.querySelector('.form-grid');
+     settingsGrid.prepend(...metadataFields); settingsGrid.insertBefore(settingsGrid.querySelector("#uc-iq-dok").closest(".field"),settingsGrid.querySelector("#uc-iq-standard").closest(".field"));
+     const builder=element('<div class="item-author-builder card"><div class="card-content"></div></div>');
+     const content=builder.firstElementChild;
+     content.append(layout.querySelector(".uc-iq-box")); const answers=element('<div class="item-author-answers"></div>'); Array.from(layout.children).filter(child=>child!==settingsGrid).forEach(child=>answers.append(child)); layout.append(answers);
+     layout.append(builder);
     };
     grade.addEventListener('change',mountEditor);subject.addEventListener('change',mountEditor);
     dialog.querySelector('[data-cancel-create]').onclick=leave;
@@ -490,7 +509,53 @@
 
    }
    if(sourceQuery.get('view')==='create')createBankItem(true);
+   const bulkItems=()=>{const all=instance.ibData();return (instance.state.ibBulkIds||[]).map(id=>all.find(item=>item.id===id)).filter(Boolean);};
+   function saveBulkItems(){
+    const items=bulkItems();if(!items.length)return;
+    try{const saved=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]'),now=Date.now();let count=0;
+     items.forEach((item,index)=>{if(item.bankId||saved.some(copy=>copy.sourceItemId===item.id))return;saved.push({...structuredClone(item),id:'saved-item-'+now+'-'+index,sourceItemId:item.id,bankId:'mine-items'});count++;});
+     localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify(saved));instance.setState({ibBulkNotice:count?count+(count===1?' item saved to My items.':' items saved to My items.'):'These items are already in My items.'});requestAnimationFrame(()=>document.querySelector('#ib-bulk-use-trigger')?.focus({preventScroll:true}));
+    }catch{instance.setState({ibBulkNotice:'Couldn’t save the selected items. Please try again.'});}
+   }
+   function openBulkDrafts(focus=false){
+    const branch=document.querySelector('.ib-bulk-draft-branch');if(!branch)return;
+    const submenu=branch.querySelector('.menu'),add=branch.querySelector('[data-bulk-add]');
+    if(submenu.hidden){
+     const {targets}=editableItemTargets(),items=bulkItems();
+     submenu.innerHTML=targets.length?targets.map((target,index)=>{
+      const added=items.every(item=>(target.test.questions||[]).some(question=>question.id==='bank-'+item.id||question.stem===item.stem));
+      return '<button type="button" class="menu-item" role="menuitem" tabindex="-1" data-bulk-draft="'+index+'" '+(added?'disabled':'')+'><span class="ib-bulk-draft-copy"><span class="text-body-small font-semibold">'+esc(target.model.title||'Untitled assessment')+'</span><span class="text-body-small text-muted-foreground">'+esc(target.test.title)+(added?' — Added':'')+'</span></span></button>';
+     }).join(''):'<p class="text-body-small text-muted-foreground">No editable assessment drafts</p>';
+     submenu.hidden=false;add.setAttribute('aria-expanded','true');
+    }
+    if(focus)submenu.querySelector('button:not(:disabled)')?.focus();
+   }
+   function closeBulkDrafts(){const branch=document.querySelector('.ib-bulk-draft-branch');if(!branch)return;branch.querySelector('.menu').hidden=true;branch.querySelector('[data-bulk-add]').setAttribute('aria-expanded','false');}
    document.addEventListener('click',event=>{
+    if(event.target.closest('[data-bulk-add]')){event.stopPropagation();openBulkDrafts(true);return;}
+    const pick=event.target.closest('[data-bulk-draft]');if(pick){event.stopPropagation();addItemToTest(bulkItems(),document.querySelector('#ib-bulk-use-trigger'),Number(pick.dataset.bulkDraft));return;}
+    if(!event.target.closest('.ib-bulk-draft-branch'))closeBulkDrafts();
+   },true);
+   document.addEventListener('pointerover',event=>{if(event.pointerType==='mouse'&&event.target.closest('[data-bulk-add]'))openBulkDrafts();const button=event.target.closest('[data-item-id]');if(button)button.classList.remove('btn-ghost');});
+   document.addEventListener('pointerout',event=>{const button=event.target.closest('[data-item-id]');if(button&&!button.contains(event.relatedTarget))button.classList.add('btn-ghost');const branch=event.target.closest('.ib-bulk-draft-branch');if(branch&&!branch.contains(event.relatedTarget)&&!branch.contains(document.activeElement))closeBulkDrafts();});
+   document.addEventListener('keydown',event=>{
+    const menu=event.target.closest('#ib-bulk-use-menu');if(!menu)return;
+    const branch=menu.querySelector('.ib-bulk-draft-branch'),add=branch.querySelector('[data-bulk-add]'),submenu=branch.querySelector('.menu');
+    if(!submenu.contains(event.target)&&['ArrowUp','ArrowDown','Home','End'].includes(event.key)){
+     const options=[menu.querySelector('[data-bulk-start]'),add],index=options.indexOf(document.activeElement);
+     const next={ArrowDown:(index+1)%options.length,ArrowUp:(index-1+options.length)%options.length,Home:0,End:options.length-1};
+     event.preventDefault();event.stopPropagation();closeBulkDrafts();options[next[event.key]].focus();return;
+    }
+    if(event.target===add&&['ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();event.stopPropagation();openBulkDrafts(true);return;}
+    if(!submenu.contains(event.target))return;
+    if(['Escape','ArrowLeft','ArrowRight'].includes(event.key)){event.preventDefault();event.stopPropagation();closeBulkDrafts();add.focus();return;}
+    const options=[...submenu.querySelectorAll('button:not(:disabled)')],index=options.indexOf(document.activeElement);
+    const next={ArrowDown:(index+1)%options.length,ArrowUp:(index-1+options.length)%options.length,Home:0,End:options.length-1};
+    if(Object.hasOwn(next,event.key)){event.preventDefault();event.stopPropagation();options[next[event.key]]?.focus();}
+   },true);
+   document.addEventListener('click',event=>{
+    if(event.target.closest('[data-bulk-start]')){const items=bulkItems();if(items.length)newAssessmentWithItem(items);return;}
+    if(event.target.closest('[data-bulk-save]')){saveBulkItems();return;}
     if(event.target.closest('[data-create-bank-item]')){createBankItem();return;}
     // 30 Nov: Use item, New assessment: start a new assessment whose first test holds this item, then go to Test setup.
     const fresh=event.target.closest('[data-new-bank-assessment]');

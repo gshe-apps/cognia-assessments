@@ -31,6 +31,9 @@
   minus:'<path d="M5 12h14"/>',
   plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
   check:'<path d="M20 6 9 17l-5-5"/>',
+  chart:'<line x1="18" x2="18" y1="20" y2="10"/><line x1="12" x2="12" y1="20" y2="4"/><line x1="6" x2="6" y1="20" y2="14"/>',
+  chevronUp:'<path d="m18 15-6-6-6 6"/>',
+  layers:'<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
  };
  const icon = (n, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n]}</svg>`;
@@ -173,7 +176,11 @@
   host = host || document.querySelector('.uc-page .qc-manual');
   if (!host || !pending || host.querySelector('.uc-iq')) return;
   const mountOptions=pending;
-  const {settings = {}, inst, onSave, onCancel, standards, scope, mountSide} = mountOptions;
+  const {settings = {}, inst, onSave, onCancel, standards, scope, mountSide, layout, detailFields = []} = mountOptions;
+  /* 7 Dec, Create Item page: layout 'split' puts the item form in two columns (1 Item details, 2 Standard,
+     3 Question prompt | 4 Answer options). Item analysis and Learner supports are collapsed rows under the
+     question prompt; each opens its own closable card under the answer options, and both can be open at once. */
+  const split = layout === 'split';
   document.getElementById('uc-iq-panel')?.remove();
   const page = scope || host.closest('main > .page') || document;
   const side = mountSide || page.querySelector('.buildergrid > div');
@@ -184,6 +191,9 @@
   /* The runtime can rebuild this section on any state change, so the draft and view live outside the DOM. */
   let S = pending.draft || blank(), A = null, view = 'items', previewMode = 'supports';
   const openChecks = new Set();
+  /* Detected misconceptions the author dismissed, keyed by answer text and suggestion, so they stay hidden. */
+  const dismissed = new Set();
+  const sugFor = i => { const found = A?.suggestions[i] || ''; return found && !dismissed.has(S.options[i].trim() + '|' + found) ? found : ''; };
   const restoreView = pending.view || 'items';
 
   /* ---------- Left: the item form ---------- */
@@ -191,12 +201,78 @@
   form.className = 'uc-iq';
   form.noValidate = true;
   form.setAttribute('aria-label', 'Write an item');
-  form.innerHTML = `<div class="form">
+  const typeField = `<div class="field"><label class="label" for="uc-iq-type">Item type</label><span class="select-wrap"><select class="select" id="uc-iq-type" name="type"><option>Multiple choice</option></select></span></div>`;
+  const standardField = `<div class="field"><label class="label" for="uc-iq-standard">Standard</label><span class="select-wrap"><select class="select" id="uc-iq-standard" name="standard">${stds.map(([c, n]) => `<option value="${esc(c)}">${esc(c === n ? c : c + ' ' + n)}</option>`).join('')}</select></span></div>`;
+  const dokField = `<div class="field"><label class="label" for="uc-iq-dok">${split ? 'DOK' : 'Depth of Knowledge (DOK)'}</label><span class="select-wrap"><select class="select" id="uc-iq-dok" name="dok"${split ? ' aria-label="Depth of Knowledge (DOK)"' : ''}>${DOK.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></span></div>`;
+  const pointsField = `<div class="field"><label class="label" for="uc-iq-points">${split ? 'Points' : 'Total points'}</label><div class="cie-stepper"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-iq-step="-1" aria-label="Fewer points">${icon('minus')}</button><input class="input" id="uc-iq-points" name="points" type="number" min="1" max="10" step="1" inputmode="numeric" value="1"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-iq-step="1" aria-label="More points">${icon('plus')}</button></div></div>`;
+  const optionsList = `<div class="uc-iq-options">${LETTERS.map((l, i) => `<div class="uc-iq-option" data-i="${i}">
+     <div class="cie-option input-group" data-iq-row="${i}"><button type="button" class="cie-letter" data-iq-correct="${i}" aria-pressed="false" aria-label="Mark ${l} as the correct answer" title="Mark as correct">${l}</button><input class="input cie-option-input" id="uc-iq-o${i}" data-iq-opt="${i}" aria-label="Option ${l}" placeholder="Option ${l}"><span class="uc-iq-option-status" data-iq-status="${i}"></span></div>
+     <div class="uc-iq-mis" data-iq-misarea="${i}" hidden>
+      <span class="uc-iq-mis-icon">${icon('cornerDownRight')}</span>
+      <div class="uc-iq-mis-body">
+      <button type="button" class="btn btn-ghost btn-sm uc-iq-mistext" data-iq-misedit="${i}" hidden></button>
+      <div class="field" data-iq-misfield="${i}" hidden><label class="sr-only" for="uc-iq-m${i}">Misconception for option ${l}</label><input class="input" id="uc-iq-m${i}" data-iq-mis="${i}" placeholder="What misconception does this option reveal?"><p class="field-hint" data-iq-detect="${i}" hidden></p></div>
+      </div>
+     </div>
+    </div>`).join('')}</div>`;
+  const shuffleBtn = `<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-iq="shuffle" aria-label="Shuffle answer options">${icon('shuffle')}</button><span class="tooltip" role="tooltip">Shuffle items</span></span>`;
+  const optionsHint = '<p class="field-hint">Select a letter to mark the correct answer. For each wrong answer, name the misconception it reveals.</p>';
+  const footer = `<p class="field-error" role="alert" data-iq-error></p>
+   <p class="sr-only" role="status" data-iq-status-msg></p>
+   <div class="uc-iq-actions"><button type="reset" class="btn btn-ghost btn-lg">Cancel</button><button type="submit" class="btn btn-outline btn-lg" data-iq-submit>Add to test</button></div>`;
+  /* 7 Dec, split layout (Create Item), from the designer's mock-up. Left: Item details, the Question and the Item
+     analysis disclosure under it. Right: Answer options, each wrong answer with its Misconception field beside it,
+     then the Learner supports disclosure. Each disclosure opens and closes from its header. */
+  const disc = (k, icn, title) => `<section class="item uc-iq-disc" data-iq-disc="${k}" aria-labelledby="uc-iq-disc-${k}-title">
+     <button type="button" class="btn btn-ghost uc-iq-disc-head" data-iq-view="${k}" aria-expanded="false" aria-controls="uc-iq-card-${k}">${icn ? icon(icn, 'uc-iq-disc-icon') : ''}<span class="item-title" id="uc-iq-disc-${k}-title">${title}</span><span class="uc-iq-disc-meta" data-iq-head="${k}"></span><span class="uc-iq-disc-chev" data-iq-chev="${k}">${icon('plus')}</span></button>
+     <div class="uc-iq-disc-body uc-iq-panel" id="uc-iq-card-${k}" role="region" aria-labelledby="uc-iq-disc-${k}-title" hidden></div>
+    </section>`;
+  const splitOptions = `<div class="uc-iq-options">${LETTERS.map((l, i) => `<div class="item uc-iq-option uc-iq-opt" data-i="${i}">
+     <div class="uc-iq-opt-row">
+      <div class="cie-option input-group" data-iq-row="${i}"><span class="cie-letter" aria-hidden="true">${l}</span><input class="input cie-option-input" id="uc-iq-o${i}" data-iq-opt="${i}" aria-label="Option ${l}" placeholder="Option ${l}"></div>
+      <span class="uc-iq-opt-action">
+       <span class="text-body-small font-semibold text-success-value uc-iq-inline" data-iq-correct-badge="${i}" hidden>${icon('check')}Correct</span>
+       <button type="button" class="btn btn-ghost btn-sm" data-iq-misadd="${i}" aria-label="Add misconception for option ${l}">${icon('plus')}Misconception</button>
+       <button type="button" class="btn btn-ghost btn-sm" data-iq-misremove="${i}" aria-label="Remove misconception for option ${l}" hidden>${icon('x')}Remove misconception</button>
+       <span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon btn-sm uc-iq-mark" data-iq-correct="${i}" aria-pressed="false" aria-label="Mark ${l} as the correct answer">${icon('circleCheck', 'text-muted-foreground')}</button><span class="tooltip" role="tooltip">Mark as correct</span></span>
+      </span>
+     </div>
+     <div class="uc-iq-opt-mis" data-iq-misarea="${i}">
+      <div class="field" data-iq-misfield="${i}" hidden><label class="label" for="uc-iq-m${i}">Misconception<span class="sr-only"> for option ${l}</span></label><input class="input" id="uc-iq-m${i}" data-iq-mis="${i}" placeholder="What misconception does this answer reveal?"></div>
+      <p class="field-hint" data-iq-detect="${i}" hidden></p>
+     </div>
+    </div>`).join('')}</div>`;
+  if (split) form.innerHTML = `<div class="form">
+   <div class="uc-iq-split">
+    <div class="uc-iq-col">
+     <h2 class="text-heading font-semibold">Item details</h2>
+     <div class="form-grid" data-iq-details>${typeField}${standardField}${dokField}${pointsField}</div>
+     <div class="field">
+      <div class="uc-iq-labelrow"><label class="label" for="uc-iq-stem">Question</label><button type="button" class="btn btn-ghost btn-sm" data-iq="sample">${icon('refresh')}Load sample</button></div>
+      <textarea class="textarea" id="uc-iq-stem" name="stem" rows="4" placeholder="Write the question learners will answer"></textarea>
+     </div>
+     <section class="uc-iq-live" aria-labelledby="uc-iq-live-title">
+      <div class="uc-iq-live-head"><span class="uc-iq-live-title">${icon('chart')}<h2 class="text-body-base font-semibold" id="uc-iq-live-title">Live item analysis</h2><span class="badge badge-success uc-iq-live-pill"><svg class="text-success-value" viewBox="0 0 8 8" aria-hidden="true"><circle cx="4" cy="4" r="4" fill="currentColor"/></svg>Live</span></span><span class="uc-iq-live-score" data-iq-head="analysis" hidden></span></div>
+      <div class="uc-iq-live-body uc-iq-panel" id="uc-iq-card-analysis"></div>
+     </section>
+    </div>
+    <div class="uc-iq-col">
+     <div class="uc-iq-col-head"><h2 class="text-heading font-semibold" id="uc-iq-options-label">Answer options</h2>${shuffleBtn}</div>
+     <div role="group" aria-labelledby="uc-iq-options-label" class="uc-iq-col">
+      <p class="field-hint">Tick the correct answer, and add the misconception behind each incorrect answer.</p>
+      ${splitOptions}
+     </div>
+     ${disc('supports', 'layers', 'Learner supports')}
+    </div>
+   </div>
+   ${footer}
+  </div>`;
+  else form.innerHTML = `<div class="form">
    <div class="form-grid">
-    <div class="field"><label class="label" for="uc-iq-type">Item type</label><span class="select-wrap"><select class="select" id="uc-iq-type" name="type"><option>Multiple choice</option></select></span></div>
-    <div class="field"><label class="label" for="uc-iq-standard">Standard</label><span class="select-wrap"><select class="select" id="uc-iq-standard" name="standard">${stds.map(([c, n]) => `<option value="${esc(c)}">${esc(c === n ? c : c + ' ' + n)}</option>`).join('')}</select></span></div>
-    <div class="field"><label class="label" for="uc-iq-dok">Depth of Knowledge (DOK)</label><span class="select-wrap"><select class="select" id="uc-iq-dok" name="dok">${DOK.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></span></div>
-    <div class="field"><label class="label" for="uc-iq-points">Total points</label><div class="cie-stepper"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-iq-step="-1" aria-label="Fewer points">${icon('minus')}</button><input class="input" id="uc-iq-points" name="points" type="number" min="1" max="10" step="1" inputmode="numeric" value="1"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-iq-step="1" aria-label="More points">${icon('plus')}</button></div></div>
+    ${typeField}
+    ${standardField}
+    ${dokField}
+    ${pointsField}
    </div>
    <div class="item item-muted uc-iq-box">
     <div class="field">
@@ -216,34 +292,29 @@
     </div>
    </div>
    <div class="field" role="group" aria-labelledby="uc-iq-options-label">
-    <div class="uc-iq-labelrow"><span class="label" id="uc-iq-options-label">Answer options</span><span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-iq="shuffle" aria-label="Shuffle answer options">${icon('shuffle')}</button><span class="tooltip" role="tooltip">Shuffle items</span></span></div>
-    <p class="field-hint">Select a letter to mark the correct answer. For each wrong answer, name the misconception it reveals.</p>
-    <div class="uc-iq-options">${LETTERS.map((l, i) => `<div class="uc-iq-option" data-i="${i}">
-     <div class="cie-option input-group" data-iq-row="${i}"><button type="button" class="cie-letter" data-iq-correct="${i}" aria-pressed="false" aria-label="Mark ${l} as the correct answer" title="Mark as correct">${l}</button><input class="input cie-option-input" id="uc-iq-o${i}" data-iq-opt="${i}" aria-label="Option ${l}" placeholder="Option ${l}"><span class="uc-iq-option-status" data-iq-status="${i}"></span></div>
-     <div class="uc-iq-mis" data-iq-misarea="${i}" hidden>
-      <span class="uc-iq-mis-icon">${icon('cornerDownRight')}</span>
-      <div class="uc-iq-mis-body">
-      <button type="button" class="btn btn-ghost btn-sm uc-iq-mistext" data-iq-misedit="${i}" hidden></button>
-      <div class="field" data-iq-misfield="${i}" hidden><label class="sr-only" for="uc-iq-m${i}">Misconception for option ${l}</label><input class="input" id="uc-iq-m${i}" data-iq-mis="${i}" placeholder="What misconception does this option reveal?"><p class="field-hint" data-iq-detect="${i}" hidden></p></div>
-      </div>
-     </div>
-    </div>`).join('')}</div>
+    <div class="uc-iq-labelrow"><span class="label" id="uc-iq-options-label">Answer options</span>${shuffleBtn}</div>
+    ${optionsHint}
+    ${optionsList}
    </div>
-   <p class="field-error" role="alert" data-iq-error></p>
-   <p class="sr-only" role="status" data-iq-status-msg></p>
-   <div class="uc-iq-actions"><button type="reset" class="btn btn-ghost btn-lg">Cancel</button><button type="submit" class="btn btn-outline btn-lg" data-iq-submit>Add to test</button></div>
+   ${footer}
   </div>`;
   host.replaceChildren(form);
   const $ = s => form.querySelector(s);
+  /* Fields the page owns (Grade, Subject) sit before Item type in Item details. */
+  if (split) $('[data-iq-details]').prepend(...detailFields);
   const el = {type:$('#uc-iq-type'), standard:$('#uc-iq-standard'), dok:$('#uc-iq-dok'), points:$('#uc-iq-points'), stem:$('#uc-iq-stem'), error:$('[data-iq-error]'), msg:$('[data-iq-status-msg]')};
 
-  /* ---------- Right: one panel that swaps views ---------- */
-  const panel = document.createElement('section');
-  panel.className = 'card uc-iq-panel';
-  panel.id = 'uc-iq-panel';
-  panel.hidden = true;
-  panel.setAttribute('aria-labelledby', 'uc-iq-panel-title');
-  side?.append(panel);
+  /* ---------- Right: one panel that swaps views (split layout: the dock of cards under the answer options) ---------- */
+  const panel = split ? $('.uc-iq-split') : document.createElement('section');
+  const cards = split ? {analysis:$('#uc-iq-card-analysis'), supports:$('#uc-iq-card-supports')} : {};
+  const openCards = new Set();
+  if (!split) {
+   panel.className = 'card uc-iq-panel';
+   panel.id = 'uc-iq-panel';
+   panel.hidden = true;
+   panel.setAttribute('aria-labelledby', 'uc-iq-panel-title');
+   side?.append(panel);
+  }
   const board = () => side?.querySelector('.qc-board');
 
   const fillForm = () => {
@@ -257,18 +328,22 @@
 
   function updateLeft() {
    const [label, cls, tone] = A ? rating(A.passed) : ['', '', ''];
+   if (split) return updateSplit(label, cls);
    $('[data-iq-summary]').textContent = A ? '' : 'Write an item to see how it measures up.';
-   $('[data-iq-score]').textContent = A ? `${A.passed}/${A.total}` : '';
+   const score = $('[data-iq-score]');
+   if (score) score.textContent = A ? `${A.passed}/${A.total}` : '';
    $('[data-iq-badge]').innerHTML = A ? `<span class="badge ${cls}">${label}</span>` : '';
    const prog = $('[data-iq-progress]');
-   prog.style.setProperty('--value', (A ? A.passed * 10 : 0) + '%');
-   prog.setAttribute('aria-valuenow', A ? A.passed : 0);
-   if (tone) prog.dataset.tone = tone; else delete prog.dataset.tone;
+   if (prog) {
+    prog.style.setProperty('--value', (A ? A.passed * 10 : 0) + '%');
+    prog.setAttribute('aria-valuenow', A ? A.passed : 0);
+    if (tone) prog.dataset.tone = tone; else delete prog.dataset.tone;
+   }
    const on = supportsOn();
    $('[data-iq-supports-summary]').textContent = on.length ? on.map(k => SUPPORT_NAMES[k]).join(', ') : '';
    S.options.forEach((o, i) => {
     const status = $(`[data-iq-status="${i}"]`), area = $(`[data-iq-misarea="${i}"]`), text = $(`.uc-iq-mistext[data-iq-misedit="${i}"]`), field = $(`[data-iq-misfield="${i}"]`), detect = $(`[data-iq-detect="${i}"]`);
-    const isCorrect = S.correct === i, has = !!o.trim(), mis = S.mis[i].trim(), sug = A?.suggestions[i] || '';
+    const isCorrect = S.correct === i, has = !!o.trim(), mis = S.mis[i].trim(), sug = sugFor(i);
     const optRow = form.querySelector(`.uc-iq-option[data-i="${i}"]`);
     optRow.toggleAttribute('data-correct', isCorrect);
     form.querySelector(`[data-iq-row="${i}"]`).classList.toggle('is-correct', isCorrect);
@@ -282,7 +357,36 @@
     text.setAttribute('aria-label', `Edit misconception for option ${LETTERS[i]}: ${mis}`);
     field.hidden = !S.editing[i];
     detect.hidden = !sug || sug === mis;
-    if (sug && sug !== mis) detect.innerHTML = `Detected: ${esc(sug)} <button type="button" class="btn btn-ghost btn-xs" data-iq-use="${i}">Use this</button>`;
+    if (!detect.hidden) detect.innerHTML = `Detected: ${esc(sug)} <button type="button" class="btn btn-ghost btn-xs" data-iq-use="${i}">Use this</button><button type="button" class="btn btn-ghost btn-xs" data-iq-dismiss="${i}">Dismiss</button>`;
+   });
+  }
+
+  /* Split layout: the disclosure headers and the answer rows. A wrong answer always shows its Misconception field;
+     the correct answer shows a Correct badge instead. */
+  function updateSplit(label, cls) {
+   const on = supportsOn();
+   const aHead = $('[data-iq-head="analysis"]');
+   aHead.hidden = !A;
+   $('.uc-iq-live-head').hidden = !A;
+   aHead.innerHTML = A ? `<span class="text-heading font-semibold" aria-label="${A.passed} of ${A.total} checks passed">${A.passed}/${A.total}</span><span class="badge ${cls}">${label}</span>` : '';
+   $('[data-iq-head="supports"]').innerHTML = `<span class="badge badge-secondary">${on.length} selected</span>`;
+   S.options.forEach((o, i) => {
+    const isCorrect = S.correct === i, mis = S.mis[i].trim(), sug = sugFor(i), detect = $(`[data-iq-detect="${i}"]`);
+    form.querySelector(`.uc-iq-option[data-i="${i}"]`).toggleAttribute('data-correct', isCorrect);
+    form.querySelector(`[data-iq-row="${i}"]`).classList.toggle('is-correct', isCorrect);
+    const mark = form.querySelector(`[data-iq-correct="${i}"]`);
+    mark.setAttribute('aria-pressed', String(isCorrect));
+    mark.innerHTML = icon('circleCheck', isCorrect ? 'text-success-value' : 'text-muted-foreground');
+    $(`[data-iq-correct-badge="${i}"]`).hidden = !isCorrect;
+    /* A wrong answer shows "Add misconception" at the right of its row; once added, the field sits under the answer
+       and the action reads "Remove misconception". */
+    const open = !isCorrect && (!!mis || S.editing[i]);
+    detect.hidden = isCorrect || !sug || sug === mis;
+    $(`[data-iq-misarea="${i}"]`).hidden = !open && detect.hidden;
+    $(`[data-iq-misadd="${i}"]`).hidden = isCorrect || open;
+    $(`[data-iq-misremove="${i}"]`).hidden = !open;
+    $(`[data-iq-misfield="${i}"]`).hidden = !open;
+    if (!detect.hidden) detect.innerHTML = `Detected: ${esc(sug)} <button type="button" class="btn btn-ghost btn-xs" data-iq-use="${i}">Use this</button><button type="button" class="btn btn-ghost btn-xs" data-iq-dismiss="${i}">Dismiss</button>`;
    });
   }
 
@@ -319,11 +423,28 @@
    return `<div class="item uc-iq-check${action ? ' uc-iq-check-action' : ''}" data-check="${c.id}">${issue ? '' : `<span class="uc-iq-status">${statusIcon(c.status)}</span>`}<div class="item-content">${title}${extra}</div>${action}</div>`;
   }
 
+  /* Split layout: a dock card has its icon, title and a close button; the body is the panel's own content. */
+  /* Split layout: the disclosure body has no header of its own; its header is the row that opens it. */
+  const splitEmpty = text => '<p class="text-body-small text-muted-foreground">' + esc(text) + '</p>';
+
+  /* Split layout: Live item analysis is always shown under the question. A progress bar, then a To improve / Passed
+     toggle over the matching checks (rows to improve still open to their Fix). */
+  let analysisTab = 'improve';
+  function liveAnalysis() {
+   if (!A) return '<p class="text-body-small text-muted-foreground uc-iq-live-empty">Write the question to get a breakdown of the item’s quality.</p>';
+   const issues = A.checks.filter(c => c.counted && c.status !== 'pass'), passed = A.checks.filter(c => c.counted && c.status === 'pass');
+   const tab = issues.length ? analysisTab : 'passed', list = tab === 'improve' ? issues : passed;
+   return `<div class="progress uc-iq-progress" role="progressbar" aria-label="Item analysis checks passed" aria-valuemin="0" aria-valuemax="${A.total}" aria-valuenow="${A.passed}" data-tone="${rating(A.passed)[2]}" style="--value:${A.passed * 100 / A.total}%"><div class="progress-indicator"></div></div>
+    <div class="tabs-list uc-iq-live-tabs" role="group" aria-label="Analysis checks"><button type="button" class="tab" aria-pressed="${tab === 'improve'}" data-iq-tab="improve"${issues.length ? '' : ' disabled'}>To improve</button><button type="button" class="tab" aria-pressed="${tab === 'passed'}" data-iq-tab="passed">Passed</button></div>
+    ${tab === 'improve' ? `<div class="uc-iq-acc">${list.map(checkRow).join('')}</div>` : `<ul class="uc-iq-live-list">${list.map(c => `<li class="uc-iq-live-row"><span class="uc-iq-status">${statusIcon('pass')}</span><span class="text-body-base">${esc(c.title)}</span></li>`).join('')}</ul>`}`;
+  }
+
   function analysisView() {
-   if (!A) return emptyPanel('items', 'Items added', 'scanSearch', 'Item analysis', 'Write an item on the left. The analysis updates as you type.');
+   if (split) return liveAnalysis();
+   if (!A) return split ? splitEmpty('Write the question. The analysis updates as you type.') : emptyPanel('items', 'Items added', 'scanSearch', 'Item analysis', 'Write an item on the left. The analysis updates as you type.');
    const issues = A.checks.filter(c => c.counted && c.status !== 'pass'), passed = A.checks.filter(c => c.counted && c.status === 'pass');
    const [label, cls] = rating(A.passed);
-   return head('items', 'Items added', 'Item analysis', '', `<span class="badge ${cls}">${label}</span>`) + `<div class="card-content uc-iq-panel-body">
+   return (split ? `<div class="progress" role="progressbar" aria-label="Item analysis checks passed" aria-valuemin="0" aria-valuemax="${A.total}" aria-valuenow="${A.passed}" data-tone="${rating(A.passed)[2]}" style="--value:${A.passed * 100 / A.total}%"><div class="progress-indicator"></div></div>` : head('items', 'Items added', 'Item analysis', '', `<span class="badge ${cls}">${label}</span>`)) + `<div class="${split ? '' : 'card-content '}uc-iq-panel-body">
     ${issues.length ? `<div class="uc-iq-group"><h3 class="label">To improve (${issues.length})</h3><div class="uc-iq-acc">${issues.map(checkRow).join('')}</div></div>` : ''}
     ${passed.length ? `<details class="accordion-item"${issues.length ? '' : ' open'}><summary class="accordion-trigger">Passed (${passed.length})</summary><div class="item-group">${passed.map(checkRow).join('')}</div></details>` : ''}
    </div>`;
@@ -339,8 +460,8 @@
    const sup = S.supports;
    const block = (key, desc, body) => `<div class="uc-iq-support"><div class="uc-iq-support-head"><div class="item-content"><span class="item-title" id="uc-iq-sup-${key}">${SUPPORT_NAMES[key]}</span><span class="item-description">${desc}</span></div><button type="button" class="switch" role="switch" aria-checked="${sup[key].on}" aria-labelledby="uc-iq-sup-${key}" data-iq-switch="${key}"></button></div>${sup[key].on ? `<div class="uc-iq-support-body">${body}</div>` : ''}</div>`;
    /* 17 Nov: Back from Learner supports always returns to the items added, however you got here. */
-   if (!S.stem.trim()) return emptyPanel('items', 'Items added', 'accessibility', 'Learner supports', 'Write an item on the left. Supports are built from its wording and numbers.');
-   return head('items', 'Items added', 'Learner supports') + `<div class="card-content uc-iq-panel-body">
+   if (!S.stem.trim()) return split ? splitEmpty('Write the question. Supports are built from its wording and numbers.') : emptyPanel('items', 'Items added', 'accessibility', 'Learner supports', 'Write an item on the left. Supports are built from its wording and numbers.');
+   return (split ? '' : head('items', 'Items added', 'Learner supports')) + `<div class="${split ? '' : 'card-content '}uc-iq-panel-body">
     ${block('language', 'Plainer wording and word help for multilingual learners and anyone who finds dense text hard. The math stays the same.', `<div class="field"><label class="label" for="uc-iq-sup-text">Simplified question</label><textarea class="textarea" id="uc-iq-sup-text" data-iq-sup="language.text" rows="4">${esc(sup.language.text)}</textarea><p class="field-hint">About Grade ${readingGrade(sup.language.text)}, down from Grade ${readingGrade(S.stem)}.</p></div><div class="field"><label class="label" for="uc-iq-sup-words">Word help (one term per line)</label><textarea class="textarea" id="uc-iq-sup-words" data-iq-sup="language.words" rows="3">${esc(sup.language.words)}</textarea></div><div class="uc-iq-btnrow"><button type="button" class="btn btn-ghost btn-sm" data-iq="regenLanguage">${icon('refresh')}Regenerate from question</button></div>`)}
     <div class="separator"></div>
     ${block('visual', 'Fraction bars built from the numbers in the question, for learners who reason better with a picture.', bars())}
@@ -373,7 +494,35 @@
    </div>`;
   }
 
+  function renderCards() {
+   Object.entries(cards).forEach(([k, card]) => {
+    const on = (split && k === 'analysis') || openCards.has(k);
+    card.hidden = !on;
+    const rowLink = form.querySelector(`[data-iq-view="${k}"]`);
+    rowLink?.setAttribute('aria-expanded', String(on));
+    const chev = form.querySelector(`[data-iq-chev="${k}"]`);
+    if (chev) chev.innerHTML = icon(on ? 'minus' : 'plus');
+    if (!on) return;
+    const keep = card.querySelector('details.accordion-item')?.open;
+    card.innerHTML = k === 'analysis' ? analysisView() : supportsView();
+    if (keep != null) { const d = card.querySelector('details.accordion-item'); if (d) d.open = keep; }
+   });
+  }
+
+  /* Opens or closes one disclosure. Focus stays on its header; opening scrolls the body into view. */
+  function toggleCard(k, force, focus = true) {
+   const on = force ?? !openCards.has(k);
+   if (on) openCards.add(k); else openCards.delete(k);
+   renderCards();
+   const card = cards[k];
+   if (on) {
+    card.classList.remove('uc-iq-enter'); void card.offsetWidth; card.classList.add('uc-iq-enter');
+    if (focus) card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+   }
+  }
+
   function renderPanel(animate) {
+   if (split) return renderCards();
    if (view === 'items') return;
    const keep = panel.querySelector('details.accordion-item')?.open;
    panel.innerHTML = view === 'analysis' ? analysisView() : view === 'supports' ? supportsView() : previewView();
@@ -383,6 +532,7 @@
   }
 
   function setView(next, focus = true) {
+   if (split) { if (next === 'items') { openCards.clear(); renderCards(); } else toggleCard(next, true, focus); return; }
    view = next; pending.view = next;
    const b = board();
    form.querySelectorAll('a[data-iq-view]').forEach(a => a.toggleAttribute('aria-current', a.dataset.iqView === view));
@@ -401,7 +551,7 @@
   let timer = 0;
   function refresh(now) {
    clearTimeout(timer);
-   const run = () => { pending.draft = S; A = analyse(S, ctx); updateLeft(); if (view === 'analysis' || view === 'preview') renderPanel(false); if (view === 'supports') renderPanel(false); };
+   const run = () => { pending.draft = S; A = analyse(S, ctx); updateLeft(); if (split || view !== 'items') renderPanel(false); };
    if (now) run(); else timer = setTimeout(run, 200);
   }
 
@@ -458,11 +608,13 @@
   });
   form.addEventListener('focusout', e => {
    const t = e.target;
-   if (t.dataset?.iqMis) { const i = +t.dataset.iqMis; setTimeout(() => { if (!form.querySelector(`[data-iq-misfield="${i}"]`).contains(document.activeElement) && S.mis[i].trim()) { S.editing[i] = false; updateLeft(); } }, 0); }
+   if (t.dataset?.iqMis) { const i = +t.dataset.iqMis; setTimeout(() => { if (!form.querySelector(`[data-iq-misfield="${i}"]`).contains(document.activeElement) && (split || S.mis[i].trim())) { S.editing[i] = false; updateLeft(); } }, 0); }
   });
   form.addEventListener('click', e => {
    const v = e.target.closest('[data-iq-view]');
+   if (v && split) { e.preventDefault(); toggleCard(v.dataset.iqView); return; }
    if (v) { e.preventDefault(); setView(view === v.dataset.iqView ? 'items' : v.dataset.iqView); return; }
+   if (split && e.target.closest('.uc-iq-disc-body, .uc-iq-live-body')) return;
    const step = e.target.closest('[data-iq-step]');
    if (step) { const n = Math.min(10, Math.max(1, (Number(S.points) || 1) + Number(step.dataset.iqStep))); S.points = String(n); el.points.value = n; return; }
    /* Clicking an option row outside its text field or buttons also marks that option correct. */
@@ -470,9 +622,15 @@
    if (optRow) { const i = +optRow.dataset.iqRow; if (S.options[i].trim()) { S.correct = i; S.editing[i] = false; el.error.textContent = ''; refresh(true); } return; }
    const cor = e.target.closest('[data-iq-correct]');
    if (cor) { S.correct = +cor.dataset.iqCorrect; S.editing[S.correct] = false; el.error.textContent = ''; refresh(true); cor.focus(); return; }
+   const misRemove = e.target.closest('[data-iq-misremove]');
+   if (misRemove) { const i = +misRemove.dataset.iqMisremove; S.mis[i] = ''; S.editing[i] = false; form.querySelector(`[data-iq-mis="${i}"]`).value = ''; refresh(true); form.querySelector(`[data-iq-misadd="${i}"]`)?.focus(); return; }
+   const misAdd = e.target.closest('[data-iq-misadd]');
+   if (misAdd) { const i = +misAdd.dataset.iqMisadd; S.editing[i] = true; updateLeft(); form.querySelector(`[data-iq-mis="${i}"]`).focus(); return; }
    const misEdit = e.target.closest('[data-iq-misedit]');
    /* The field opens without focus on a mouse click (no focus ring by default); keyboard users are moved into it. */
    if (misEdit) { const i = +misEdit.dataset.iqMisedit; S.editing[i] = true; updateLeft(); if (e.detail === 0) form.querySelector(`[data-iq-mis="${i}"]`).focus(); return; }
+   const dis = e.target.closest('[data-iq-dismiss]');
+   if (dis) { const i = +dis.dataset.iqDismiss; dismissed.add(S.options[i].trim() + '|' + A.suggestions[i]); updateLeft(); form.querySelector(`[data-iq-opt="${i}"]`)?.focus(); return; }
    const use = e.target.closest('[data-iq-use]');
    if (use) { const i = +use.dataset.iqUse; S.mis[i] = A.suggestions[i]; form.querySelector(`[data-iq-mis="${i}"]`).value = S.mis[i]; S.editing[i] = false; refresh(true); return; }
    const act = e.target.closest('[data-iq]')?.dataset.iq;
@@ -533,9 +691,11 @@
   });
 
   panel.addEventListener('click', e => {
+   const at = e.target.closest('[data-iq-tab]');
+   if (at) { analysisTab = at.dataset.iqTab; renderPanel(false); panel.querySelector(`[data-iq-tab="${analysisTab}"]`)?.focus(); return; }
    const tg = e.target.closest('[data-iq-toggle]');
    if (tg) { const id = tg.dataset.iqToggle; const was = openChecks.has(id); openChecks.clear(); if (!was) openChecks.add(id); renderPanel(false); panel.querySelector(`[data-iq-toggle="${id}"]`)?.focus(); return; }
-   const v = e.target.closest('[data-iq-view]');
+   const v = !split && e.target.closest('[data-iq-view]');
    if (v) { e.preventDefault(); setView(v.dataset.iqView); return; }
    const sw = e.target.closest('[data-iq-switch]');
    if (sw) { const k = sw.dataset.iqSwitch; S.supports[k].on = !S.supports[k].on; if (S.supports[k].on) ensureSupportContent(k); updateLeft(); renderPanel(false); panel.querySelector(`[data-iq-switch="${k}"]`)?.focus(); return; }
@@ -567,7 +727,7 @@
    const t = e.target;
    if (t.dataset.iqComp != null) { const n = t.dataset.iqComp; S.components = [n]; A = analyse(S, ctx); updateLeft(); renderPanel(false); panel.querySelector(`[data-iq-comp="${CSS.escape(n)}"]`)?.focus(); }
   });
-  panel.addEventListener('keydown', e => { if (e.key === 'Escape') { const back = panel.querySelector('.uc-iq-back'); if (back) { e.preventDefault(); back.click(); } } });
+  panel.addEventListener('keydown', e => { if (split && e.key === 'Enter' && e.target.closest('.uc-iq-disc-body') && e.target.matches('input')) e.preventDefault(); if (e.key === 'Escape' && split) { const box = e.target.closest('.uc-iq-disc'); if (box) { e.preventDefault(); toggleCard(box.dataset.iqDisc, false, false); box.querySelector('.uc-iq-disc-head').focus(); } return; } if (e.key === 'Escape') { const back = panel.querySelector('.uc-iq-back'); if (back) { e.preventDefault(); back.click(); } } });
 
   /* Switching to the item bank always brings the items board back */
   page.addEventListener('click', e => { if (e.target.closest('[data-qc-method]')) setView('items', false); });

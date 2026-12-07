@@ -507,3 +507,24 @@ window.cogniaFractionsTests=source=>{
  ];
  return sets.every(([,items])=>items.every(Boolean))?sets.map(([title,questions])=>({...source,title,questions,items:questions})):null;
 };
+
+// 7 Dec 2026: two fraction tests for the intent-led Tests screen. Demonstration data: the questions are written for the
+// prototype; they carry no performance history or validated alignment.
+(function(){
+ const q=(id,stem,options,correct,type='Multiple choice',marks=1)=>({id,tier:'basic',type,stem,options,correct,marks});
+ const add=(form)=>{form.items=form.questions;window.cogniaAssessmentForms.push(form);};
+ add({id:'fraction-foundations',title:'Fraction foundations',grade:'5',subject:'Mathematics',standard:'5.NF.A.1',page:'CAP-T05-Questions.dc.html',dok:1,topicIcon:'pie',demo:true,
+  description:'Equivalent fractions, comparing fractions and common denominators.',questions:[
+  q('ff1','Which fraction is equivalent to 2/3?',['4/6','3/4','2/6','4/3'],0),
+  q('ff2','Which is greater: 3/4 or 5/8?',['3/4','5/8','They are equal','You cannot tell'],0),
+  q('ff3','What is the least common denominator of 1/4 and 1/6?',['10','12','24','6'],1),
+  q('ff4','Rewrite 3/5 as an equivalent fraction with a denominator of 20.',['3/20','12/20','15/20','6/20'],1),
+  q('ff5','Order these fractions from smallest to largest: 1/2, 2/5, 3/4.',['2/5, 1/2, 3/4','1/2, 2/5, 3/4','3/4, 1/2, 2/5','2/5, 3/4, 1/2'],0),
+  q('ff6','Complete: 1/3 = __/12.',[],null,'Text entry')]});
+ add({id:'fractions-in-context',title:'Fractions in context',grade:'5',subject:'Mathematics',standard:'5.NF.A.2',page:'CAP-T05-Questions.dc.html',dok:2,topicIcon:'pie',demo:true,
+  description:'Word problems that add and subtract fractions with unlike denominators.',questions:[
+  q('fc1','A recipe needs 3/4 cup of milk. Ana has 1/3 cup. How much more milk does she need?',['2/1 cups','5/12 cup','2/7 cup','1/12 cup'],1),
+  q('fc2','Jo walked 1/2 km to school and then 2/3 km to the park. How far did Jo walk altogether?',['3/5 km','1 1/6 km','3/6 km','1 1/3 km'],1),
+  q('fc3','A water tank is 5/6 full. After 1/4 of the tank is used, how full is the tank now?',['4/2','7/12','1/2','4/10'],1),
+  q('fc4','Ravi ate 3/8 of a pizza and Mia ate 1/3 of the same size pizza. Ravi says he ate more pizza because 8 is bigger than 3. Is he right? Explain.',[],null,'Extended text',2)]});
+})();

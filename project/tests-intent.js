@@ -1,0 +1,135 @@
+// Intent-led Tests library (7 Dec 2026). The screen layer only: interpreting, ranking and evaluating tests is done by
+// the shared intent engine (item-intent.js), the same one the Items screen uses, and the intent itself is shared with
+// Items through localStorage (cogniaAssessmentIntentV1). client-connected-feedback.js renders the page and calls in here.
+(function () {
+  const KEY = 'cogniaAssessmentIntentV1', HANDOFF = 'capTestIntentHandoffV1';
+  const state = {editing:false, draft:null, loading:false, evalId:null, askError:false};
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
+  const svg = path => '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + path + '</svg>';
+  const icons = {
+    warn:svg('<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>'),
+    ok:svg('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'),
+    close:svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
+    covered:'<svg class="ib-status-icon text-success-value" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+    limited:'<svg class="ib-status-icon text-warning-value" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>',
+    none:'<svg class="ib-status-icon text-muted-foreground" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></svg>',
+  };
+  const E = () => window.capItemIntent;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { return null; } };
+  const write = v => { try { if (v) localStorage.setItem(KEY, JSON.stringify(Object.assign({}, v, {objective:E().objective(v), context:E().context(v)}))); else localStorage.removeItem(KEY); } catch {} };
+  const intent = () => { const v = read(); return v && v.purpose ? v : null; };
+  const complete = () => { const i = intent(); return !!(i && i.goal && i.grade); };
+  let ctx = null;
+  const pool = () => [...(window.capItemBankData?.() || []), ...ctx.forms.map(E().testAsItem)];
+  const gradesFor = subject => [...new Set(pool().filter(it => !subject || it.subject === subject).map(it => it.grade))].filter(Boolean).sort((a, b) => a - b);
+  const setIntent = next => {
+    const v = Object.assign({purpose:'understand', text:'', goal:'', grade:'', subject:''}, intent() || {}, next);
+    if (v.goal && !v.subject) v.subject = pool().find(it => E().goalOf(it) === v.goal)?.subject || '';
+    if (v.grade && v.subject && !gradesFor(v.subject).includes(v.grade)) v.grade = '';
+    if (v.goal && v.grade && !E().goals(pool(), v.subject, v.grade).includes(v.goal)) v.goal = '';
+    write(v); state.evalId = null;
+  };
+  const options = (values, selected, label, placeholder) => (placeholder && !selected ? `<option value="" selected>${esc(placeholder)}</option>` : '') + values.map(v => `<option value="${esc(v)}"${v === selected ? ' selected' : ''}>${esc(label(v))}</option>`).join('');
+  const field = (id, label, key, html) => `<div class="field"><label class="label" for="${id}">${label}</label><select class="select select-md" id="${id}" data-intent-field="${key}">${html}</select></div>`;
+  const topicLabel = g => { const t = E().topics[g]; return t ? t.charAt(0).toUpperCase() + t.slice(1) : g; };
+
+  // 1 and 2: the intent input, or the interpretation of a submitted intent with its editable context.
+  function intentHtml() {
+    const i = intent(), e = E();
+    if (!i || state.editing) {
+      const examples = Object.entries({ready:'Check whether my learners are ready to move on from ', gaps:'Identify learning gaps in ', understand:'Check whether my learners understand ', solve:'Assess how my learners apply what they know about '})
+        .map(([k, text]) => `<button type="button" class="btn btn-outline" data-intent-example="${esc(text)}">${esc(e.purposes[k].testExample)}</button>`).join('');
+      return `<section class="card ib-intent-card" aria-labelledby="tests-intent-title"><div class="card-content ib-intent-content"><form class="ib-intent-ask" id="tests-intent-form" novalidate>
+        <h2 class="text-body-base font-semibold" id="tests-intent-title"><label for="tests-intent-text">What do you want to establish about your learners?</label></h2>
+        <input class="input" type="text" id="tests-intent-text" placeholder="Describe what you want to understand about your learners" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(state.draft ?? i?.text ?? '')}">
+        ${state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish, or pick an example.</p>' : ''}
+        <div class="ib-intent-row"><div class="ib-examples" role="group" aria-label="Examples">${examples}</div><div class="ib-intent-submit">${i ? '<button type="button" class="btn btn-ghost" data-intent-cancel>Cancel</button>' : ''}<button type="submit" class="btn">Find tests</button></div></div>
+      </form></div></section>`;
+    }
+    const subjects = [...new Set(pool().map(it => it.subject))].sort();
+    const alerts = !i.goal ? `<div class="alert alert-warning" role="status">${icons.warn}<div class="alert-title">Which topic do you want to assess?</div><div class="alert-description ib-alert-body"><p class="text-body-small">We couldn’t match what you wrote to a topic in the library. Choose a topic above, or edit what you wrote.</p><div class="ib-inline-actions"><button type="button" class="btn btn-outline btn-sm" data-intent-edit>Edit</button></div></div></div>`
+      : !i.grade ? `<div class="alert alert-warning" role="status">${icons.warn}<div class="alert-title">Which grade are your learners in?</div><div class="alert-description">${i.askedGrade ? 'There are no Grade ' + esc(i.askedGrade) + ' tests or items on ' + esc(e.topics[i.goal] || 'this topic') + ' yet. ' : 'You didn’t mention a grade. '}Choose one above to see recommended tests.</div></div>` : '';
+    const areas = i.goal ? e.focusFor(i) : [];
+    return `<section class="card ib-intent-card" aria-labelledby="tests-objective-label"><div class="card-content ib-intent-content">
+      <div class="ib-summary-head"><div class="ib-summary-copy"><p class="text-body-small text-muted-foreground" id="tests-objective-label">Your assessment intent</p><p class="text-body-base font-semibold">${esc(e.objective(i) || 'Tell us which topic you want to assess.')}</p>${i.text ? `<p class="text-body-small text-muted-foreground">You asked: “${esc(i.text)}”</p>` : ''}</div>
+      <div class="ib-summary-actions"><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Edit</button><button type="button" class="btn btn-ghost btn-sm" data-intent-clear>Clear</button></div></div>
+      <div class="ib-intent-fields">${field('tests-intent-purpose', 'Focus', 'purpose', options(Object.keys(e.purposes), i.purpose, k => e.purposes[k].label))}${field('tests-intent-subject', 'Subject', 'subject', options(subjects, i.subject, e.subjectName, 'Choose subject'))}${field('tests-intent-grade', 'Grade', 'grade', options(gradesFor(i.subject), i.grade, g => 'Grade ' + g, 'Choose grade'))}${field('tests-intent-goal', 'Topic', 'goal', options(e.goals(pool(), i.subject, i.grade).filter(g => e.topics[g]), i.goal, topicLabel, 'Choose topic'))}</div>
+      ${areas.length ? `<div class="ib-summary-copy"><p class="text-body-small text-muted-foreground">Relevant assessment focus</p><p class="text-body-small">${esc(areas.join(', '))}</p></div>` : ''}
+      ${alerts}</div></section>`;
+  }
+
+  // 3 and 4: recommended tests, the overall match summary and the evaluation panel.
+  function recommended(list) {
+    const i = intent(), r = E().rankTests(i, list);
+    const summary = r.anyStrong ? '' : `<div class="alert ${r.matches.length ? 'alert-warning' : 'alert-info'}" role="status">${icons.warn}<div class="alert-title">${r.matches.length ? 'No existing test covers your full objective' : 'No test on this topic yet'}</div><div class="alert-description ib-alert-body"><p class="text-body-small">${esc(r.summary)}</p><div class="ib-inline-actions">${r.matches.length ? `<button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(r.matches[0].test.id)}">Adapt the closest test</button>` : ''}<a class="btn btn-outline btn-sm" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find items</a><button type="button" class="btn btn-outline btn-sm" data-create-test data-intent-create>Create a new test</button><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Refine your intent</button></div></div></div>`;
+    const cards = r.matches.map(ev => card(ev)).join('');
+    return {summary, cards, count:r.matches.length, empty:!r.matches.length};
+  }
+  function card(ev) {
+    const f = ev.test, fit = {strong:'Covers every focus area', usable:'Covers every focus area, some lightly', partial:'Partial match'}[ev.fit];
+    const icon = window.cogniaTopicIcons?.[f.topicIcon];
+    return `<li><article class="card tests-rec-card${state.evalId === f.id ? ' card-selected' : ''}" aria-labelledby="tests-rec-${esc(f.id)}"><div class="card-content tests-rec-body">
+      <div class="tests-card-head">${icon ? `<span class="item-media item-media-icon tests-card-icon" aria-hidden="true">${svg(icon)}</span>` : ''}<div class="tests-card-title"><h3 class="text-body-base font-semibold" id="tests-rec-${esc(f.id)}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground tests-card-meta"><span>Grade ${esc(f.grade)}</span><span>${esc(f.subject)}</span><span>${ev.questions} ${ev.questions === 1 ? 'item' : 'items'}</span></p></div></div>
+      <p class="text-body-small">${esc(ev.measures)}</p>
+      <p class="text-body-small"><span class="font-semibold">Why this test?</span> ${esc(ev.why)}</p>
+      ${ev.gap ? `<p class="text-body-small text-muted-foreground"><span class="font-semibold">Potential gap</span> ${esc(ev.gap)}</p>` : ''}
+      <div class="tests-rec-foot"><span class="text-body-small text-muted-foreground">${fit}${f.demo ? ', demonstration test' : ''}</span><button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(f.id)}" aria-expanded="${state.evalId === f.id}" aria-controls="tests-eval">Preview test</button></div>
+    </div></article></li>`;
+  }
+  function evaluation(list) {
+    const f = state.evalId && list.find(t => t.id === state.evalId);
+    if (!f || !complete()) return '';
+    const ev = E().evaluateTest(intent(), f), tone = {strong:'alert-success', usable:'alert-success', partial:'alert-warning', none:'alert-warning'}[ev.fit];
+    const status = r => r.status === 'covered' ? 'Covered by ' + r.n + ' items' : r.status === 'limited' ? 'Limited evidence, 1 item' : 'Not covered';
+    return `<section class="card tests-eval" id="tests-eval" aria-labelledby="tests-eval-title"><div class="card-content ib-intent-content">
+      <div class="ib-summary-head"><div class="ib-summary-copy"><p class="text-body-small text-muted-foreground">Test evaluation</p><h2 class="text-body-base font-semibold" id="tests-eval-title">${esc(f.title)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-eval-close aria-label="Close test evaluation">${icons.close}</button></div>
+      <div class="alert ${tone}">${ev.fit === 'partial' || ev.fit === 'none' ? icons.warn : icons.ok}<div class="alert-title">${esc(ev.verdict[0])}</div><div class="alert-description">${esc(ev.verdict[1])}</div></div>
+      <div class="ib-summary-copy"><h3 class="text-body-small font-semibold">What it measures</h3><p class="text-body-small">${esc(ev.measures)}</p></div>
+      <div class="ib-summary-copy"><h3 class="text-body-small font-semibold">Why it’s relevant</h3><p class="text-body-small">${esc(ev.why)}</p></div>
+      <div class="ib-coverage-table" role="table" aria-label="Coverage of your intent"><div role="rowgroup"><div role="row" class="ib-coverage-row tests-eval-row ib-coverage-header text-body-small text-muted-foreground"><span role="columnheader">Assessment focus</span><span role="columnheader">In this test</span></div></div>
+        <div role="rowgroup" class="item-group item-group-divided">${ev.rows.map(r => `<div role="row" class="item ib-coverage-row tests-eval-row"><span role="cell" class="text-body-small font-semibold">${esc(r.area)}</span><span role="cell" class="text-body-small ib-coverage-status">${icons[r.status]}${status(r)}</span></div>`).join('')}</div></div>
+      ${ev.gap ? `<div class="ib-summary-copy"><h3 class="text-body-small font-semibold">What it may miss</h3><p class="text-body-small">${esc(ev.gap)}</p></div>` : ''}
+      <dl class="ib-preview-details"><div><dt class="text-body-small text-muted-foreground">Grade and subject</dt><dd class="text-body-small">Grade ${esc(f.grade)} ${esc(f.subject)}</dd></div><div><dt class="text-body-small text-muted-foreground">Items and points</dt><dd class="text-body-small">${ev.questions} items, ${ev.marks} points</dd></div><div><dt class="text-body-small text-muted-foreground">Evidence it gives</dt><dd class="text-body-small">${esc(ev.formats)}</dd></div><div><dt class="text-body-small text-muted-foreground">Difficulty</dt><dd class="text-body-small">${esc(ev.difficulty || 'Not recorded')}</dd></div><div><dt class="text-body-small text-muted-foreground">Standard</dt><dd class="text-body-small">${esc(f.standard)} ${esc(E().stdTitles[f.standard] || '')}</dd></div><div><dt class="text-body-small text-muted-foreground">Duration</dt><dd class="text-body-small">Not recorded</dd></div></dl>
+      <p class="text-body-small text-muted-foreground">Coverage is matched from each item’s wording and format. It shows what the test asks about, not how well it measures it.${f.demo ? ' This is a demonstration test.' : ''}</p>
+      <div class="ib-preview-actions"><a class="btn btn-ghost" href="${esc(ctx.testUrl(f.id))}">View items</a><a class="btn btn-ghost" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find more items</a><button type="button" class="btn btn-outline" data-adapt-test="${esc(f.id)}">Adapt test</button><button type="button" class="btn" data-start-form="${esc(f.id)}" data-intent-use="${esc(f.id)}">Use test</button></div>
+    </div></section>`;
+  }
+
+  // Passes the intent, the chosen test and its coverage and gaps on to the next step.
+  function handoff(mode, id) {
+    const i = intent(), f = id && ctx.forms.find(t => t.id === id), ev = f && complete() ? E().evaluateTest(i, f) : null;
+    try { localStorage.setItem(HANDOFF, JSON.stringify({mode, testId:id || null, intent:i ? Object.assign({}, i, {objective:E().objective(i)}) : null, coverage:ev ? ev.rows : null, gaps:ev ? ev.missing.concat(ev.limited) : null, at:new Date().toISOString()})); } catch {}
+  }
+  function focusIntent() { requestAnimationFrame(() => document.getElementById('tests-intent-text')?.focus()); }
+
+  function bind(root) {
+    if (root.dataset.intentBound) return; root.dataset.intentBound = '1';
+    root.addEventListener('submit', e => {
+      if (e.target.id !== 'tests-intent-form') return; e.preventDefault();
+      const text = (document.getElementById('tests-intent-text')?.value || '').trim();
+      if (!text) { state.askError = true; ctx.rerender(); focusIntent(); return; }
+      write(Object.assign({goal:'', grade:'', subject:''}, E().interpret(text, pool())));
+      Object.assign(state, {editing:false, draft:null, askError:false, loading:true, evalId:null});
+      ctx.useRecommended(); ctx.rerender();
+      setTimeout(() => { state.loading = false; ctx.rerender(); }, 450);
+    });
+    root.addEventListener('input', e => { if (e.target.id === 'tests-intent-text') state.draft = e.target.value; });
+    root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
+    root.addEventListener('click', e => {
+      const t = e.target.closest('button, a'); if (!t) return;
+      if (t.dataset.intentExample != null) { state.draft = t.dataset.intentExample; const f = document.getElementById('tests-intent-text'); if (f) { f.value = state.draft; f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
+      if (t.hasAttribute('data-intent-edit')) { state.editing = true; state.draft = intent()?.text || ''; ctx.rerender(); focusIntent(); return; }
+      if (t.hasAttribute('data-intent-cancel')) { Object.assign(state, {editing:false, draft:null, askError:false}); ctx.rerender(); return; }
+      if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null}); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
+      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); state.evalId = t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
+      if (t.hasAttribute('data-eval-close')) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); return; }
+      if (t.hasAttribute('data-find-items')) { handoff('find-items'); return; }
+      if (t.hasAttribute('data-intent-create')) { handoff('create'); return; }
+      if (t.dataset.intentUse) { handoff('use', t.dataset.intentUse); return; }
+      if (t.dataset.adaptTest) { handoff('adapt', t.dataset.adaptTest); window.capStartForm?.(t.dataset.adaptTest); }
+    }, true);
+    root.addEventListener('keydown', e => { if (e.key === 'Escape' && state.evalId) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); } });
+  }
+
+  window.capTestsIntent = {state, intent, complete, intentHtml, recommended, evaluation, bind, setContext:c => { ctx = c; }};
+})();

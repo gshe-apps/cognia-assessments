@@ -360,7 +360,7 @@
     const dismissal=new AbortController();
     dialog.addEventListener('close',()=>{dismissal.abort();dialog.remove();const button=document.getElementById('ib-filters-trigger');button?.setAttribute('aria-expanded','false');button?.focus({preventScroll:true});},{once:true});
     dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();dialog.close();}});
-    trigger.closest('.ib-toolbar-end').append(dialog);draw();dialog.show();trigger.setAttribute('aria-expanded','true');
+    trigger.closest('.tests-intent-row, .ib-toolbar-end').append(dialog);draw();dialog.show();trigger.setAttribute('aria-expanded','true');
     dialog.style.maxHeight=Math.max(240,window.innerHeight-dialog.getBoundingClientRect().top-16)+'px';
     document.addEventListener('pointerdown',event=>{if(!dialog.contains(event.target)&&!event.target.closest('#ib-filters-trigger'))dialog.close();},{signal:dismissal.signal});
     dialog.querySelector('[aria-selected="true"]').focus();
@@ -404,7 +404,8 @@
     previewAnimations.forEach(animation=>animation.cancel());previewAnimations=[];departingPreview?.remove();departingPreview=null;
     update();
     if(itemAuthorPage){document.querySelector('main').replaceChildren(itemAuthorPage);return;}
-    document.querySelector('.ib-bank-slot').append(dropdown.field,dropdown.selection);
+    // 7 Dec: no item search beside Filters; the intent bar finds items.
+    document.querySelector('.ib-bank-slot').append(dropdown.selection);
     dropdown.refresh();
     syncItemTabs();
     const layout=document.querySelector('.ib-table-layout'),isOpen=layout?.classList.contains('ib-preview-open');

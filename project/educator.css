@@ -8930,3 +8930,14 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .item-bank-page:has(.ib-recommendations) .ib-bank-slot { display:none; }
 .item-bank-page .ib-intent-card > .card-content { padding:var(--space-5); }
 .item-bank-page .ib-intent-actions { align-self:end; padding-block-start:0; }
+/* Recommended question cards at full width (7 Dec 2026): grade, type, points and Preview beside the question. Hidden while the preview panel is open. */
+.item-bank-page .ib-recommendation > .card-content { align-items:center; }
+.item-bank-page .ib-recommendation-facts { display:grid; grid-template-columns:4rem 9rem 3.5rem; gap:var(--space-4); margin:0; }
+.item-bank-page .ib-recommendation-end { display:flex; align-items:center; gap:var(--space-4); }
+.item-bank-page .ib-recommendation-facts > div { display:grid; gap:var(--space-1); }
+.item-bank-page .ib-recommendation-facts dd { margin:0; }
+.item-bank-page .ib-preview-open .ib-recommendation-end { display:none; }
+.item-bank-page .ib-preview-open .ib-recommendation > .card-content { align-items:flex-start; }
+@media(max-width:900px) { .item-bank-page .ib-recommendation-facts { display:none; } }
+.item-bank-page .ib-recommendation-link { background:none; border:0; color:inherit; font:inherit; cursor:pointer; border-radius:var(--radius); }
+.item-bank-page .ib-recommendation-link:focus-visible { outline:2px solid var(--ring); outline-offset:var(--space-1); }

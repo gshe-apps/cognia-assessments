@@ -528,3 +528,85 @@ window.cogniaFractionsTests=source=>{
   q('fc3','A water tank is 5/6 full. After 1/4 of the tank is used, how full is the tank now?',['4/2','7/12','1/2','4/10'],1),
   q('fc4','Ravi ate 3/8 of a pizza and Mia ate 1/3 of the same size pizza. Ravi says he ate more pizza because 8 is bigger than 3. Is he right? Explain.',[],null,'Extended text',2)]});
 })();
+
+// 9 Dec 2026: sample tests for the follow-ups Results creates (volume, fractions on a number line, ratios and rates,
+// equations), so Test setup shows recommendations with strong, usable and partial coverage. Demonstration data: written
+// for the prototype, with no performance history or validated alignment.
+(function(){
+ const q=(id,stem,options,correct,type='Multiple choice',marks=1)=>({id,tier:'basic',type,stem,options,correct,marks});
+ const why=(id,stem)=>q(id,stem,[],null,'Extended text',2);
+ const add=(form)=>{form.items=form.questions;window.cogniaAssessmentForms.push(form);};
+ // Volume of prisms (Grade 5A follow-up)
+ add({id:'volume-multi-step',title:'Volume of prisms: multi-step problems',grade:'5',subject:'Mathematics',standard:'5.MD.C.5',page:'CAP-T05-Questions.dc.html',dok:2,topicIcon:'shapes',demo:true,
+  description:'Volume of rectangular prisms and composite solids in real problems, with reasoning.',questions:[
+  q('vm1','What is the volume of a prism 4 cm long, 3 cm wide and 2 cm high?',['9 cm³','24 cm³','14 cm³','12 cm³'],1),
+  q('vm2','Which expression gives the volume of a 5 × 2 × 6 box?',['5 + 2 + 6','5 × 2 × 6','5 × 2 + 6','(5 + 2) × 6'],1),
+  q('vm3','A fish tank is 50 cm long, 30 cm wide and 40 cm high. It is filled to 30 cm. How many cubic centimetres of water are in the tank?',['60,000 cm³','45,000 cm³','36,000 cm³','1,200 cm³'],1),
+  q('vm4','A storage unit is made of two boxes: one 3 m by 2 m by 2 m and one 4 m by 2 m by 2 m. What is the total volume of the unit?',['28 m³','24 m³','14 m³','48 m³'],0),
+  why('vm5','Sam says a 2 × 3 × 4 box and a 4 × 3 × 2 box have different volumes because the sides are in a different order. Is he right? Explain.'),
+  why('vm6','A box holds 36 unit cubes and its base is 3 by 4. Explain how you can find its height without counting the cubes.')]});
+ add({id:'volume-unit-cubes',title:'Volume with unit cubes',grade:'5',subject:'Mathematics',standard:'5.MD.C.5',page:'CAP-T05-Questions.dc.html',dok:1,topicIcon:'shapes',demo:true,
+  description:'Counting unit cubes and using length × width × height.',questions:[
+  q('vu1','How many unit cubes fill a 2 × 2 × 3 prism?',['7','12','10','6'],1),
+  q('vu2','What is the volume of a cube with sides of 3 cm?',['9 cm³','27 cm³','12 cm³','6 cm³'],1),
+  q('vu3','Which unit measures volume?',['cm','cm²','cm³','kg'],2),
+  q('vu4','Find the volume of a prism 6 cm by 2 cm by 5 cm.',['13 cm³','60 cm³','30 cm³','22 cm³'],1),
+  q('vu5','A cereal box is 20 cm long, 5 cm wide and 30 cm high. How much space is inside the box in cubic centimetres?',['55 cm³','3,000 cm³','600 cm³','300 cm³'],1)]});
+ add({id:'area-volume-review',title:'Area and volume review',grade:'6',subject:'Mathematics',standard:'6.G.A.2',page:'CAP-T05-Questions.dc.html',dok:2,topicIcon:'shapes',demo:true,
+  description:'Area and volume problems, including decimal edge lengths.',questions:[
+  q('av1','A sandpit is 3 m long, 2 m wide and 0.5 m deep. How many cubic metres of sand does it take to fill the sandpit completely?',['3 m³','6 m³','5.5 m³','2 m³'],0),
+  q('av2','A rectangular garden bed measures 4 m by 1.5 m. How many square metres of mulch are needed to cover the whole bed?',['5.5 m²','6 m²','8 m²','4 m²'],1),
+  why('av3','Explain why doubling every edge of a box makes its volume eight times larger.')]});
+ // Fractions on a number line (Grade 6A follow-up)
+ add({id:'fractions-number-line',title:'Fractions on the number line',grade:'6',subject:'Mathematics',standard:'6.NS.C.6',page:'CAP-T05-Questions.dc.html',dok:1,topicIcon:'pie',demo:true,
+  description:'Placing, comparing and combining fractions on a number line, with common errors.',questions:[
+  q('nl1','Which fraction is equivalent to 2/4 and sits at the same point on the number line?',['1/2','2/8','4/2','3/4'],0),
+  q('nl2','Rewrite 3/4 with a denominator of 8 to mark it on a line divided into eighths.',['6/8','3/8','4/8','7/8'],0),
+  q('nl3','To place 1/3 and 1/4 on one number line, what common denominator should the line use?',['7','12','6','24'],1),
+  q('nl4','What common denominator lets you mark 2/5 and 1/2 on the same number line?',['7','10','5','20'],1),
+  q('nl5','A frog jumps 1/3 along a line, then another 1/6. Where does it land altogether?',['2/9','1/2','2/6','1/9'],1),
+  q('nl6','A point is at 5/6. Move back 1/4. Where is the point now?',['4/2','7/12','1/2','4/10'],1),
+  q('nl7','A learner says 1/8 is further from 0 than 1/4 because 8 is bigger than 4. Is she right? Explain the error.',[],null,'Extended text',2),
+  q('nl8','A learner says 2/3 + 1/6 = 3/9 when marked on a number line. Is he right? Explain the mistake.',[],null,'Extended text',2)]});
+ // Ratios and rates (Grade 6B follow-up)
+ add({id:'ratio-rate-reasoning',title:'Ratio and rate reasoning',grade:'6',subject:'Mathematics',standard:'6.RP.A.3',page:'CAP-T05-Questions.dc.html',dok:2,topicIcon:'scale',demo:true,
+  description:'Ratio tables, unit rates and the errors learners make with them.',questions:[
+  q('rr1','Simplify the ratio 12:18.',['2:3','3:2','6:9','4:6'],0),
+  q('rr2','What is the unit rate for 150 km in 3 hours?',['50 km/h','45 km/h','153 km/h','30 km/h'],0),
+  q('rr3','A recipe uses 2 cups of flour for every 3 cups of milk. How many cups of flour are needed with 12 cups of milk?',['8','6','18','9'],0),
+  q('rr4','Shop A sells 4 pens for $6 and Shop B sells 6 pens for $8.40. Which shop has the lower price per pen, and by how much?',['A, by 10c','B, by 10c','B, by 40c','They cost the same'],1),
+  why('rr5','A learner says 3:4 and 6:7 are equivalent because you add 3 to both numbers. Is he right? Explain.'),
+  why('rr6','Explain how a ratio table helps you find a missing amount in a recipe.')]});
+ add({id:'unit-rates-check',title:'Unit rates quick check',grade:'6',subject:'Mathematics',standard:'6.RP.A.3',page:'CAP-T05-Questions.dc.html',dok:1,topicIcon:'scale',demo:true,
+  description:'Short unit rate and ratio questions.',questions:[
+  q('ur1','What is the unit price of 5 apples for $2?',['40c','$2.50','$1','25c'],0),
+  q('ur2','Write the ratio 10:15 in simplest form.',['2:3','1:5','5:10','3:2'],0),
+  q('ur3','How far does a car travel in 1 hour at 240 km per 4 hours?',['60 km','40 km','80 km','960 km'],0),
+  q('ur4','A school has 3 teachers for every 60 learners. How many teachers does it need for 240 learners if the ratio stays the same?',['12','8','15','6'],0)]});
+ add({id:'percent-ratio-problems',title:'Percent and ratio problems',grade:'7',subject:'Mathematics',standard:'7.RP.A.3',page:'CAP-T05-Questions.dc.html',dok:2,topicIcon:'percent',demo:true,
+  description:'Multi-step ratio and percent problems.',questions:[
+  q('pr1','A jacket costs $80 and is on sale for 25% off. How much do you pay for the jacket after the discount is taken off?',['$60','$55','$20','$75'],0),
+  q('pr2','A team won 18 of its 24 games this season. At the same rate, how many games would it win in a season of 32 games?',['24','26','20','28'],0),
+  why('pr3','A learner says a 50% increase followed by a 50% decrease returns to the starting price. Is she right? Explain.'),
+  why('pr4','Explain how you would compare two juice mixes with different ratios of concentrate to water.')]});
+ // Expressions and equations (Grade 7B follow-up)
+ add({id:'two-step-equations-context',title:'Two-step equations in context',grade:'7',subject:'Mathematics',standard:'7.EE.B.4',page:'CAP-T05-Questions.dc.html',dok:2,topicIcon:'variable',demo:true,
+  description:'Writing and solving two-step equations from word problems.',questions:[
+  q('te1','Solve 3x + 5 = 20.',['x = 5','x = 8','x = 15','x = 25/3'],0),
+  q('te2','A taxi charges $4 plus $2 per km. Lee paid $18 for the ride home. How many kilometres long was the ride?',['7','9','11','5'],0),
+  q('te3','A gym charges a $25 joining fee and $15 each month. Mia has paid $130 so far in total. For how many months has she been a member?',['7','8','6','9'],0),
+  why('te4','Explain why you subtract before you divide when solving 4x + 3 = 27.'),
+  why('te5','A learner solves 2(x + 3) = 14 and gets x = 5.5. Is he right? Explain the mistake.')]});
+ add({id:'solving-equations-practice',title:'Solving equations practice',grade:'7',subject:'Mathematics',standard:'7.EE.B.4',page:'CAP-T05-Questions.dc.html',dok:1,topicIcon:'variable',demo:true,
+  description:'Procedural practice with one- and two-step equations.',questions:[
+  q('se1','Solve x + 7 = 12.',['x = 5','x = 19','x = 7','x = 12'],0),
+  q('se2','Solve 4x = 28.',['x = 7','x = 24','x = 32','x = 112'],0),
+  q('se3','Solve 2x − 3 = 9.',['x = 6','x = 3','x = 12','x = 4.5'],0),
+  q('se4','Solve x/3 + 1 = 5.',['x = 12','x = 18','x = 4','x = 2'],0),
+  q('se5','Jo has $50 and spends $8 a week on lunch. After how many weeks will she have exactly $10 left?',['5','6','4','7'],0)]});
+ add({id:'equations-reasoning',title:'Equations and reasoning',grade:'7',subject:'Mathematics',standard:'7.EE.B.4',page:'CAP-T05-Questions.dc.html',dok:3,topicIcon:'variable',demo:true,
+  description:'Reasoning about equations and the steps used to solve them.',questions:[
+  q('er1','Two phone plans cost $20 plus $5 per GB and $35 plus $2 per GB. For how many gigabytes do the two plans cost the same amount?',['5','3','15','7'],0),
+  why('er2','Explain how you can check that x = 4 is the solution to 5x − 2 = 18.'),
+  why('er3','A learner says 3x + 2 = 3(x + 2). Is she right? Explain.')]});
+})();

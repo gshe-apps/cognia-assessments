@@ -3,7 +3,7 @@
 // identify gaps, improve. Everything here is deterministic keyword and metadata matching on prototype data. It does not
 // claim AI analysis, psychometric evidence or validated alignment.
 (function () {
-  const goalOfStd = {'5.NF.A.1':'Add and subtract fractions','5.NF.A.2':'Add and subtract fractions','5.MD.C.5':'Measure area and volume','5.NBT.B.6':'Divide whole numbers','5.OA.A.1':'Evaluate numerical expressions','4.OA.A.3':'Solve multi-step word problems','4.MD.A.2':'Solve measurement problems','6.EE.A.2':'Evaluate expressions','7.RP.A.3':'Use ratios and proportions','7.EE.B.4':'Solve equations','L.8.1':'Use correct grammar','RI.7.2':'Identify central ideas','L.6.4':'Determine word meaning','6.RP.A.3':'Use ratios and proportions','8.EE.C.7':'Solve equations','6.EE.B.7':'Solve equations','5.MD.A.1':'Solve measurement problems','6.G.A.2':'Measure area and volume','RI.4.2':'Identify central ideas','RI.6.1':'Identify central ideas','L.5.4':'Determine word meaning','L.6.1':'Use correct grammar'};
+  const goalOfStd = {'5.NF.A.1':'Add and subtract fractions','5.NF.A.2':'Add and subtract fractions','5.MD.C.5':'Measure area and volume','5.NBT.B.6':'Divide whole numbers','5.OA.A.1':'Evaluate numerical expressions','4.OA.A.3':'Solve multi-step word problems','4.MD.A.2':'Solve measurement problems','6.EE.A.2':'Evaluate expressions','7.RP.A.3':'Use ratios and proportions','7.EE.B.4':'Solve equations','L.8.1':'Use correct grammar','RI.7.2':'Identify central ideas','L.6.4':'Determine word meaning','6.RP.A.3':'Use ratios and proportions','8.EE.C.7':'Solve equations','6.EE.B.7':'Solve equations','5.MD.A.1':'Solve measurement problems','6.G.A.2':'Measure area and volume','6.NS.C.6':'Add and subtract fractions','RI.4.2':'Identify central ideas','RI.6.1':'Identify central ideas','L.5.4':'Determine word meaning','L.6.1':'Use correct grammar'};
   const topics = {'Add and subtract fractions':'fractions','Measure area and volume':'area and volume','Divide whole numbers':'division','Evaluate numerical expressions':'numerical expressions','Solve multi-step word problems':'multi-step word problems','Solve measurement problems':'measurement','Evaluate expressions':'expressions','Use ratios and proportions':'ratios and proportions','Solve equations':'equations','Use correct grammar':'grammar','Identify central ideas':'central ideas','Determine word meaning':'word meaning'};
   const verbs = {'Add and subtract fractions':'add and subtract fractions with unlike denominators','Measure area and volume':'work out area and volume','Divide whole numbers':'divide whole numbers','Evaluate numerical expressions':'evaluate numerical expressions','Solve multi-step word problems':'solve multi-step word problems','Solve measurement problems':'solve measurement problems','Evaluate expressions':'evaluate expressions','Use ratios and proportions':'use ratios and proportions','Solve equations':'solve equations','Use correct grammar':'use correct grammar','Identify central ideas':'identify the central idea of a text','Determine word meaning':'work out the meaning of unfamiliar words'};
   const stdTitles = {'5.NF.A.1':'Add and subtract fractions with unlike denominators','5.NF.A.2':'Solve word problems involving addition and subtraction of fractions','5.MD.C.5':'Relate volume to multiplication and addition','5.NBT.B.6':'Find whole-number quotients with up to four-digit dividends','5.OA.A.1':'Use parentheses, brackets or braces in numerical expressions','4.OA.A.3':'Solve multistep word problems with whole numbers','4.MD.A.2':'Solve word problems involving measurement','6.EE.A.2':'Write, read and evaluate expressions with variables','7.RP.A.3':'Use proportional relationships to solve multistep problems','7.EE.B.4':'Solve word problems using equations and inequalities','L.8.1':'Demonstrate command of standard English grammar','RI.7.2':'Determine central ideas of a text and how they develop','L.6.4':'Determine the meaning of unknown words and phrases'};
@@ -109,7 +109,7 @@
     const tags = qs.map(q => tagQuestion(q, i.goal));
     const onTopic = goalOfStd[test.standard] === i.goal || (!!focusCatalogue[i.goal] && tags.filter(t => t.some(a => focusCatalogue[i.goal].includes(a))).length >= 2);
     const sameSubject = !i.subject || testAsItem(test).subject === i.subject, gradeMatch = !i.grade || String(test.grade) === i.grade;
-    const rows = areas.map(area => { const n = onTopic ? tags.filter(t => t.includes(area)).length : 0; return {area, n, status:n >= 2 ? 'covered' : n === 1 ? 'limited' : 'none'}; });
+    const rows = areas.map(area => { const items = onTopic ? tags.map((t, k) => t.includes(area) ? k + 1 : 0).filter(Boolean) : [], n = items.length; return {area, n, items, status:n >= 2 ? 'covered' : n === 1 ? 'limited' : 'none'}; });
     const covered = rows.filter(r => r.n), missing = rows.filter(r => !r.n), limited = rows.filter(r => r.status === 'limited');
     const fit = !onTopic || !sameSubject || !covered.length ? 'none' : !missing.length && !limited.length ? 'strong' : !missing.length ? 'usable' : 'partial';
     const formats = {}; qs.forEach(q => { const f = formatName(q); formats[f] = (formats[f] || 0) + 1; });
@@ -132,7 +132,73 @@
   }
 
   // One example intent for both screens: it names the subject and grade, which the screens read to set their filters.
+  // 9 Dec: an incomplete intent gets a suggested full intent instead of detail fields: what is missing, and one sentence
+  // the educator can use as it is. The missing topic or grade is filled from the library (the closest match with the most
+  // items), keeping whatever the educator did say.
+  function suggest(i, items) {
+    if (!i || (i.goal && i.grade)) return null;
+    const subjectOk = it => !i.subject || it.subject === i.subject;
+    const count = (list, key) => { const n = {}; list.forEach(it => { const k = key(it); if (k) n[k] = (n[k] || 0) + 1; }); return Object.entries(n).sort((a, b) => b[1] - a[1]).map(([k]) => k); };
+    const wantGrade = i.grade || i.askedGrade || '';
+    const goal = i.goal || count(items.filter(it => subjectOk(it) && (!wantGrade || it.grade === wantGrade) && topics[goalOf(it)]), goalOf)[0] || count(items.filter(it => subjectOk(it) && topics[goalOf(it)]), goalOf)[0] || '';
+    if (!goal) return null;
+    const grades = count(items.filter(it => goalOf(it) === goal), it => it.grade);
+    const grade = i.grade || (wantGrade && grades.includes(wantGrade) ? wantGrade : wantGrade ? grades.slice().sort((a, b) => Math.abs(a - wantGrade) - Math.abs(b - wantGrade))[0] : grades[0]) || '';
+    const next = Object.assign({}, i, {goal, grade, subject:items.find(it => goalOf(it) === goal)?.subject || i.subject, askedGrade:'', missing:[]});
+    const sentence = objective(next);
+    next.text = sentence;
+    const missing = [!i.goal && 'topic', !i.grade && 'grade'].filter(Boolean);
+    const note = (missing.length === 2 ? 'Topic and grade are missing.' : missing[0] === 'topic' ? 'Topic is missing.' : 'Grade is missing.') + (i.askedGrade && i.askedGrade !== grade ? ' There are no Grade ' + i.askedGrade + ' items on ' + (topics[goal] || 'this topic') + ' yet.' : '');
+    return {intent:next, sentence, missing, note};
+  }
+  // The suggestion box markup, shared by Tests and Test setup (Items renders the same structure from its template).
+  const suggestHtml = (s, esc) => '<div class="alert alert-info cap-intent-suggest" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>'
+    + '<div class="alert-title">Suggested intent</div><div class="alert-description ib-alert-body"><p class="text-body-small font-semibold">' + esc(s.sentence) + '</p><p class="text-body-small">' + esc(s.note) + '</p>'
+    + '<div class="ib-inline-actions"><button type="button" class="btn btn-sm" data-use-suggestion>Use this</button><button type="button" class="btn btn-ghost btn-sm" data-dismiss-suggestion>Dismiss</button></div></div></div>';
+
   const placeholder = 'For example: Grade 5 maths, do my learners understand equivalent fractions?';
-  window.capItemIntent = {placeholder, focusFor, canDo, tagQuestion, testAsItem, evaluateTest, rankTests, purposes, stdTitles, topics, goalOf, kindOf, focusOf, dok, points, interpret, objective, context, inIntent, recommend, why, limitation, coverage, lower, joinAnd, subjectName,
+  // 9 Dec 2026: a fuller coverage profile for a test against an intent: the standards it matches, each focus area with
+  // the items that give evidence of it, and its difficulty mix against the difficulty the intent needs. Item DOK is
+  // estimated from wording and format (prototype rule): explaining or extended responses DOK 3, items set in a context
+  // of 15 words or more DOK 2, the rest DOK 1.
+  const needDok = {understand:1, gaps:2, ready:2, solve:2};
+  Object.assign(stdTitles, {'6.G.A.2':'Find the volume of right prisms with fractional edge lengths', '6.RP.A.3':'Use ratio and rate reasoning to solve problems', '6.NS.C.6':'Place and order rational numbers on a number line'}, stdTitles);
+  const qDok = q => { const t = String(q.stem || ''), words = t.split(/\s+/).length;
+    return /extended|text/i.test(q.type || '') && Number(q.marks || 1) > 1 || /explain|a learner says|is (he|she) right/i.test(t) ? 3 : words >= 15 ? 2 : 1; };
+  function profile(i, test, opts = {}) {
+    const ev = evaluateTest(i, test), qs = test.questions || test.items || [];
+    const grade = String(i.grade || test.grade || '');
+    const wanted = opts.standard ? [opts.standard] : Object.keys(goalOfStd).filter(code => goalOfStd[code] === i.goal && (!grade || code.startsWith(grade + '.')));
+    const std = test.standard || '';
+    const stdStatus = wanted.includes(std) ? 'covered' : goalOfStd[std] === i.goal || ev.onTopic ? 'limited' : 'none';
+    const dokCounts = [1, 2, 3].map(d => ({dok:d, n:qs.filter(q => qDok(q) === d).length}));
+    const need = opts.dok || needDok[i.purpose] || 2, atNeed = dokCounts.find(d => d.dok === need).n;
+    return {ev, wanted, std, stdStatus, dokCounts, need, atNeed, total:qs.length,
+      dokFit:!qs.length ? 'none' : atNeed / qs.length >= .5 ? 'covered' : atNeed ? 'limited' : 'none'};
+  }
+  const dokName = d => 'DOK ' + d + ', ' + dokNames[d];
+  function coverageHtml(p, esc, icon) {
+    const ev = p.ev, n = p.total, areaStatus = r => r.status === 'covered' ? 'Covered' : r.status === 'limited' ? 'Limited, 1 item' : 'Missing';
+    const stdText = {covered:'Matches your intent', limited:'Same topic, different standard', none:'Not the standard you asked for'}[p.stdStatus];
+    const glance = [['Standard', p.stdStatus === 'covered' ? 'Matched' : p.stdStatus === 'limited' ? 'Related' : 'Not matched', p.stdStatus],
+      ['Focus areas', ev.covered.length + ' of ' + ev.rows.length + ' covered' + (ev.limited.length ? ', ' + ev.limited.length + ' limited' : ''), !ev.missing.length && !ev.limited.length ? 'covered' : ev.covered.length ? 'limited' : 'none'],
+      ['Difficulty', p.atNeed + ' of ' + n + ' items at DOK ' + p.need, p.dokFit]];
+    return `<div class="cap-cov" role="group" aria-label="Coverage of your intent">
+      <dl class="cap-cov-glance">${glance.map(([k, v, s]) => `<div><dt class="text-body-small text-muted-foreground">${k}</dt><dd class="text-body-small font-semibold cap-cov-status">${icon[s]}${esc(v)}</dd></div>`).join('')}</dl>
+      <section class="cap-cov-section"><h3 class="text-body-small font-semibold">Standards</h3>
+        <div class="item-group item-group-divided">
+          ${p.wanted.length ? `<div class="item cap-cov-row cap-cov-std"><span class="text-body-small text-muted-foreground">Your intent</span><span class="text-body-small">${p.wanted.map(c => `<span class="font-semibold">${esc(c)}</span> ${esc(stdTitles[c] || '')}`).join('; ')}</span><span></span></div>` : ''}
+          <div class="item cap-cov-row cap-cov-std"><span class="text-body-small text-muted-foreground">This test</span><span class="text-body-small"><span class="font-semibold">${esc(p.std || 'Not recorded')}</span> ${esc(stdTitles[p.std] || '')}</span><span class="text-body-small cap-cov-status">${icon[p.stdStatus]}${stdText}</span></div>
+        </div></section>
+      <section class="cap-cov-section"><h3 class="text-body-small font-semibold">Focus areas</h3>
+        <div class="ib-coverage-table" role="table" aria-label="Focus areas in this test"><div role="rowgroup"><div role="row" class="cap-cov-row cap-cov-head text-body-small text-muted-foreground"><span role="columnheader">Focus area</span><span role="columnheader">Items that cover it</span><span role="columnheader">Evidence</span></div></div>
+        <div role="rowgroup" class="item-group item-group-divided">${ev.rows.map(r => `<div role="row" class="item cap-cov-row"><span role="cell" class="text-body-small font-semibold">${esc(r.area)}</span><span role="cell" class="text-body-small">${r.items.length ? (r.items.length === 1 ? 'Item ' : 'Items ') + joinAnd(r.items.map(String)) : 'None'}</span><span role="cell" class="text-body-small cap-cov-status">${icon[r.status]}${areaStatus(r)}</span></div>`).join('')}</div></div></section>
+      <section class="cap-cov-section"><h3 class="text-body-small font-semibold">Difficulty mix</h3>
+        <p class="text-body-small">Your intent needs mostly ${esc(dokName(p.need))}. ${p.atNeed} of ${n} items are at that level.</p>
+        <div class="cap-cov-dok">${p.dokCounts.map(d => `<div class="cap-cov-dok-row${d.dok === p.need ? ' is-needed' : ''}"><span class="text-body-small${d.dok === p.need ? ' font-semibold' : ''}">DOK ${d.dok}${d.dok === p.need ? ' (needed)' : ''}</span><div class="progress" role="progressbar" aria-valuenow="${n ? Math.round(d.n / n * 100) : 0}" aria-valuemin="0" aria-valuemax="100" aria-label="DOK ${d.dok}: ${d.n} of ${n} items"><div class="progress-indicator" style="--value:${n ? Math.round(d.n / n * 100) : 0}%"></div></div><span class="text-body-small">${d.n} item${d.n === 1 ? '' : 's'}</span></div>`).join('')}</div></section>
+    </div>`;
+  }
+
+  window.capItemIntent = {profile, coverageHtml, qDok,placeholder, suggest, suggestHtml, focusFor, canDo, tagQuestion, testAsItem, evaluateTest, rankTests, purposes, stdTitles, topics, goalOf, kindOf, focusOf, dok, points, interpret, objective, context, inIntent, recommend, why, limitation, coverage, lower, joinAnd, subjectName,
     goals:(items, subject, grade) => [...new Set(items.filter(it => (!subject || it.subject === subject) && (!grade || it.grade === grade)).map(goalOf))].sort()};
 })();

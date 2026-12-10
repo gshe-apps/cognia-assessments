@@ -325,7 +325,7 @@
      const g=model.groups.find(x=>x.k===active),picked=draft[g.k]||[];
      panel.id='ib-filter-panel';panel.setAttribute('aria-labelledby','ib-ft-'+g.k);
      panel.innerHTML=`<div class="ib-filter-head"><h3 class="text-body-base font-semibold">${esc(g.label)}</h3><p class="text-body-small text-muted-foreground">${esc(g.note)}</p></div>
-      <div class="item-group ib-filter-options" role="group" aria-label="${esc(g.label)}">${g.opts.map((o,i)=>`<div class="item ib-filter-option${g.k==='std'?' ib-standard-option':''}"><div class="ib-filter-code-group"><label class="ib-filter-option-label"><input type="checkbox" class="checkbox" value="${esc(o.v)}"${picked.includes(o.v)?' checked':''}><span class="item-content text-body-base">${esc(o.name)}</span></label>${g.k==='std'?`<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon btn-xs" data-standard-help aria-label="About standard ${esc(o.name)}" aria-describedby="ib-standard-help-${i}" aria-expanded="false">${icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>')}</button><span class="tooltip ib-standard-tooltip" role="tooltip" id="ib-standard-help-${i}" hidden>${esc(STANDARD_DESCRIPTIONS[o.v]||'A description is not available for this standard yet.')}</span></span>`:''}</div><span class="text-body-small text-muted-foreground">${o.count} ${o.count===1?'item':'items'}</span></div>`).join('')}</div>`;
+      <div class="item-group ib-filter-options" role="group" aria-label="${esc(g.label)}">${g.opts.map((o,i)=>`<div class="item ib-filter-option${g.k==='std'?' ib-standard-option':''}"><div class="ib-filter-code-group"><label class="ib-filter-option-label"><input type="checkbox" class="checkbox" value="${esc(o.v)}"${picked.includes(o.v)?' checked':''}><span class="item-content text-body-base">${esc(o.name)}</span></label>${g.k==='std'?`<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon btn-xs" data-standard-help aria-label="About standard ${esc(o.name)}" aria-describedby="ib-standard-help-${i}" aria-expanded="false">${icon('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>')}</button><span class="tooltip ib-standard-tooltip" role="tooltip" id="ib-standard-help-${i}" hidden>${esc(STANDARD_DESCRIPTIONS[o.v]||'A description is not available for this standard yet.')}</span></span>`:''}</div>${o.count==null?'':`<span class="text-body-small text-muted-foreground">${o.count} ${o.count===1?'item':'items'}</span>`}</div>`).join('')}</div>`;
      panel.querySelectorAll('[data-standard-help]').forEach(button=>{
       const tip=button.nextElementSibling;let pinned=false;
       const hide=()=>{pinned=false;tip.hidden=true;button.setAttribute('aria-expanded','false');};
@@ -404,8 +404,8 @@
     previewAnimations.forEach(animation=>animation.cancel());previewAnimations=[];departingPreview?.remove();departingPreview=null;
     update();
     if(itemAuthorPage){document.querySelector('main').replaceChildren(itemAuthorPage);return;}
-    // 7 Dec: no item search beside Filters; the intent bar finds items.
-    document.querySelector('.ib-bank-slot').append(dropdown.selection);
+    // 9 Dec: a plain item search sits on the right of the toolbar, beside Filters; the intent bar recommends items.
+    document.querySelector('.ib-bank-slot').append(dropdown.field,dropdown.selection);
     dropdown.refresh();
     syncItemTabs();
     const layout=document.querySelector('.ib-table-layout'),isOpen=layout?.classList.contains('ib-preview-open');

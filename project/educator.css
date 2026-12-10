@@ -9005,7 +9005,207 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 @media (max-width:1100px) { :is(.item-bank-page, .tests-preview-library) .tests-intent-layout.is-evaluating { grid-template-columns:minmax(0,1fr); } .tests-preview-library .tests-eval { position:fixed; inset:var(--space-4); z-index:50; max-block-size:none; } }
 @media (max-width:1100px) { .tests-preview-library .tests-tile-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:700px) { .tests-preview-library .tests-tile-grid { grid-template-columns:minmax(0,1fr); } .tests-preview-library .tests-tile-body { padding:var(--space-4); } .tests-preview-library .tests-eval-row { grid-template-columns:minmax(0,1fr) auto; } .tests-preview-library .tests-eval-row > :nth-child(2) { display:flex; } }
-/* 7 Dec: Items Filters sit in the intent row; the item search beside the tabs is gone. */
-.item-bank-page .tests-intent-row { position:relative; }
-.item-bank-page .tests-intent-row .ib-filter-dialog[open] { inline-size:min(46rem,calc(100vw - var(--space-8))); overflow-y:auto; }
-.item-bank-page .ib-toolbar-end { display:none; }
+/* 9 Dec: Items search and Filters sit on the right of the toolbar again (see .ib-toolbar-end above); the intent row holds only the intent. */
+
+/* 9 Dec 2026: Create assessment names subject and grade. Test setup leads with the intent, then the Test library and
+   My tests (the Tests page layout, from .tests-preview-library), then Details and Learner settings. Layout only. */
+.cap-entry-name > .cap-entry-scope { inline-size:100%; grid-template-columns:repeat(2,minmax(0,1fr)); }
+.cap-setup-intent-body { display:grid; gap:var(--space-4); }
+.cap-setup-intent-head { display:grid; gap:var(--space-1); }
+.cap-setup-intent-head > * { margin:0; }
+.cap-setup-intent-row { display:flex; align-items:center; gap:var(--space-3); }
+.cap-setup-intent-row > .input { flex:1; min-inline-size:0; }
+.cap-setup-intent-row > .btn { flex:none; }
+.cap-setup-intent-results { display:grid; gap:var(--space-3); }
+.cap-setup-intent-results:empty { display:none; }
+.cap-setup-intent-results p { margin:0; }
+.cap-setup-tests { display:grid; min-inline-size:0; }
+.cap-setup-tests-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.cap-setup-tests-head > h2 { margin:0; }
+.cap-setup-tests .tests-found { margin-block:0 var(--space-4); }
+.cap-setup-tile-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+@media (max-width:760px) { .cap-entry-name > .cap-entry-scope { grid-template-columns:minmax(0,1fr); } .cap-setup-intent-row { flex-wrap:wrap; } }
+/* 9 Dec: the suggested intent box under the intent input (Items, Tests and Test setup). */
+.cap-intent-suggest .ib-alert-body { display:grid; gap:var(--space-2); }
+.cap-intent-suggest p { margin:0; }
+.cap-intent-suggest .ib-inline-actions { display:flex; flex-wrap:wrap; gap:var(--space-2); margin-block-start:var(--space-1); }
+/* 9 Dec: Results class view, Next steps (focus areas below benchmark, the likely cause and Create follow-up). Layout only. */
+.rh-next-steps { display:grid; gap:var(--space-4); }
+.rh-class .od-res-main { gap:var(--space-6); }
+.rh-class-card { display:grid; gap:var(--space-4); }
+.rh-class-assess .od-res-bubble-head { flex-wrap:wrap; }
+.rh-class .od-res-side .od-res-bubbles { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.rh-class-learners-head { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3) var(--space-4); }
+.rh-class-gap { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3) var(--space-4); }
+.rh-class-gap-text { display:grid; gap:var(--space-1); }
+.rh-next-steps p { margin:0; }
+.rh-next-step-title { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+@media (max-width:760px) { .rh-next-step { flex-wrap:wrap; } }
+/* 9 Dec 2026: a class's assessment list on Results (layout only). */
+.rh-assess-list { gap:var(--space-1); margin:0; padding:0; list-style:none; }
+.rh-assess-row.item { width:100%; height:auto; justify-content:flex-start; padding:var(--space-2); text-align:start; white-space:normal; }
+/* 9 Dec 2026: Results learner performance chart with a follow-up line. */
+.rh-perf { display:grid; gap:var(--space-4); }
+.rh-perf-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:var(--space-2) var(--space-6); }
+.rh-perf-head p, .rh-perf-sel p, .rh-perf-why p { margin:0; }
+.rh-perf-key { display:flex; align-items:center; gap:var(--space-2); white-space:nowrap; }
+.rh-perf-swatch { display:inline-block; width:var(--space-3); height:var(--space-3); border-radius:var(--rounded-full); background-color:var(--accent-400); }
+.rh-perf-swatch.is-selected { background-color:var(--destructive); margin-inline-start:0; }
+.rh-perf-swatch:not(.is-selected) { margin-inline-start:var(--space-3); }
+.rh-perf-svg { display:block; width:100%; height:auto; touch-action:none; cursor:ns-resize; user-select:none; }
+.rh-perf-grid { stroke:var(--border); stroke-width:1; }
+.rh-perf-axis { font-size:var(--text-body-small); fill:var(--muted-foreground); }
+.rh-perf-bench { stroke:var(--muted-foreground); stroke-width:1; stroke-dasharray:4 4; }
+.rh-perf-bar { fill:var(--accent-400); }
+.rh-perf-bar.is-selected { fill:var(--destructive); }
+.rh-perf-cut line { stroke:var(--foreground); stroke-width:2; }
+.rh-perf-cut circle { fill:var(--foreground); }
+.rh-perf-hit { fill:transparent; }
+.rh-perf-slider { display:grid; gap:var(--space-2); }
+.rh-perf-panel { display:grid; gap:var(--space-4); }
+.rh-perf-sel { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3) var(--space-6); padding-block-start:var(--space-4); border-top:1px solid var(--border); }
+.rh-perf-why { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:var(--space-6); }
+.rh-perf-why section { display:grid; align-content:start; gap:var(--space-3); }
+.rh-why-list { display:grid; gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.rh-why-row { display:flex; align-items:center; gap:var(--space-3); }
+.rh-meter { display:grid; grid-template-columns:minmax(0,1fr) 10rem; align-items:center; gap:var(--space-3); flex:1; min-width:0; }
+.rh-meter-label { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.rh-meter .rh-progress .progress { inline-size:6rem; }
+@media (max-width:900px) { .rh-perf-why { grid-template-columns:minmax(0,1fr); } }
+/* 9 Dec 2026: fuller test coverage (Test setup and Tests evaluation panels). */
+.cap-cov { display:grid; gap:var(--space-6); }
+.cap-cov-head { padding-block:var(--space-2); }
+.cap-cov p, .cap-cov dl, .cap-cov dd, .cap-cov h3 { margin:0; }
+.cap-cov-glance { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); }
+.cap-cov-glance > div { display:grid; gap:var(--space-1); }
+.cap-cov-status { display:flex; align-items:center; gap:var(--space-2); }
+.cap-cov-section { display:grid; gap:var(--space-2); }
+.cap-cov-row { display:grid; grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr); gap:var(--space-3); align-items:center; padding-inline:0; }
+.cap-cov-dok { display:grid; gap:var(--space-2); }
+.cap-cov-dok-row { display:grid; grid-template-columns:7rem minmax(0,1fr) 4rem; gap:var(--space-3); align-items:center; }
+.cap-cov-std.cap-cov-row { grid-template-columns:6rem minmax(0,1fr) auto; }
+/* 9 Dec 2026: Workflow 01, assessment results, class performance and learner performance (layout only). */
+.ri { display:grid; gap:var(--space-6); }
+.ri :is(h1,h2,h3,p) { margin:0; }
+.ri-meta { margin-block-start:calc(-1 * var(--space-4)); }
+.ri-tabs { justify-self:start; }
+.ri-panel { display:grid; gap:var(--space-6); }
+.ri-section { display:grid; gap:var(--space-4); align-content:start; }
+.ri-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:var(--space-2) var(--space-6); }
+.ri-key { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
+.ri-swatch { display:inline-block; width:var(--space-3); height:var(--space-3); border-radius:var(--rounded-full); }
+.ri-swatch + .ri-swatch, .ri-key .ri-swatch:not(:first-child) { margin-inline-start:var(--space-3); }
+.ri-swatch.is-support, .ri-dot.is-support { background-color:var(--destructive); fill:var(--destructive); }
+.ri-swatch.is-evidence, .ri-dot.is-evidence { background-color:var(--warning); fill:var(--warning); }
+.ri-swatch.is-extend, .ri-dot.is-extend { background-color:var(--success); fill:var(--success); }
+.ri-curve { display:block; width:100%; height:auto; }
+.ri-curve-line { fill:none; stroke:var(--foreground); stroke-width:2; }
+.ri-steps { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); margin:0; padding:0; list-style:none; }
+.ri-step-body { display:grid; grid-template-rows:auto auto 1fr auto; gap:var(--space-3); height:100%; }
+.ri-step-action { justify-self:start; }
+.ri-title { display:grid; gap:var(--space-1); }
+.ri-back { justify-self:start; }
+.ri-columns { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:var(--space-6); align-items:start; }
+.ri-prof { display:grid; gap:var(--space-2); }
+.ri-bar { display:flex; align-items:center; gap:var(--space-3); }
+.ri-bar .progress { flex:1; min-width:6rem; }
+.ri-learners .item { padding-inline:0; }
+.ri-more { justify-self:start; }
+.ri-tiles { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-4); }
+.ri-tile { display:grid; gap:var(--space-1); }
+.ri-actions { display:flex; flex-wrap:wrap; gap:var(--space-3); }
+.ri-tiles-4 { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.ri-columns-even { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.ri-mix { display:grid; grid-template-columns:6rem minmax(0,1fr); align-items:center; gap:var(--space-3); }
+.ri-reasons { display:grid; gap:var(--space-1); margin:0; padding-inline-start:var(--space-6); }
+.ri-tiles dd { margin:0; }
+@media (max-width:900px) { .ri-steps, .ri-columns, .ri-tiles, .ri-tiles-4, .ri-columns-even { grid-template-columns:minmax(0,1fr); } }
+/* 9 Dec 2026: Results overview, one class at a time (layout only). */
+.rh-ov2 { display:grid; gap:var(--space-8); min-width:0; }
+.rh-ov2 :is(h2,p,dl,dd,dt) { margin:0; }
+.rh-ov2-summary { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:var(--space-4) var(--space-10); }
+.rh-ov2-id { display:grid; gap:var(--space-1); min-width:0; }
+.rh-ov2-stats { display:flex; flex-wrap:wrap; gap:var(--space-8); margin-inline-start:auto; }
+.rh-ov2-stat { display:flex; flex-direction:column; gap:var(--space-1); }
+.rh-ov2-main { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:var(--space-6); align-items:stretch; }
+.rh-ov2-lower { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-6); align-items:stretch; }
+.rh-ov2-section { display:grid; align-content:start; gap:var(--space-4); }
+.rh-lp { display:grid; grid-template-rows:auto 1fr auto; align-items:center; gap:var(--space-4); }
+.rh-lp-head { display:flex; flex-wrap:wrap; align-items:flex-start; justify-content:space-between; gap:var(--space-4); }
+.rh-lp-controls { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); }
+.rh-lp-cut { display:inline-flex; align-items:center; gap:var(--space-2); }
+.rh-lp-cut .input { width:5rem; }
+.rh-lp .rh-perf-bar { fill:var(--accent-100); }
+.rh-lp .rh-perf-bar.is-selected { fill:var(--accent-400); }
+.rh-ov2 ul.item-group { margin:0; padding:0; list-style:none; }
+.rh-find-action { display:flex; padding-block-start:var(--space-2); }
+.rh-lp-foot { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); }
+.rh-finds .item, .rh-ov2 .item-group-divided > .item { padding-inline:0; align-items:flex-start; }
+.rh-find .rh-take-icon { width:var(--space-10); height:var(--space-10); }
+.rh-take-icon.is-warning { background-color:var(--warning-light); color:color-mix(in srgb, var(--warning) 80%, var(--foreground)); }
+.rh-learner-link { color:inherit; text-decoration:none; }
+.rh-learner-link:hover { text-decoration:underline; }
+/* 9 Dec 2026: Results overview polish: compact class toggle, chart on the page, findings card with tabs that scrolls inside (layout only). */
+.rh-classbar { flex-wrap:wrap; justify-self:start; max-width:100%; }
+.rh-classbar .tab .badge { margin-inline-start:var(--space-1); }
+.rh-ov2-id { grid-template-columns:minmax(0,auto); gap:var(--space-2); }
+.rh-ov2-id .select { min-width:18rem; }
+.rh-ov2-chart { min-width:0; }
+.rh-ov2-sidecard { contain:size; min-height:0; }
+.rh-ov2-side { display:grid; grid-template-rows:auto auto minmax(0,1fr); gap:var(--space-4); height:100%; min-height:0; }
+.rh-side-tabs { justify-self:start; }
+.rh-ov2-scroll { min-height:0; overflow-y:auto; overscroll-behavior:contain; }
+
+.rh-learner-actions { flex-wrap:wrap; justify-content:flex-end; }
+.rh-topic .badge { margin-block-start:var(--space-1); }
+@media (max-width:1100px) {
+ .rh-ov2-main, .rh-ov2-lower { grid-template-columns:minmax(0,1fr); }
+ .rh-ov2-sidecard { contain:none; }
+ .rh-ov2-scroll { max-height:32rem; }
+ .rh-topics { grid-template-columns:repeat(2,minmax(0,1fr)); row-gap:var(--space-6); }
+}
+/* 9 Dec 2026: Results, Classes view: Class growth and Assessment performance (layout only). */
+.rh-main { display:grid; gap:var(--space-8); }
+.rh-main-bar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.rh-filters { display:flex; flex-wrap:wrap; gap:var(--space-4); }
+.rh-filters .select { min-width:14rem; }
+.rh-growth-body { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1fr); gap:var(--space-10); align-items:stretch; }
+.rh-growth, .rh-prio-col { display:grid; align-content:start; gap:var(--space-4); min-width:0; }
+.rh-growth p, .rh-prio-col p { margin:0; }
+.rh-growth-controls { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3) var(--space-4); }
+.rh-growth-std { display:inline-flex; align-items:center; gap:var(--space-2); cursor:pointer; }
+.rh-growth-svg { display:block; width:100%; height:auto; }
+.rh-growth-bar { fill:var(--accent-400); }
+.rh-growth-bar.is-muted { fill:var(--accent-100); }
+.rh-growth-value { font-size:var(--text-body-small); font-weight:600; fill:var(--foreground); }
+.rh-growth-line polyline { fill:none; stroke-width:2.5; }
+.rh-growth-line circle { fill:var(--card); stroke-width:2.5; }
+.rh-growth-tag-text { font-size:var(--text-body-small); font-weight:600; fill:var(--card); }
+.rh-growth-line.is-accent-400 :is(polyline, circle) { stroke:var(--accent-400); } .rh-growth-line.is-accent-400 .rh-growth-tag, .rh-growth-key.is-accent-400 { fill:var(--accent-400); background-color:var(--accent-400); }
+.rh-growth-line.is-accent-300 :is(polyline, circle) { stroke:var(--accent-300); } .rh-growth-line.is-accent-300 .rh-growth-tag, .rh-growth-key.is-accent-300 { fill:var(--accent-300); background-color:var(--accent-300); }
+.rh-growth-line.is-chart-3 :is(polyline, circle) { stroke:var(--chart-3); } .rh-growth-line.is-chart-3 .rh-growth-tag, .rh-growth-key.is-chart-3 { fill:var(--chart-3); background-color:var(--chart-3); }
+.rh-growth-line.is-success :is(polyline, circle) { stroke:var(--success); } .rh-growth-line.is-success .rh-growth-tag, .rh-growth-key.is-success { fill:var(--success); background-color:var(--success); }
+.rh-growth-key { display:inline-block; width:var(--space-4); height:var(--space-1); border-radius:var(--rounded-full); }
+.rh-ov2 .item-group-divided > .rh-prio { align-items:center; }
+.rh-prio .item-content { gap:var(--space-2); }
+.rh-attn-row { display:flex; align-items:center; gap:var(--space-4); }
+.rh-attn-who { display:grid; flex:1 1 auto; min-width:0; gap:var(--space-1); }
+.rh-attn-score { min-width:3.5rem; text-align:end; }
+.rh-attn-change { min-width:5rem; }
+.rh-ov2-lower > .card > .card-content { height:100%; }
+
+@media (max-width:1100px) { .rh-growth-body { grid-template-columns:minmax(0,1fr); } }
+/* 9 Dec 2026: Results refinements: class menu with a status pill, filters beside the view toggle, cards per Standard and per learner (layout only). */
+.rh-class-pick { position:relative; }
+.rh-class-btn { gap:var(--space-3); }
+.rh-class-menu { min-width:20rem; }
+.rh-class-menu .menu-item { justify-content:space-between; gap:var(--space-4); }
+.rh-filters { align-items:center; }
+.rh-filters .field { flex-direction:row; align-items:center; gap:var(--space-2); white-space:nowrap; }
+.rh-prio-inner { display:grid; align-content:start; gap:var(--space-4); }
+.rh-ov2 .rh-ov2-lower { align-items:start; }
+.rh-ov2-lower > .rh-ov2-section { display:grid; align-content:start; gap:var(--space-4); }
+.rh-card-list { display:grid; gap:var(--space-3); margin:0; padding:0; list-style:none; }
+.rh-std-row { display:grid; grid-template-columns:minmax(0,1fr) auto 6rem; align-items:center; gap:var(--space-6); }
+.rh-std-name, .rh-std-stat { display:grid; gap:var(--space-1); }
+.rh-std-stat { justify-items:end; }

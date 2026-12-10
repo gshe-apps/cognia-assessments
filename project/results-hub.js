@@ -144,12 +144,13 @@ window.capTeacherClasses = function() {
  }
 
  const params = new URLSearchParams(location.search);
- const TABS = {overview:'Overview', classes:'Classes', learners:'Learners'};
+ const TABS = {classes:'Classes', learners:'Learners'};
  const state = {
-  tab: TABS[params.get('tab')] ? params.get('tab') : params.get('view') === 'learners' ? 'learners' : 'overview',
+  tab: params.get('tab') === 'learners' || params.get('view') === 'learners' ? 'learners' : 'classes',
   cls: params.get('class') || '',
   period: 'week', dim: 'cls',
-  query: '', status: params.get('status') || 'all', classFilter: 'all', page: 1
+  query: '', status: params.get('status') || 'all', classFilter: 'all', page: 1, clsStatus: 'all',
+  ovCls: params.get('class') || '', view: params.get('rview') === 'assessment' ? 'assessment' : 'growth', range: 'year', cmp: false, stdOff: new Set(), ovRes: '', ovCut: 60, ovDir: 'below', ovFresh: true, ovSide: 'actions'
  };
  let dimensions = dimensionsFor();
  const PAGE_SIZE = 25;
@@ -301,78 +302,189 @@ window.capTeacherClasses = function() {
   return list.length ? `<div class="rh-pills">${list.join('')}</div>` : '';
  }
 
- // Each class's share of learners at or above benchmark, on a 0 to 100% axis with the 50% benchmark dashed across.
- function classBars() {
-  const items = dimensions.cls.items;
-  const ticks = [100, 75, 50, 25, 0];
-  return `<div class="chart rh-bars">
-   <div class="rh-bars-axis text-body-small text-muted-foreground" aria-hidden="true">${ticks.map(t => `<span style="--at:${t}">${t}%</span>`).join('')}</div>
-   <div class="rh-bars-plot" role="list" aria-label="Learners at or above the ${BENCHMARK}% benchmark, by class">
-    ${ticks.slice(0, -1).map(t => `<span class="rh-bars-grid" style="--at:${t}" aria-hidden="true"></span>`).join('')}
-    <span class="rh-bars-bench" style="--at:${BENCHMARK}" aria-hidden="true"><span class="rh-bars-bench-label text-body-small text-muted-foreground">Benchmark (${BENCHMARK}%)</span></span>
-    ${items.map(i => {
-     const below = i.pct < BENCHMARK;
-     return `<div class="rh-bars-col" role="listitem">
-      <span class="text-body-base font-semibold rh-bars-value" aria-hidden="true">${i.pct}%</span>
-      <button type="button" class="rh-bars-bar ${below ? 'is-below' : 'is-above'}" style="--at:${i.pct}" data-open-class="${esc(i.key)}" aria-label="${esc(i.name)}: ${i.pct}% at or above benchmark, ${below ? 'below' : 'at or above'} the ${BENCHMARK}% benchmark. Open class">
-       <span class="chart-tooltip rh-bars-tip" aria-hidden="true"><span class="font-semibold">${esc(i.name)}</span><span>${i.pct}% at or above benchmark</span><span>${i.below}% of learners below</span></span>
-      </button>
-     </div>`;
-    }).join('')}
+ // ---------- Overview (9 Dec 2026): one class at a time, from its latest marked assessment ----------
+ // The class switcher puts the class with most need first. The threshold on the learner chart only selects learners
+ // (it never sets proficiency); Recommended actions, Other class insights and Learner insights follow the selection.
+ // Findings come from the shared analysis in results-insights.js (window.capResultsAnalysis). Illustrative data.
+ const RA = () => window.capResultsAnalysis;
+ const OV = {w:800, h:280, l:44, r:16, t:16, b:28};
+ OV.pw = OV.w - OV.l - OV.r; OV.ph = OV.h - OV.t - OV.b;
+ const ovY = v => (OV.t + OV.ph * (1 - v / 100)).toFixed(1);
+ const ovCache = new Map();
+ let ovM = null;
+ const analysisOf = id => { if (!ovCache.has(id)) ovCache.set(id, RA()?.model(eventOf(id)) || null); return ovCache.get(id); };
+ const classResults = name => allResults().filter(a => a.cls === name && eventOf(a.id)).sort((a, b) => eventOf(b.id).date - eventOf(a.id).date);
+ const anyStatus = (l, s) => Object.values(l.by).some(x => x.status === s);
+ function classCards() {
+  return classes.map(c => {
+   const r = classResults(c.name)[0], M = r && analysisOf(r.id);
+   if (!M) return {c, need:-1, label:'No marked results'};
+   const sup = M.learners.filter(l => anyStatus(l, 'support')).length, ev = M.learners.filter(l => anyStatus(l, 'evidence')).length;
+   const fs = RA().findings(M, M.learners), uc = fs.find(f => f.id === 'uc'), ready = fs.find(f => f.id === 'ready');
+   const label = sup ? `${sup} need support` : ev ? `${ev} need evidence` : uc ? `${uc.learners.length} may be underchallenged` : ready ? `${ready.learners.length} ready for extension` : 'On track';
+   const short = sup ? `${sup} support` : ev ? `${ev} evidence` : uc || ready ? `${(uc || ready).learners.length} enrichment` : 'On track';
+   return {c, need:sup / M.learners.length * 100 + (ev ? 1 : 0), sup, label, short, title:r.title};
+  }).sort((a, b) => b.need - a.need);
+ }
+ const ovScored = M => M.learners.filter(l => l.scoredMax > 0).sort((a, b) => a.pct - b.pct);
+ const ovSelected = M => ovScored(M).filter(l => state.ovDir === 'above' ? l.pct >= state.ovCut : l.pct <= state.ovCut);
+ const ovCountText = M => `${ovSelected(M).length} of ${ovScored(M).length} scored learners selected`;
+ function ovChart(M) {
+  const sc = ovScored(M), n = sc.length, bw = OV.pw / Math.max(1, n), cut = state.ovCut, sel = l => state.ovDir === 'above' ? l.pct >= cut : l.pct <= cut;
+  const unscored = M.learners.length - n;
+  const grid = [0, 25, 50, 75, 100].map(v => `<line class="rh-perf-grid" x1="${OV.l}" x2="${OV.w - OV.r}" y1="${ovY(v)}" y2="${ovY(v)}"/><text class="rh-perf-axis" x="${OV.l - 8}" y="${ovY(v)}" dy="4" text-anchor="end">${v}%</text>`).join('');
+  const bars = sc.map((l, i) => `<rect class="rh-perf-bar${sel(l) ? ' is-selected' : ''}" data-v="${l.pct}" x="${(OV.l + i * bw + bw * .14).toFixed(1)}" y="${ovY(l.pct)}" width="${(bw * .72).toFixed(1)}" height="${(OV.ph * l.pct / 100).toFixed(1)}"><title>${esc(l.name)}: ${l.pct}%</title></rect>
+   <text class="rh-perf-axis" x="${(OV.l + i * bw + bw / 2).toFixed(1)}" y="${OV.h - 8}" text-anchor="middle">${esc(initials(l.name))}</text>`).join('');
+  return `<div class="rh-lp">
+   <div class="rh-lp-head"><div class="rh-ov-titles"><h2 class="text-body-base font-semibold" id="rh-lp-title">Learner performance</h2><p class="text-body-small text-muted-foreground">Drag the threshold to select learners. Choose at or below, or at or above.</p></div>
+    <div class="rh-lp-controls"><div class="tabs-list" role="group" aria-label="Select learners">${[['below', 'At or below'], ['above', 'At or above']].map(([k, label]) => `<button type="button" class="tab" aria-pressed="${state.ovDir === k}" data-ov-dir="${k}">${label}</button>`).join('')}</div>
+     <label class="rh-lp-cut"><input class="input" type="number" min="0" max="100" step="1" value="${cut}" data-ov-cut-input aria-label="Threshold percentage"><span class="text-body-small" aria-hidden="true">%</span></label></div>
    </div>
-   <span aria-hidden="true"></span>
-   <div class="rh-bars-names text-body-small" aria-hidden="true">${items.map(i => `<span>${esc(i.name)}</span>`).join('')}</div>
+   <svg class="rh-perf-svg" data-ov-svg viewBox="0 0 ${OV.w} ${OV.h}" role="img" aria-labelledby="rh-lp-title" aria-describedby="rh-lp-count">
+    ${grid}${bars}
+    <g class="rh-perf-cut" data-ov-line transform="translate(0 ${ovY(cut)})"><line x1="${OV.l}" x2="${OV.w - OV.r}" y1="0" y2="0"/><rect class="rh-perf-hit" x="${OV.l}" y="-12" width="${OV.pw}" height="24"/><circle cx="${OV.w - OV.r - 6}" cy="0" r="6"/><text class="rh-perf-axis" x="${OV.w - OV.r - 18}" y="-10" text-anchor="end" data-ov-line-label>${cut}%</text></g>
+   </svg>
+   <div class="rh-lp-foot text-body-small"><span class="font-semibold" id="rh-lp-count" data-ov-count aria-live="polite">${ovCountText(M)}</span><a class="btn btn-ghost btn-sm" href="${esc(RA().resultsUrl(M, {rtab:'learners'}))}">View learners</a><span class="text-muted-foreground">Selection does not determine proficiency.${unscored ? ` ${unscored} learner${unscored === 1 ? '' : 's'} with no scored responses ${unscored === 1 ? 'is' : 'are'} not shown.` : ''}</span></div>
   </div>`;
  }
-
- function takeaways() {
-  const items = dimensions.cls.items;
-  const belowList = items.filter(i => i.pct < BENCHMARK).sort((a, b) => a.pct - b.pct);
-  const best = items.slice().sort((a, b) => b.change - a.change)[0];
-  const low = lowestStandard(assessmentsFor());
-  const row = (tone, ic, title, text) => `<li class="rh-take"><span class="rh-take-icon is-${tone}" aria-hidden="true">${icon(ic)}</span><div><p class="text-body-base font-semibold">${esc(title)}</p><p class="text-body-base text-muted-foreground">${esc(text)}</p></div></li>`;
-  return `<ul class="item-group item-group-divided rh-takes" role="list">
-   ${belowList.length ? row('destructive', 'trendDown', `${belowList.length} ${belowList.length === 1 ? 'class' : 'classes'} below benchmark`, `${listJoin(belowList.map(i => `${i.name} (${i.pct}%)`))} ${belowList.length === 1 ? 'needs' : 'need'} support.`) : row('success', 'trendUp', 'All classes at benchmark', `Every class is at or above ${BENCHMARK}%.`)}
-   ${best ? row(best.change > 0 ? 'success' : 'destructive', best.change > 0 ? 'trendUp' : 'trendDown', 'Most improved class', best.change > 0 ? `${best.name} improved by ${signed(best.change)}.` : `${best.name} held steady.`) : ''}
-   ${low ? row('accent', 'cap', 'Lowest scoring standard', `${low.code} at ${low.pct}% success rate.`) : ''}
-  </ul>`;
+ const ovAction = (f, primary) => f.action.follow ? `<button type="button" class="btn btn-sm${primary ? '' : ' btn-outline'}" data-ov-follow="${esc(f.id)}">${esc(f.action.label)}</button>` : `<a class="btn btn-sm btn-outline" href="${esc(f.action.href)}">${esc(f.action.label)}</a>`;
+ const ovTone = {support:'destructive', dok:'warning', errors:'warning', evidence:'warning', uc:'accent', ready:'success', prof:'success'};
+ const ovIcon = {support:'trendDown', dok:'trendDown', errors:'clipboard', evidence:'search', uc:'trendUp', ready:'trendUp', prof:'check'};
+ const findRow = f => `<li class="item rh-find"><span class="rh-take-icon is-${ovTone[f.kind]}" aria-hidden="true">${icon(ovIcon[f.kind])}</span><div class="item-content"><span class="text-body-base font-semibold">${esc(f.title)}</span>
+   <span class="text-body-small">${f.learners.length} learner${f.learners.length === 1 ? '' : 's'}, ${esc(f.detail)}, ${esc(f.std)}</span><span class="item-description">${esc(f.why)}</span><span class="rh-find-action">${f.action.html}</span></div></li>`;
+ // Side card: Recommended actions (follow the selection) or Class insights (everything else the evidence shows).
+ function ovSide(M) {
+  const sel = ovSelected(M), acts = sel.length ? RA().findings(M, sel) : [], shown = new Set(acts.map(f => f.id));
+  const other = RA().findings(M, M.learners).filter(f => !shown.has(f.id));
+  const tab = state.ovSide, list = tab === 'insights' ? other : acts, where = tab === 'insights' ? 'data-ov-scope="class"' : '';
+  const sub = tab === 'insights' ? 'Backed by scored evidence for the rest of the class.' : `For ${sel.length} selected learner${sel.length === 1 ? '' : 's'}, most urgent first. Learners may appear in more than one finding.`;
+  const body = list.length ? `<ul class="item-group item-group-divided rh-finds" role="list" ${where}>${list.map((f, i) => findRow({...f, action:{...f.action, html:ovAction(f, tab === 'actions' && i === 0)}})).join('')}</ul>`
+   : tab === 'insights' ? '<p class="text-body-small">Every finding for this class is in Recommended actions.</p>' : empty('No learners selected', 'Move the threshold to select learners.');
+  return `<div class="card-content rh-ov2-side">
+   <div class="tabs-list rh-side-tabs" role="group" aria-label="Findings">${[['actions', 'Recommended actions'], ['insights', 'Class insights']].map(([k, label]) => `<button type="button" class="tab" aria-pressed="${tab === k}" data-ov-side="${k}">${label}${k === 'insights' && other.length ? `<span class="badge badge-secondary">${other.length}</span>` : ''}</button>`).join('')}</div>
+   <p class="text-body-small text-muted-foreground" id="rh-side-sub">${esc(sub)}</p>
+   <div class="rh-ov2-scroll" tabindex="0" role="region" aria-labelledby="rh-side-sub">${body}</div>
+  </div>`;
  }
-
- function topicRings(list) {
-  if (!list.length) return empty('Nothing to show', `No assessment results ${state.period === 'week' ? 'this week' : 'this month'}.`);
-  const href = a => calendar().results ? calendar().results.href(a) : '#';
-  return `<ul class="rh-topics" role="list">${list.map(a => {
-   const above = a.pct >= BENCHMARK;
-   return `<li><a class="rh-topic" href="${esc(href(a))}" aria-label="${esc(a.title)}, ${esc(a.cls)}: ${a.pct}%, ${above ? 'at or above' : 'below'} the ${BENCHMARK}% benchmark. View results">
-    <span class="progress-ring progress-ring-${above ? 'success' : 'destructive'} rh-topic-ring" aria-hidden="true"><svg viewBox="0 0 40 40"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100" style="--value:${a.pct}"/></svg><span class="text-heading font-semibold rh-topic-value">${a.pct}%</span></span>
-    <span class="text-body-base font-semibold">${esc(a.title)}</span>
-    <span class="text-body-base text-muted-foreground">${esc(a.cls)}</span>
-   </a></li>`;
-  }).join('')}</ul>`;
+ // ---------- Classes (9 Dec 2026): Class growth over time, or one Assessment's performance ----------
+ const RANGES = {year:['This school year', new Date(2026, 0, 1)], six:['Last 6 months', new Date(2026, 4, 18)], three:['Last 3 months', new Date(2026, 7, 18)]};
+ const dateOf = a => eventOf(a.id).date;
+ const inRange = name => classResults(name).filter(a => dateOf(a) >= RANGES[state.range][1]);
+ const MONTH = new Intl.DateTimeFormat('en-US', {month:'short'});
+ const pp = d => d == null ? '<span class="text-muted-foreground">—</span>' : `<span class="badge ${d > 0 ? 'badge-success' : d < 0 ? 'badge-destructive' : 'badge-secondary'}">${d > 0 ? '+' : d < 0 ? '−' : ''}${Math.abs(d)} pp</span>`;
+ // A Standard's series in the range, oldest first; named after its latest assessment.
+ function standardsOf(name) {
+  const by = new Map();
+  inRange(name).slice().reverse().forEach(a => { if (!by.has(a.standard)) by.set(a.standard, []); by.get(a.standard).push(a); });
+  return [...by.entries()].map(([code, list]) => { const latest = list[list.length - 1], prev = list[list.length - 2];
+   return {code, name:latest.title, list, latest, prev, change:prev ? latest.pct - prev.pct : null}; });
  }
-
- function belowLearners() {
-  const list = rosterFor().filter(l => l.below).sort((a, b) => a.avg - b.avg).slice(0, 3);
-  if (!list.length) return empty('Nothing to show', 'No learners are below benchmark.');
-  return `<ul class="item-group item-group-divided rh-below" role="list">${list.map(l => `<li class="item rh-below-row">
-   <span class="item-media">${avatar(l.name)}</span>
-   <span class="item-content"><span class="text-body-base font-semibold">${esc(l.name)}</span><span class="text-body-base text-muted-foreground">${esc(l.cls)}</span></span>
-   <span class="text-heading font-semibold text-destructive-value" aria-label="${l.avg}% average">${l.avg}%</span>
-  </li>`).join('')}</ul>`;
+ const LINE_TONES = ['accent-400', 'accent-300', 'chart-3', 'success'];
+ function growthChart(name) {
+  const list = inRange(name).slice().reverse();
+  if (!list.length) return empty('No results in this range', 'Choose a longer date range.');
+  const W = 800, H = 300, l = 44, r = 64, t = 24, b = 28, pw = W - l - r, ph = H - t - b, step = pw / list.length;
+  const y = v => (t + ph * (1 - v / 100)).toFixed(1), xAt = a => l + step * list.findIndex(x => x.id === a.id) + step / 2;
+  const keyOf = a => { const d = dateOf(a); return d.getFullYear() * 12 + d.getMonth(); };
+  const months = [...new Set(list.map(keyOf))].map(k => { const items = list.filter(a => keyOf(a) === k); return {items, mid:(xAt(items[0]) + xAt(items[items.length - 1])) / 2}; });
+  const stds = standardsOf(name).filter(s => s.list.length > 1), on = state.cmp && stds.length;
+  const picked = stds.filter(s => !state.stdOff.has(s.code));
+  const grid = [0, 25, 50, 75, 100].map(v => `<line class="rh-perf-grid" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="rh-perf-axis" x="${l - 8}" y="${y(v)}" dy="4" text-anchor="end">${v}%</text>`).join('');
+  // One thin bar per assessment, packed side by side; months label each group.
+  const bw = Math.max(4, step - 4);
+  const bars = list.map(a => `<rect class="rh-growth-bar${on ? ' is-muted' : ''}" x="${(xAt(a) - bw / 2).toFixed(1)}" y="${y(a.pct)}" width="${bw.toFixed(1)}" height="${(ph * a.pct / 100).toFixed(1)}"><title>${esc(a.title)}, ${esc(a.date)}: ${a.pct}% class average</title></rect>`).join('')
+   + months.map(m => `<text class="rh-perf-axis" x="${m.mid.toFixed(1)}" y="${H - 6}" text-anchor="middle">${MONTH.format(dateOf(m.items[0]))}</text>`).join('');
+  const lines = on ? picked.map(s => { const i = stds.indexOf(s), pts = s.list.map(a => [xAt(a), y(a.pct), a]), last = pts[pts.length - 1];
+   return `<g class="rh-growth-line is-${LINE_TONES[i % LINE_TONES.length]}"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1]).join(' ')}"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1]}" r="5"><title>${esc(p[2].title)}, ${esc(p[2].date)}: ${p[2].pct}%</title></circle>`).join('')}
+    <rect class="rh-growth-tag" x="${(last[0] + 10).toFixed(1)}" y="${(Number(last[1]) - 11).toFixed(1)}" width="44" height="22" rx="4"/><text class="rh-growth-tag-text" x="${(last[0] + 32).toFixed(1)}" y="${(Number(last[1]) + 4).toFixed(1)}" text-anchor="middle">${last[2].pct}%</text></g>`; }).join('') : '';
+  const label = `Class average on each assessment, ${MONTH.format(dateOf(list[0]))} to ${MONTH.format(dateOf(list[list.length - 1]))}: ${list.map(a => a.pct + '%').join(', ')}.${on ? ' ' + picked.map(s => `${s.name}: ${s.list.map(a => a.pct + '%').join(', ')}.`).join(' ') : ''}`;
+  return `<div class="rh-growth-head"><div class="rh-ov-titles"><h2 class="text-heading font-semibold" id="rh-growth-title">Class growth</h2><p class="text-body-small text-muted-foreground">Comparable scored evidence across Assessments.</p></div></div>
+   <div class="rh-growth-controls"><button type="button" class="switch" role="switch" aria-checked="${Boolean(on)}" aria-labelledby="rh-cmp-label" data-cmp${stds.length ? '' : ' disabled'}></button><span class="text-body-small font-semibold" id="rh-cmp-label">Compare Standards</span>
+    ${on ? stds.map((s, i) => `<label class="rh-growth-std"><input type="checkbox" class="checkbox" data-std="${esc(s.code)}"${state.stdOff.has(s.code) ? '' : ' checked'}><span class="rh-growth-key is-${LINE_TONES[i % LINE_TONES.length]}" aria-hidden="true"></span><span class="text-body-small">${esc(s.name)} (${esc(s.code)})</span></label>`).join('') : `<span class="text-body-small text-muted-foreground">${stds.length ? 'Each bar is the class average on one assessment.' : 'Each bar is the class average on one assessment. No Standard has more than one result in this range.'}</span>`}</div>
+   <svg class="rh-growth-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}${bars}${lines}</svg>
+   <p class="text-body-small text-muted-foreground">Only comparable scored evidence is included.</p>`;
  }
-
+ function priorities(name, M) {
+  const rows = [], stds = standardsOf(name);
+  const gap = M ? RA().findings(M, M.learners).filter(f => f.kind === 'support').sort((a, b) => b.learners.length - a.learners.length)[0] : null;
+  if (gap) { const s = stds.find(x => x.code === gap.std), persistent = s && s.prev && s.prev.pct < BENCHMARK;
+   rows.push({tone:'destructive', title:persistent ? 'Persistent learning gap' : 'Shared learning gap', meta:`${gap.learners.length} learners, ${gap.detail}`, action:`<a class="btn btn-sm" href="${esc(RA().resultsUrl(M, {insight:'support', skill:gap.action.key}))}">Review evidence</a>`}); }
+  stds.filter(s => s.change != null && s.change <= -5).forEach(s => rows.push({tone:'destructive', title:'Declining performance', meta:`${s.name}, ${s.prev.pct}% → ${s.latest.pct}%`, change:s.change,
+   action:`<a class="btn btn-outline btn-sm" href="${esc(calendar().results.href(s.latest) + '&rtab=learners')}">View learners</a>`}));
+  const ev = M && RA().findings(M, M.learners).find(f => f.kind === 'evidence');
+  if (ev) rows.push({tone:'info', title:'Limited evidence', meta:`${ev.learners.length} learners, ${ev.detail} not yet scored`, action:`<button type="button" class="btn btn-outline btn-sm" data-ov-prio="evidence" data-ov-key="${esc(ev.action.key)}">Assess understanding</button>`});
+  else if (M && !M.items.some(i => i.dok === 3)) rows.push({tone:'info', title:'Limited evidence', meta:'Whole class, reasoning (DOK 3) not yet assessed', action:`<button type="button" class="btn btn-outline btn-sm" data-ov-prio="evidence" data-ov-key="${esc(M.target.key)}">Assess understanding</button>`});
+  const uc = M && RA().findings(M, M.learners).find(f => f.kind === 'uc');
+  if (uc) rows.push({tone:'info', title:'May be underchallenged', meta:`${uc.learners.length} learners, ${uc.detail}`, action:`<button type="button" class="btn btn-outline btn-sm" data-ov-prio="extend">Explore enrichment</button>`});
+  stds.filter(s => s.change != null && s.change >= 5).forEach(s => rows.push({tone:'success', title:'Improving', meta:`${s.name}, ${s.prev.pct}% → ${s.latest.pct}%`, change:s.change, action:`<a class="btn btn-ghost btn-sm" href="${esc(calendar().results.href(s.latest))}">View results</a>`}));
+  return `<div class="rh-ov-titles"><h2 class="text-heading font-semibold" id="rh-prio-title">Learning priorities</h2></div>
+   ${rows.length ? `<ul class="item-group item-group-divided rh-prios" role="list">${rows.map(r => `<li class="item rh-prio"><div class="item-content"><span><span class="badge badge-${r.tone} rh-prio-title">${esc(r.title)}</span></span><span class="text-body-small">${esc(r.meta)}${r.change != null ? ' ' + pp(r.change) : ''}</span></div><div class="item-actions">${r.action}</div></li>`).join('')}</ul>` : '<p class="text-body-small">No priorities from the evidence in this range.</p>'}`;
+ }
+ function stdProgress(name) {
+  const stds = standardsOf(name).sort((a, b) => dateOf(b.latest) - dateOf(a.latest));
+  return `<h2 class="text-heading font-semibold" id="rh-std-title">Progress by Standard</h2>
+   ${stds.length ? `<ul class="rh-card-list" role="list">${stds.map(s => `<li class="card"><div class="card-content rh-std-row"><span class="rh-std-name"><a class="text-body-base font-semibold rh-learner-link" href="${esc(calendar().results.href(s.latest))}">${esc(s.name)}</a><span class="text-body-small text-muted-foreground">${esc(s.code)}, ${s.list.length} result${s.list.length === 1 ? '' : 's'}</span></span><span class="rh-std-stat"><span class="text-heading font-semibold">${s.latest.pct}%</span><span class="text-body-small text-muted-foreground">Latest</span></span><span class="rh-std-stat">${pp(s.change)}<span class="text-body-small text-muted-foreground">Change</span></span></div></li>`).join('')}</ul>`
+: '<p class="text-body-small">No results in this range.</p>'}`;
+ }
+ // What a learner needs, in the teacher's words: the gap first, then missing evidence, then a drop.
+ function needOf(M, l) {
+  const sup = M.skills.filter(sk => l.by[sk.key].status === 'support'), ev = M.skills.find(sk => l.by[sk.key].status === 'evidence');
+  if (sup.length) return 'Needs: ' + RA().gapOf(M, sup[0]) + (sup.length > 1 ? `, and ${sup.length - 1} more skill${sup.length > 2 ? 's' : ''}` : '');
+  if (ev) return 'Needs: more evidence on ' + ev.name.toLowerCase();
+  return 'Needs: a check on why their score dropped';
+ }
+ function attentionList(name, M) {
+  if (!M) return '';
+  const earlier = inRange(name).slice(1).map(a => eventOf(a.id));
+  const rows = M.learners.map(l => { const past = earlier.map(e => scoreOf(e, l.name)).filter(v => v != null);
+   return {l, change:past.length ? l.pct - Math.round(past.reduce((s, v) => s + v, 0) / past.length) : null, need:anyStatus(l, 'support')}; })
+   .filter(x => x.need || (x.change != null && x.change <= -10)).sort((a, b) => (b.need - a.need) || ((a.change ?? 0) - (b.change ?? 0)) || a.l.pct - b.l.pct).slice(0, 5);
+  return `<div class="rh-ov-head"><h2 class="text-heading font-semibold" id="rh-attn-title">Learners needing attention</h2><button type="button" class="btn btn-ghost btn-sm rh-ov-link" data-tab="learners">View learners${icon('arrow')}</button></div>
+   ${rows.length ? `<ul class="rh-card-list" role="list">${rows.map(({l, change}) => `<li class="card"><div class="card-content rh-attn-row"><span>${avatar(l.name)}</span><span class="rh-attn-who"><span class="text-body-base font-semibold">${esc(l.name)}</span><span class="text-body-small text-muted-foreground">${esc(M.cls)}</span><span class="text-body-small">${esc(needOf(M, l))}</span></span>
+    <span class="text-body-base rh-attn-score">${l.pct}%</span><span class="rh-attn-change">${pp(change)}</span><span><a class="btn btn-outline btn-sm" href="${esc(RA().resultsUrl(M, {learner:l.name}))}" aria-label="View learner ${esc(l.name)}">View learner</a></span></div></li>`).join('')}</ul>`
+   : '<p class="text-body-small">No learners need attention on the latest assessment.</p>'}`;
+ }
+ function classPicker() {
+  const cards = classCards(), cur = cards.find(x => x.c.name === state.ovCls) || cards[0];
+  state.ovCls = cur.c.name;
+  const tone = x => /support/.test(x.label) ? 'badge-destructive' : /evidence/.test(x.label) ? 'badge-warning' : /underchallenged|extension/.test(x.label) ? 'badge-info' : 'badge-success';
+  return {cards, cur, html:`<div class="dropdown dropdown-end rh-class-pick"><button type="button" class="btn btn-outline btn-lg rh-class-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-class-menu" data-class-menu aria-label="Class: ${esc(cur.c.name)}, ${esc(cur.label)}. Change class"><span class="text-body-base font-semibold">${esc(cur.c.name)}</span><span class="badge ${tone(cur)}">${esc(cur.label)}</span>${icon('chevronsUpDown')}</button>
+   <div class="menu rh-class-menu" id="rh-class-menu" role="menu" aria-label="Classes, most need first" hidden>${cards.map(x => `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${x === cur}" data-ov-class-pick="${esc(x.c.name)}"><span class="rh-class-menu-name">${esc(x.c.name)}</span><span class="badge ${tone(x)}">${esc(x.label)}</span></button>`).join('')}</div></div>`};
+ }
  function overview() {
-  const results = assessmentsFor().sort((a, b) => a.pct - b.pct);
-  const belowCount = rosterFor().filter(l => l.below).length;
-  const TOPICS = 4;
-  const intro = (id, title, sub, action = '', over = '') => `<div class="rh-ov-head"><div class="rh-ov-titles"><h2 class="text-body-base font-semibold" id="${id}">${title}</h2>${sub ? `<p class="text-body-small text-muted-foreground">${sub}</p>` : ''}</div>${action}</div>`;
-  const side = (id, title, body, action = '') => `<section class="card rh-side-card" aria-labelledby="${id}"><div class="card-content rh-ov-section">${intro(id, title, '', action)}${body}</div></section>`;
-  return `<div class="rh-ov rh-ov-grid">
-   <section class="rh-ov-section" aria-labelledby="rh-class-title">${intro('rh-class-title', 'Results by class', 'Overall learner performance across your classes.', linkButton('View classes', 'data-tab="classes"'))}${classBars()}</section>
-   ${side('rh-take-title', 'Key takeaways', takeaways())}
-   <section class="rh-ov-section" aria-labelledby="rh-topic-title">${intro('rh-topic-title', 'Results by topic', 'Performance by key topics in recent assessments.', results.length > TOPICS ? linkButton(state.allTopics ? 'Show fewer' : 'View topics', 'data-all-topics') : '')}${topicRings(state.allTopics ? results : results.slice(0, TOPICS))}</section>
-   ${side('rh-below-title', `<span class="rh-heading-count">Learners below benchmark${count(belowCount)}</span>`, belowLearners(), belowCount ? linkButton('View all', 'data-view-below aria-label="View all learners below benchmark"') : '')}
+  if (!RA()) return empty('Results are loading', 'Try again in a moment.');
+  const name = state.ovCls || classCards()[0].c.name, list = inRange(name), latest = list[0];
+  const res = list.find(a => a.id === state.ovRes) || latest;
+  ovM = res ? analysisOf(res.id) : null;
+  const latestM = latest ? analysisOf(latest.id) : null;
+  if (ovM && state.ovFresh) { state.ovFresh = false; if (!ovSelected(ovM).length) { state.ovDir = 'above'; state.ovCut = 90; } }
+  const growth = state.view !== 'assessment';
+  const filters = `<div class="rh-filters"><label class="field"><span class="label">Date range</span><select class="select select-md" data-ov-range>${Object.entries(RANGES).map(([k, [label]]) => `<option value="${k}"${state.range === k ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
+   ${growth ? '' : `<label class="field"><span class="label">Assessment</span><select class="select select-md" data-ov-res>${list.map(a => `<option value="${esc(a.id)}"${a === res ? ' selected' : ''}>${esc(a.title)}, ${esc(a.date)}${a === latest ? ' (latest)' : ''}</option>`).join('')}</select></label>`}</div>`;
+  const body = growth
+   ? `<div class="rh-growth-body"><section class="rh-growth" aria-labelledby="rh-growth-title" data-growth>${growthChart(name)}</section><section class="card rh-prio-col" aria-labelledby="rh-prio-title"><div class="card-content rh-prio-inner">${priorities(name, latestM)}</div></section></div>`
+   : ovM ? `<div class="rh-growth-body"><section class="rh-ov2-chart" aria-labelledby="rh-lp-title" data-ov-chart>${ovChart(ovM)}</section><section class="card rh-ov2-sidecard" aria-label="Findings" data-ov-actions aria-live="polite">${ovSide(ovM)}</section></div>` : empty('No results in this range', 'Choose a longer date range.');
+  return `<div class="rh-ov2">
+   <div class="rh-main">
+    <div class="rh-main-bar"><div class="tabs-list" role="group" aria-label="Results view">${[['growth', 'Class growth'], ['assessment', 'Assessment performance']].map(([k, label]) => `<button type="button" class="tab" aria-pressed="${(k === 'growth') === growth}" data-ov-view="${k}">${label}</button>`).join('')}</div>${filters}</div>
+    ${body}
+   </div>
+   <div class="rh-ov2-lower"><section class="rh-ov2-section" aria-labelledby="rh-std-title">${stdProgress(name)}</section><section class="rh-ov2-section" aria-labelledby="rh-attn-title">${attentionList(name, latestM)}</section></div>
   </div>`;
+ }
+ function setOvCut(root, v) {
+  if (!ovM) return;
+  state.ovCut = Math.max(0, Math.min(100, Math.round(v)));
+  const cut = state.ovCut, svg = root.querySelector('[data-ov-svg]');
+  svg?.querySelector('[data-ov-line]')?.setAttribute('transform', `translate(0 ${ovY(cut)})`);
+  const label = svg?.querySelector('[data-ov-line-label]'); if (label) label.textContent = cut + '%';
+  svg?.querySelectorAll('.rh-perf-bar').forEach(r => { const p = Number(r.dataset.v); r.classList.toggle('is-selected', state.ovDir === 'above' ? p >= cut : p <= cut); });
+  const input = root.querySelector('[data-ov-cut-input]'); if (input && document.activeElement !== input) input.value = cut;
+  const countEl = root.querySelector('[data-ov-count]'); if (countEl) countEl.textContent = ovCountText(ovM);
+  clearTimeout(setOvCut.t);
+  setOvCut.t = setTimeout(() => {
+   [['[data-ov-actions]', ovSide]].forEach(([sel, fn]) => { const box = root.querySelector(sel); if (box) box.innerHTML = fn(ovM); });
+  }, 80);
  }
 
  // ---------- Classes ----------
@@ -400,7 +512,7 @@ window.capTeacherClasses = function() {
   const belowResults = results.filter(a => a.pct < BENCHMARK).length;
   const low = lowestStandard(results);
   const pct = Math.round(c.at / c.total * 100);
-  const learners = rosterFor().filter(l => l.cls === c.name).sort((a, b) => a.avg - b.avg);
+  const learners = eventRoster().filter(l => l.cls === c.name).sort((a, b) => a.avg - b.avg);
   return `<div class="rh-class">
    <div class="rh-class-head">
     <a class="btn btn-ghost btn-sm rh-back" href="CAP-T13-Results.dc.html?tab=classes" data-back-classes>${icon('chevronLeft')}All classes</a>
@@ -412,14 +524,9 @@ window.capTeacherClasses = function() {
    </div>
    <div class="od-res-snap">
     <div class="od-res-main">
-     <section class="od-res-section" aria-labelledby="rh-class-assess-title">
-      <div class="od-res-list-head od-res-bubble-head"><h3 class="text-body-small font-semibold od-res-title" id="rh-class-assess-title">Assessment results${count(results.length)}</h3>${bubbleKey}</div>
-      ${assessmentBubbles(results)}
-     </section>
-     <section class="results-hub-section" aria-labelledby="rh-class-learners-title">
-      <h3 class="text-body-small font-semibold rh-heading-count" id="rh-class-learners-title">Learners${count(learners.length)}</h3>
-      ${learnerTable(learners, false)}
-     </section>
+     <section class="card" aria-labelledby="rh-perf-title-${esc(slugOf(c.name))}" data-perf="${esc(c.name)}">${perfCard(c.name)}</section>
+     ${nextSteps(c, results)}
+     <section class="card" aria-labelledby="rh-class-learners-title" data-class-learners="${esc(c.name)}">${classLearners(c, learners)}</section>
     </div>
     <div class="od-res-side">
      <aside class="od-res-summary" aria-labelledby="rh-class-sum-title">
@@ -429,22 +536,211 @@ window.capTeacherClasses = function() {
       ${statRow(c.change >= 0 ? 'success' : 'destructive', 'Change in class result', signed(c.change), `Since ${state.period === 'week' ? 'last week' : 'last month'}`)}
       ${low ? statRow(low.pct >= BENCHMARK ? 'success' : 'destructive', 'Lowest scoring standard', low.pct + '%', low.code) : ''}
      </aside>
+     <section class="card" aria-labelledby="rh-class-assess-title" data-class-assess="${esc(c.name)}">${classAssessments(c)}</section>
     </div>
    </div>
   </div>`;
  }
 
+ // ---------- A class's assessments (9 Dec 2026) ----------
+ // Every assessment given to the class, newest first: the latest five, the rest behind Show more. Each row shows the
+ // class result and how many learners reached the benchmark; a row opens the result's detail and what to do next.
+ const ASSESS_SHOWN = 5;
+ const allResults = () => [...assessments(), ...(calendar().historyResults || []).map(a => ({...a, grade:a.cls.match(/\d/)[0], subject:subjectOf[a.skill]}))];
+ const atBenchmark = event => event.scores.length - belowOn(event).length;
+ function classAssessments(c) {
+  const list = allResults().filter(a => a.cls === c.name && eventOf(a.id)).sort((a, b) => eventOf(b.id).date - eventOf(a.id).date);
+  const shown = state.assessAll ? list : list.slice(0, ASSESS_SHOWN);
+  const row = a => { const e = eventOf(a.id), at = atBenchmark(e);
+   return `<li><a class="btn btn-ghost item rh-assess-row" href="${esc(calendar().results.href(a))}">
+    <span class="item-content"><span class="text-body-small font-semibold">${esc(a.title)}</span><span class="text-body-small text-muted-foreground">${esc(a.date)} · ${at} of ${e.scores.length} at benchmark</span></span>
+    <span class="badge ${a.pct >= BENCHMARK ? 'badge-success' : 'badge-destructive'}" aria-label="Class result ${a.pct}%">${a.pct}%</span>${icon('chevron')}</a></li>`; };
+  return `<div class="card-content rh-class-card">
+   <div><h3 class="text-body-base font-semibold rh-heading-count" id="rh-class-assess-title">Assessments${count(list.length)}</h3><p class="text-body-small text-muted-foreground">Class result and learners at the ${BENCHMARK}% benchmark. Open one for its next steps.</p></div>
+   ${list.length ? `<ul class="item-group rh-assess-list" role="list">${shown.map(row).join('')}</ul>` : '<p class="text-body-small">No assessments have been given to this class yet.</p>'}
+   ${list.length > ASSESS_SHOWN ? `<button type="button" class="btn btn-ghost btn-sm rh-card-link" data-assess-more aria-expanded="${Boolean(state.assessAll)}">${state.assessAll ? 'Show fewer' : `Show ${list.length - ASSESS_SHOWN} more`}</button>` : ''}
+  </div>`;
+ }
+ // ---------- Learner performance chart (9 Dec 2026) ----------
+ // Every learner as a bar, lowest to highest, from their marked responses on the class's assessments. A threshold line
+ // (benchmark by default) selects everyone under it; the panel shows what that group struggles with, by standard and by
+ // kind of item, and creates a follow-up for them. Sample data: items run easiest to hardest, so items 1-2 count as
+ // recall and procedure, 3-4 as application and 5 as reasoning (a prototype rule, not item metadata).
+ const CH = {w:800, h:240, l:44, r:12, t:12, b:20}; CH.ph = CH.h - CH.t - CH.b; CH.pw = CH.w - CH.l - CH.r;
+ const slugOf = s => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-');
+ const KINDS = [['Recall and procedure', [0, 1]], ['Application in context', [2, 3]], ['Reasoning and multi-step', [4]]];
+ const classEvents = cls => allResults().filter(a => a.cls === cls && eventOf(a.id)).map(a => ({a, e:eventOf(a.id)}));
+ const groupPct = (event, names) => { const s = names.map(n => scoreOf(event, n)).filter(v => v != null); return s.length ? Math.round(s.reduce((t, v) => t + v, 0) / s.length) : null; };
+ function eventRoster() {
+  return classesFor().flatMap(c => {
+   const list = classEvents(c.name);
+   if (!list.length) return [];
+   return list[0].e.scores.map(([name]) => {
+    const s = list.map(({e}) => scoreOf(e, name)).filter(v => v != null);
+    const avg = Math.round(s.reduce((t, v) => t + v, 0) / s.length);
+    return {name, cls:c.name, grade:c.grade, avg, below:avg < BENCHMARK, done:s.length, taken:list.length};
+   });
+  });
+ }
+ const perfScope = key => eventRoster().filter(l => key === 'all' ? state.classFilter === 'all' || l.cls === state.classFilter : l.cls === key).sort((a, b) => a.avg - b.avg || a.name.localeCompare(b.name));
+ const cutOf = key => state.cuts?.[key] ?? BENCHMARK;
+ const yOf = v => (CH.t + CH.ph * (1 - v / 100)).toFixed(1);
+ // What the selected learners struggle with: each assessment (standard) they took, and each kind of item.
+ function struggles(sel) {
+  const byClass = {}; sel.forEach(l => (byClass[l.cls] ||= []).push(l.name));
+  const rows = Object.entries(byClass).flatMap(([cls, names]) => classEvents(cls).map(({a, e}) => ({a, names, pct:groupPct(e, names)}))).filter(r => r.pct != null).sort((x, y) => x.pct - y.pct);
+  const kinds = KINDS.map(([label, idx]) => { let got = 0, max = 0;
+   Object.entries(byClass).forEach(([cls, names]) => classEvents(cls).forEach(({e}) => e.scores.forEach(([n, m]) => { if (!names.includes(n)) return; idx.forEach(k => { got += m[k]; max += e.questions[k].marks || 2; }); })));
+   return {label, pct:max ? Math.round(got / max * 100) : null}; }).sort((x, y) => x.pct - y.pct);
+  return {rows, kinds};
+ }
+ const meter = (pct, label) => `<div class="rh-meter"><span class="text-body-small rh-meter-label">${label}</span>${progressCell(pct).replace(`aria-label="${pct}% at or above benchmark"`, `aria-label="${esc(label.replace(/<[^>]+>/g, ''))}: ${pct}%"`)}</div>`;
+ function perfPanel(key) {
+  const cut = cutOf(key), all = perfScope(key), sel = all.filter(l => l.avg < cut);
+  if (!sel.length) return `<p class="text-body-small">No learners are under ${cut}%. Drag the line up to select learners.</p>`;
+  const {rows, kinds} = struggles(sel), top = rows[0];
+  const multi = new Set(sel.map(l => l.cls)).size > 1;
+  const follow = r => { const names = r.names; return `data-follow-up="${esc(r.a.id)}" data-follow-up-group="${esc(names.join('|'))}" data-follow-up-cut="${cut}"`; };
+  return `<div class="rh-perf-sel">
+    <div><p class="text-body-base font-semibold">${sel.length} learner${sel.length === 1 ? '' : 's'} under ${cut}%</p><p class="text-body-small text-muted-foreground">${sel.length} of ${all.length}${multi ? ' across ' + new Set(sel.map(l => l.cls)).size + ' classes' : ''}. Weakest: ${esc(top.a.title)} (${esc(top.a.standard)}${multi ? ', ' + esc(top.a.cls) : ''}) at ${top.pct}%.</p></div>
+    <button type="button" class="btn" ${follow(top)}>Create follow-up for ${top.names.length === sel.length ? 'these' : 'the'} ${top.names.length} learner${top.names.length === 1 ? '' : 's'}${multi ? ' in ' + esc(top.a.cls) : ''}</button>
+   </div>
+   <div class="rh-perf-why">
+    <section aria-labelledby="rh-why-std-${esc(slugOf(key))}"><h4 class="text-body-small font-semibold" id="rh-why-std-${esc(slugOf(key))}">By standard, lowest first</h4>
+     <ul class="rh-why-list" role="list">${rows.slice(0, 6).map(r => `<li class="rh-why-row">${meter(r.pct, `<span class="font-semibold">${esc(r.a.standard)}</span> ${esc(r.a.title)}${multi ? ', ' + esc(r.a.cls) : ''}`)}<button type="button" class="btn btn-ghost btn-sm" ${follow(r)} aria-label="Create follow-up on ${esc(r.a.title)} for ${r.names.length} learners">Follow up</button></li>`).join('')}</ul></section>
+    <section aria-labelledby="rh-why-kind-${esc(slugOf(key))}"><h4 class="text-body-small font-semibold" id="rh-why-kind-${esc(slugOf(key))}">By kind of item</h4>
+     <ul class="rh-why-list" role="list">${kinds.map(k => `<li class="rh-why-row">${meter(k.pct, esc(k.label))}</li>`).join('')}</ul>
+     <p class="text-body-small text-muted-foreground">${kinds[0].pct < 50 ? `Weakest on ${esc(kinds[0].label.toLowerCase())}.` : 'No kind of item is under half marks.'}</p></section>
+   </div>`;
+ }
+ function perfCard(key) {
+  const all = perfScope(key), cut = cutOf(key), n = all.length, id = slugOf(key);
+  const events = key === 'all' ? null : classEvents(key).length;
+  if (!n) return `<div class="card-content"><p class="text-body-small">No marked results yet.</p></div>`;
+  const bw = CH.pw / n;
+  const bars = all.map((l, i) => `<rect class="rh-perf-bar${l.avg < cut ? ' is-selected' : ''}" data-v="${l.avg}" x="${(CH.l + i * bw + bw * .15).toFixed(1)}" y="${yOf(l.avg)}" width="${(bw * .7).toFixed(1)}" height="${(CH.ph * l.avg / 100).toFixed(1)}" rx="2"><title>${esc(l.name)}${key === 'all' ? ', ' + esc(l.cls) : ''}: ${l.avg}%</title></rect>`).join('');
+  const grid = [0, 25, 50, 75, 100].map(v => `<line class="rh-perf-grid" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${yOf(v)}" y2="${yOf(v)}"/><text class="rh-perf-axis" x="${CH.l - 8}" y="${yOf(v)}" dy="4" text-anchor="end">${v}%</text>`).join('');
+  return `<div class="card-content rh-perf">
+   <div class="rh-perf-head"><div><h3 class="text-body-base font-semibold" id="rh-perf-title-${esc(id)}">Learner performance</h3>
+    <p class="text-body-small text-muted-foreground">Each bar is a learner's average${events ? ' across ' + events + ' assessment' + (events === 1 ? '' : 's') : ' across their class assessments'}, lowest to highest. Drag the line to choose who needs a follow-up.</p></div>
+    <p class="text-body-small rh-perf-key"><span class="rh-perf-swatch is-selected" aria-hidden="true"></span>Under the line<span class="rh-perf-swatch" aria-hidden="true"></span>At or above</p></div>
+   <svg class="rh-perf-svg" data-perf-svg viewBox="0 0 ${CH.w} ${CH.h}" role="img" aria-label="${n} learners sorted by average score, from ${all[0].avg}% to ${all[n - 1].avg}%. ${all.filter(l => l.avg < cut).length} are under ${cut}%.">
+    ${grid}<line class="rh-perf-bench" x1="${CH.l}" x2="${CH.w - CH.r}" y1="${yOf(BENCHMARK)}" y2="${yOf(BENCHMARK)}"/>${bars}
+    <g class="rh-perf-cut" data-perf-line transform="translate(0 ${yOf(cut)})"><line x1="${CH.l}" x2="${CH.w - CH.r}" y1="0" y2="0"/><rect class="rh-perf-hit" x="${CH.l}" y="-10" width="${CH.pw}" height="20"/><circle cx="${CH.w - CH.r - 6}" cy="0" r="6"/></g>
+   </svg>
+   <label class="rh-perf-slider"><span class="text-body-small font-semibold">Follow-up line <span data-perf-cut-value>${cut}%</span></span><input class="slider" type="range" min="0" max="100" step="1" value="${cut}" data-perf-cut aria-label="Follow-up line: select learners scoring under this percentage" aria-valuetext="${cut}%"></label>
+   <div class="rh-perf-panel" data-perf-panel aria-live="polite">${perfPanel(key)}</div>
+  </div>`;
+ }
+ function setCut(card, v) {
+  if (!card) return;
+  const key = card.dataset.perf; (state.cuts ||= {})[key] = v;
+  card.querySelector('[data-perf-line]')?.setAttribute('transform', `translate(0 ${yOf(v)})`);
+  card.querySelectorAll('.rh-perf-bar').forEach(r => r.classList.toggle('is-selected', Number(r.dataset.v) < v));
+  const input = card.querySelector('[data-perf-cut]'); if (input && Number(input.value) !== v) input.value = v; input?.setAttribute('aria-valuetext', v + '%');
+  const label = card.querySelector('[data-perf-cut-value]'); if (label) label.textContent = v + '%';
+  clearTimeout(card._t); card._t = setTimeout(() => { card.querySelector('[data-perf-panel]').innerHTML = perfPanel(key); }, 60);
+ }
+
+ // ---------- Next steps (9 Dec 2026) ----------
+ // For each focus area below benchmark (an assessment's standard), a next step: what the likely cause is, and a follow-up
+ // test that checks it. Prototype rule on the sample scores, where items run from easiest to hardest:
+ //  - Skill: even the two easiest items average under half marks, so the skill itself isn't secure yet.
+ //  - Misconceptions: most marked answers get partial credit (1 of 2), so learners start right but go wrong part way.
+ //  - Difficulty: the easier items are fine and marks fall away on the harder ones.
+ const CAUSES = {
+  skill:{label:'Skill not yet secure', badge:'badge-destructive', purpose:'understand', dok:1, why:'Even the easiest items average under half marks.', aim:'Reteach the basics, then check the core skill with DOK 1 items.'},
+  misconceptions:{label:'Misconceptions', badge:'badge-warning', purpose:'gaps', dok:2, why:'Most answers earn partial credit: learners start right, then go wrong part way.', aim:'Check which errors remain with items that explain common mistakes.'},
+  difficulty:{label:'Harder items', badge:'badge-info', purpose:'solve', dok:2, why:'The easier items are secure; marks fall away on the harder ones.', aim:'Practise multi-step problems, then check them with DOK 2 items.'}
+ };
+ const eventOf = id => [...(calendar().resultEvents || []), ...(calendar().historyEvents || [])].find(e => e.id === id);
+ function diagnose(event, names) {
+  const rows = event.scores.filter(([name]) => !names || names.includes(name));
+  if (!rows.length) return null;
+  const items = event.questions.length, mastery = k => rows.reduce((t, [, m]) => t + m[k], 0) / rows.length / (event.questions[k].marks || 2);
+  const easy = (mastery(0) + mastery(1)) / 2;
+  let partial = 0, marked = 0; rows.forEach(([, m]) => m.forEach(x => { if (x > 0) marked++; if (x === 1) partial++; }));
+  const cause = easy < .5 ? 'skill' : marked && partial / marked >= .8 ? 'misconceptions' : 'difficulty';
+  return {cause, easy:Math.round(easy * 100), hard:Math.round(mastery(items - 1) * 100)};
+ }
+ const scoreOf = (event, name) => { const row = event.scores.find(([n]) => n === name); const max = event.questions.reduce((t, q) => t + q.marks, 0); return row ? Math.round(row[1].reduce((t, m) => t + m, 0) / max * 100) : null; };
+ const belowOn = event => event.scores.filter(([name]) => scoreOf(event, name) < BENCHMARK).map(([name]) => name);
+ function followUpSentence(result, cause, who, single) {
+  const topic = result.title.charAt(0).toLowerCase() + result.title.slice(1) + ' (' + result.standard + ')';
+  return {skill:`Check whether ${who} ${single ? 'is' : 'are'} secure with ${topic} after reteaching the basics.`,
+   misconceptions:`Find where ${who} ${single ? 'goes' : 'go'} wrong with ${topic}, and which misconceptions remain.`,
+   difficulty:`Check whether ${who} can apply ${topic} to harder, multi-step problems.`}[cause];
+ }
+ // Create follow-up: the intent, subject, grade, learner group and source assessment go to Test setup, which recommends
+ // tests for the gap at the right difficulty and leaves out items these learners have already seen.
+ function startFollowUp(resultId, learner, group, cut) {
+  const result = allResults().find(a => a.id === resultId), event = eventOf(resultId);
+  if (!result || !event) return;
+  const learners = learner ? [learner] : group || belowOn(event), d = (learner && diagnose(event, learners)) || diagnose(event);
+  const who = learner ? learner : group ? `the ${group.length} ${result.cls} learners ${cut != null && cut !== BENCHMARK ? 'scoring under ' + cut + '%' : 'below benchmark'}` : result.cls + ' learners';
+  const followUp = {text:followUpSentence(result, d.cause, who, Boolean(learner)), cause:d.cause, causeLabel:CAUSES[d.cause].label, aim:CAUSES[d.cause].aim, dok:CAUSES[d.cause].dok,
+   purpose:CAUSES[d.cause].purpose, grade:event.grade, subject:event.subject, standard:result.standard, cls:result.cls, learners,
+   sourceId:result.id, sourceTitle:result.title, sourcePct:learner ? scoreOf(event, learner) ?? result.pct : group ? groupPct(event, group) ?? result.pct : result.pct, seenItems:event.questions.map(q => q.id), createdAt:new Date().toISOString()};
+  try { localStorage.setItem('capFollowUpV1', JSON.stringify(followUp)); } catch {}
+  const q = new URLSearchParams({create:'scratch', title:'Follow-up: ' + result.title, subject:event.subject, grade:event.grade, followup:'1'});
+  location.assign('CAP-T04-Setup.dc.html?' + q.toString());
+ }
+ function nextSteps(c, results) {
+  const weak = results.filter(a => a.pct < BENCHMARK && eventOf(a.id));
+  const rows = weak.map(a => {
+   const event = eventOf(a.id), names = belowOn(event), d = diagnose(event), cause = CAUSES[d.cause];
+   return `<li class="item rh-next-step">
+    <div class="item-content"><span class="rh-next-step-title"><span class="text-body-base font-semibold">${esc(a.title)}</span><span class="badge ${cause.badge}">${esc(cause.label)}</span></span>
+     <span class="text-body-small">${a.pct}% class result, ${names.length} of ${event.scores.length} learners below benchmark on ${esc(a.standard)}. ${esc(cause.why)}</span>
+     <span class="item-description">Next step: ${esc(cause.aim)}</span></div>
+    <div class="item-actions"><a class="btn btn-outline btn-sm" href="${esc(calendar().results.href(a) + '&insight=support')}">View support</a></div>
+   </li>`;
+  }).join('');
+  if (!weak.length) return '';
+  return `<section class="card" aria-labelledby="rh-next-title"><div class="card-content rh-next-steps">
+   <div><h3 class="text-body-base font-semibold rh-heading-count" id="rh-next-title">Next steps${count(weak.length)}</h3><p class="text-body-small text-muted-foreground">Focus areas below benchmark, the likely cause, and a follow-up test to check it.</p></div>
+   ${weak.length ? `<ul class="item-group item-group-divided" role="list">${rows}</ul>` : `<p class="text-body-small">Every assessment is at or above benchmark ${state.period === 'week' ? 'this week' : 'this month'}. No follow-up is needed.</p>`}
+  </div></section>`;
+ }
+ // A learner below benchmark gets a follow-up on their lowest result in the class (their own score where the sample has it).
+ function learnerFollowUp(l) {
+  if (!l.below) return '';
+  const own = assessmentsFor().filter(a => a.cls === l.cls && eventOf(a.id)).map(a => ({a, score:scoreOf(eventOf(a.id), l.name) ?? a.pct})).sort((x, y) => x.score - y.score)[0];
+  return own ? `<button type="button" class="btn btn-ghost btn-sm" data-follow-up="${esc(own.a.id)}" data-follow-up-learner="${esc(l.name)}" aria-label="Create follow-up for ${esc(l.name)} on ${esc(own.a.title)}">Create follow-up</button>` : '';
+ }
+
+ // 9 Dec 2026: the class's learners sit in one card with All / On track / Below benchmark. Below benchmark offers one
+ // assessment for the whole group, aimed at the class's lowest focus area (the follow-up flow above).
+ const weakestResult = c => assessmentsFor().filter(a => a.cls === c.name && eventOf(a.id)).sort((a, b) => a.pct - b.pct)[0];
+ function classLearners(c, all) {
+  const below = all.filter(l => l.below), on = all.filter(l => !l.below);
+  const views = [['all', 'All', all], ['on', 'On track', on], ['below', 'Below benchmark', below]];
+  const [, , rows] = views.find(([k]) => k === state.clsStatus) || views[0];
+  const target = weakestResult(c);
+  const banner = state.clsStatus === 'below' && below.length && target ? `<div class="alert alert-warning rh-class-gap" role="note">
+    <div class="rh-class-gap-text"><span class="text-body-base font-semibold">${below.length} learner${below.length === 1 ? ' is' : 's are'} below benchmark</span>
+     <span class="text-body-small">Create one assessment for them, aimed at the class's lowest focus area: ${esc(target.title)} (${esc(target.standard)}, ${target.pct}%).</span></div>
+    <button type="button" class="btn btn-sm" data-follow-up="${esc(target.id)}" data-follow-up-group="${esc(below.map(l => l.name).join('|'))}">Create assessment to address this</button>
+   </div>` : '';
+  return `<div class="card-content rh-class-card">
+   <div class="rh-class-learners-head"><h3 class="text-body-base font-semibold rh-heading-count" id="rh-class-learners-title">Learners${count(all.length)}</h3>
+    <div class="tabs-list" role="group" aria-label="Show learners">${views.map(([k, label, list]) => `<button type="button" class="tab" aria-pressed="${state.clsStatus === k}" data-class-status="${k}">${label}${count(list.length)}</button>`).join('')}</div></div>
+   ${banner}
+   ${rows.length ? learnerTable(rows, false, state.clsStatus === 'below') : `<p class="text-body-small text-muted-foreground">${state.clsStatus === 'below' ? 'No learners are below benchmark.' : 'No learners are on track yet.'}</p>`}
+  </div>`;
+ }
+
  // ---------- Learners ----------
  const statusBadge = l => `<span class="badge badge-${l.below ? 'destructive' : 'success'}">${l.below ? 'Below benchmark' : 'On track'}</span>`;
- function learnerTable(rows, withClass) {
+ function learnerTable(rows, withClass, withNext) {
   if (!rows.length) return '';
-  return `<div class="table-wrap"><table class="table"><thead><tr><th>Learner</th>${withClass ? '<th>Class</th>' : ''}<th class="num">Assessments</th><th class="num">Average</th><th>Status</th></tr></thead><tbody>
-  ${rows.map(l => `<tr><td><span class="results-hub-person"><span class="avatar avatar-sm" aria-hidden="true">${photos[l.name] ? `<img src="assets/avatars/${photos[l.name]}" alt="">` : esc(initials(l.name))}</span>${esc(l.name)}</span></td>${withClass ? `<td>${esc(l.cls)}</td>` : ''}<td class="num">${l.taken ? `${l.done} of ${l.taken}` : (state.period === 'week' ? 'None this week' : 'None this month')}</td><td class="num">${l.avg}%</td><td>${statusBadge(l)}</td></tr>`).join('')}
+  return `<div class="table-wrap"><table class="table"><thead><tr><th>Learner</th>${withClass ? '<th>Class</th>' : ''}<th class="num">Assessments</th><th class="num">Average</th><th>Status</th>${withNext ? '<th><span class="sr-only">Next step</span></th>' : ''}</tr></thead><tbody>
+  ${rows.map(l => `<tr><td><span class="results-hub-person"><span class="avatar avatar-sm" aria-hidden="true">${photos[l.name] ? `<img src="assets/avatars/${photos[l.name]}" alt="">` : esc(initials(l.name))}</span>${esc(l.name)}</span></td>${withClass ? `<td>${esc(l.cls)}</td>` : ''}<td class="num">${l.taken ? `${l.done} of ${l.taken}` : (state.period === 'week' ? 'None this week' : 'None this month')}</td><td class="num">${l.avg}%</td><td>${statusBadge(l)}</td>${withNext ? `<td class="num">${learnerFollowUp(l)}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>`;
  }
  function filteredLearners() {
   const q = state.query.toLowerCase().trim();
-  return rosterFor()
+  return eventRoster()
    .filter(l => state.classFilter === 'all' || l.cls === state.classFilter)
    .filter(l => state.status === 'all' || (state.status === 'below') === l.below)
    .filter(l => !q || `${l.name} ${l.cls}`.toLowerCase().includes(q))
@@ -470,7 +766,8 @@ window.capTeacherClasses = function() {
  }
  function learners() {
   return `<section class="results-hub-section" aria-labelledby="rh-learners-title">
-   <h2 class="text-body-base font-semibold rh-heading-count" id="rh-learners-title">Learner performance${count(rosterFor().length)}</h2>
+   <h2 class="text-body-base font-semibold rh-heading-count" id="rh-learners-title">Learner performance${count(eventRoster().length)}</h2>
+   <section class="card" aria-labelledby="rh-perf-title-all" data-perf="all">${perfCard('all')}</section>
    <div class="results-hub-filters">
     <div class="search search-md" role="search">${icon('search').replace('class="icon"', 'class="search-icon"')}<input type="search" class="input search-input" placeholder="Search learners" aria-label="Search learners" data-learner-search value="${esc(state.query)}" autocomplete="off"><span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search">${icon('x')}</button><span class="tooltip" role="tooltip">Clear search</span></span></div>
     <select class="select select-md" aria-label="Class" data-learner-class><option value="all">All classes</option>${classes.map(c => `<option value="${esc(c.name)}" ${state.classFilter === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
@@ -482,19 +779,17 @@ window.capTeacherClasses = function() {
 
  // ---------- Page ----------
  function panel() {
-  if (state.tab === 'classes') {
-   const c = classesFor().find(x => x.name === state.cls);
-   return c ? classDetail(c) : classList();
-  }
+  // 9 Dec 2026: Classes shows one class at a time (Class growth or Assessment performance); Learners lists every learner.
   return state.tab === 'learners' ? learners() : overview();
  }
  function render(root) {
   dimensions = dimensionsFor();
   // 1 Dec: no This week / This month toggle (the page shows this week); the task pills sit at the top right.
-  root.innerHTML = `<header class="results-hub-heading tests-heading-title"><h1 class="text-heading font-semibold">Results</h1><span class="badge badge-destructive">To do</span></header>
+  const pick = state.tab === 'classes' && RA() ? classPicker() : null;
+  root.innerHTML = `<div class="rh-toolbar"><h1 class="text-heading font-semibold">Results</h1>${pills()}</div>
   <div class="rh-toolbar">
    <div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
-   ${pills()}
+   ${pick ? pick.html : ''}
   </div>
   <div class="rh-panel od-results" id="rh-panel" role="tabpanel" aria-labelledby="rh-tab-${state.tab}">${panel()}</div>`;
  }
@@ -511,8 +806,8 @@ window.capTeacherClasses = function() {
    const url = new URL(location.href);
    url.searchParams.delete('view');
    ['tab', 'class'].forEach(k => url.searchParams.delete(k));
-   if (state.tab !== 'overview') url.searchParams.set('tab', state.tab);
-   if (state.tab === 'classes' && state.cls) url.searchParams.set('class', state.cls);
+   if (state.tab !== 'classes') url.searchParams.set('tab', state.tab);
+   if (state.tab === 'classes' && state.ovCls) url.searchParams.set('class', state.ovCls);
    history[push ? 'pushState' : 'replaceState']({tab:state.tab, cls:state.cls}, '', url);
   };
   const rerender = (focusSelector, push) => {
@@ -550,6 +845,39 @@ window.capTeacherClasses = function() {
    go(keys[next], '', `#rh-tab-${keys[next]}`);
   });
   root.addEventListener('click', event => {
+   const ovCls = event.target.closest('[data-ov-cls]');
+   if (ovCls) { state.ovCls = ovCls.dataset.ovCls; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; rerender(`[data-ov-cls="${CSS.escape(state.ovCls)}"]`); return; }
+   const ovDir = event.target.closest('[data-ov-dir]');
+   if (ovDir) { state.ovDir = ovDir.dataset.ovDir; root.querySelectorAll('[data-ov-dir]').forEach(b => b.setAttribute('aria-pressed', String(b === ovDir))); setOvCut(root, state.ovCut); return; }
+   const ovFollow = event.target.closest('[data-ov-follow]');
+   if (ovFollow && ovM) { const f = RA().findings(ovM, ovFollow.closest('[data-ov-scope]') ? ovM.learners : ovSelected(ovM)).find(x => x.id === ovFollow.dataset.ovFollow); if (f) RA().followUp(ovM, f.action.follow, f.action.key, f.learners.map(l => l.name)); return; }
+   const pickCls = event.target.closest('[data-ov-class-pick]');
+   if (pickCls) { state.ovCls = pickCls.dataset.ovClassPick; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-class-menu]'); syncUrl(false); return; }
+   const ovView = event.target.closest('[data-ov-view]');
+   if (ovView) { state.view = ovView.dataset.ovView; rerender(`[data-ov-view="${state.view}"]`); return; }
+   const cmp = event.target.closest('[data-cmp]');
+   if (cmp && !cmp.disabled) { state.cmp = !state.cmp; const box = root.querySelector('[data-growth]'); if (box) { box.innerHTML = growthChart(state.ovCls); box.querySelector('[data-cmp]')?.focus(); } return; }
+   const prio = event.target.closest('[data-ov-prio]');
+   if (prio) { const list = inRange(state.ovCls), M = list[0] && analysisOf(list[0].id); if (M) { const g = prio.dataset.ovPrio, f = RA().findings(M, M.learners); RA().followUp(M, g, prio.dataset.ovKey, (g === 'extend' ? f.find(x => x.kind === 'uc')?.learners || M.proficient : g === 'evidence' && M.inSkill('evidence', prio.dataset.ovKey).length ? M.inSkill('evidence', prio.dataset.ovKey) : M.learners).map(l => l.name)); } return; }
+   const ovSideBtn = event.target.closest('[data-ov-side]');
+   if (ovSideBtn && ovM) { state.ovSide = ovSideBtn.dataset.ovSide; const box = root.querySelector('[data-ov-actions]'); box.innerHTML = ovSide(ovM); box.querySelector(`[data-ov-side="${state.ovSide}"]`)?.focus(); return; }
+   const ovOne = event.target.closest('[data-ov-one]');
+   if (ovOne && ovM) { RA().followUp(ovM, ovOne.dataset.ovG, ovOne.dataset.ovKey, [ovOne.dataset.ovOne]); return; }
+   const follow = event.target.closest('[data-follow-up]');
+   if (follow) { startFollowUp(follow.dataset.followUp, follow.dataset.followUpLearner, follow.dataset.followUpGroup ? follow.dataset.followUpGroup.split('|') : undefined, follow.dataset.followUpCut ? Number(follow.dataset.followUpCut) : undefined); return; }
+   if (event.target.closest('[data-assess-more]')) {
+    state.assessAll = !state.assessAll;
+    const box = root.querySelector('[data-class-assess]'), c = classesFor().find(x => x.name === box?.dataset.classAssess);
+    if (c) { box.innerHTML = classAssessments(c); box.querySelector('[data-assess-more]')?.focus(); }
+    return;
+   }
+   const view = event.target.closest('[data-class-status]');
+   if (view) {
+    state.clsStatus = view.dataset.classStatus;
+    const box = root.querySelector('[data-class-learners]'), c = classesFor().find(x => x.name === box?.dataset.classLearners);
+    if (c) { box.innerHTML = classLearners(c, eventRoster().filter(l => l.cls === c.name).sort((a, b) => a.avg - b.avg)); box.querySelector(`[data-class-status="${state.clsStatus}"]`)?.focus(); }
+    return;
+   }
    const t = event.target.closest('[data-tab], [data-period], [data-dim], [data-open-class], [data-back-classes], [data-view-below], [data-page], [data-clear-learners], [data-all-topics]');
    if (!t || t.disabled) return;
    if (t.hasAttribute('data-all-topics')) { state.allTopics = !state.allTopics; rerender('[data-all-topics]'); return; }
@@ -563,6 +891,27 @@ window.capTeacherClasses = function() {
    if (t.hasAttribute('data-clear-learners')) { state.query = ''; state.status = 'all'; state.classFilter = 'all'; state.page = 1; rerender('[data-learner-search]'); }
   });
   const refreshLearners = () => { const box = root.querySelector('[data-learner-results]'); if (box) box.innerHTML = learnerRows(); };
+  // Threshold line: drag it on the chart, or use the slider under it; everyone below it is selected.
+  let drag = null;
+  const cutFrom = (svg, y) => { const r = svg.getBoundingClientRect(), py = (y - r.top) / r.height * CH.h; return Math.max(0, Math.min(100, Math.round((1 - (py - CH.t) / CH.ph) * 100))); };
+  root.addEventListener('pointerdown', event => {
+   const svg = event.target.closest('[data-perf-svg]');
+   if (!svg) return;
+   drag = svg; svg.setPointerCapture(event.pointerId); event.preventDefault();
+   setCut(svg.closest('[data-perf]'), cutFrom(svg, event.clientY));
+  });
+  root.addEventListener('pointermove', event => { if (drag) setCut(drag.closest('[data-perf]'), cutFrom(drag, event.clientY)); });
+  // Overview threshold: drag on the chart or type a percentage.
+  let ovDrag = null;
+  const ovCutFrom = (svg, y) => { const r = svg.getBoundingClientRect(), py = (y - r.top) / r.height * OV.h; return (1 - (py - OV.t) / OV.ph) * 100; };
+  root.addEventListener('pointerdown', event => { const svg = event.target.closest('[data-ov-svg]'); if (!svg) return; ovDrag = svg; svg.setPointerCapture(event.pointerId); event.preventDefault(); setOvCut(root, ovCutFrom(svg, event.clientY)); });
+  root.addEventListener('pointermove', event => { if (ovDrag) setOvCut(root, ovCutFrom(ovDrag, event.clientY)); });
+  const endOv = () => { ovDrag = null; };
+  root.addEventListener('pointerup', endOv); root.addEventListener('pointercancel', endOv);
+  root.addEventListener('input', event => { if (event.target.matches('[data-ov-cut-input]') && event.target.value !== '') setOvCut(root, Number(event.target.value)); });
+  const endDrag = () => { drag = null; };
+  root.addEventListener('pointerup', endDrag); root.addEventListener('pointercancel', endDrag);
+  root.addEventListener('input', event => { if (event.target.matches('[data-perf-cut]')) setCut(event.target.closest('[data-perf]'), Number(event.target.value)); });
   let timer;
   root.addEventListener('input', event => {
    if (!event.target.matches('[data-learner-search]')) return;
@@ -570,8 +919,12 @@ window.capTeacherClasses = function() {
    timer = setTimeout(() => { state.query = event.target.value; state.page = 1; refreshLearners(); }, 300);
   });
   root.addEventListener('change', event => {
-   if (event.target.matches('[data-learner-class]')) { state.classFilter = event.target.value; state.page = 1; refreshLearners(); }
+   if (event.target.matches('[data-learner-class]')) { state.classFilter = event.target.value; state.page = 1; refreshLearners(); const box = root.querySelector('[data-perf="all"]'); if (box) box.innerHTML = perfCard('all'); }
    if (event.target.matches('[data-learner-status]')) { state.status = event.target.value; state.page = 1; refreshLearners(); }
+   if (event.target.matches('[data-ov-class]')) { state.ovCls = event.target.value; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-ov-class]'); syncUrl(false); }
+   if (event.target.matches('[data-ov-range]')) { state.range = event.target.value; state.ovRes = ''; state.ovFresh = true; rerender('[data-ov-range]'); }
+   if (event.target.matches('[data-std]')) { event.target.checked ? state.stdOff.delete(event.target.dataset.std) : state.stdOff.add(event.target.dataset.std); const box = root.querySelector('[data-growth]'); if (box) { box.innerHTML = growthChart(state.ovCls); box.querySelector(`[data-std="${CSS.escape(event.target.dataset.std)}"]`)?.focus(); } }
+   if (event.target.matches('[data-ov-res]')) { state.ovRes = event.target.value; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; rerender('[data-ov-res]'); }
   });
  }
 

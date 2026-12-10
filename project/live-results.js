@@ -94,7 +94,8 @@
     if (event) {
       const max = MAX_Q.reduce((a,b)=>a+b,0);
       return event.scores.map(([name, byQuestion]) => ({
-        name, byQuestion, max, status:'submitted', marks:byQuestion.reduce((a,b)=>a+b,0)
+        // 9 Dec 2026: unscored responses (null) count towards neither the marks nor the maximum.
+        name, byQuestion, max:byQuestion.some(v => v == null) ? event.questions.reduce((t, q, k) => t + (byQuestion[k] == null ? 0 : q.marks), 0) : max, status:'submitted', marks:byQuestion.reduce((a,b)=>a+(b ?? 0),0)
       }));
     }
     const data = sample ? sampleRecords() : records;

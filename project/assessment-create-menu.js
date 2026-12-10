@@ -6,6 +6,24 @@
 
   function continueSetup({assessmentSettings,...details}){
     const {itemPage,libraryPath,signature}=window.capAssessmentSetup;
+    // 9 Dec: a test chosen on Test setup. Add items starts the new assessment with that test's items in the item builder,
+    // so the teacher can add more; Use test (for one of My tests) goes straight to review. Library tests used as they are
+    // keep the library route below.
+    // A follow-up from Results keeps its link to the source assessment, so it always takes this route.
+    const source=details.sourceTest||((details.intentMode==='add'||details.followUp)&&(window.cogniaAssessmentForms||[]).find(f=>f.id===details.libraryForm));
+    if(source){
+      const id='test-'+Date.now(),questions=JSON.parse(JSON.stringify(source.questions||source.items||[]));
+      const grade=String(source.grade||details.grade),subject=source.subject||details.subject,page=source.page||itemPage({subject,grade});
+      const test={...(details.sourceTest?JSON.parse(JSON.stringify(details.sourceTest)):{}),id,title:source.title,grade,subject,standard:source.standard||'',pathway:source.pathway||details.pathway,
+        libraryForm:details.sourceTest?undefined:source.id,page,description:source.description||details.description,resource:details.resource,notes:details.notes,
+        intent:details.intent||source.intent,followUp:details.followUp,state:{chosen:questions.map(q=>q.id),written:{},edits:{}},questions};
+      window.capPreserveAssessment?.();
+      localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:details.title,active:id,tests:[test],settings:assessmentSettings,origin:'builder'}));
+      localStorage.removeItem('cogniaDeliverySessions');
+      sessionStorage.setItem('capCreateConfirmed:'+id,signature({...test,title:details.title}));
+      location.href=details.intentMode==='use'?'CAP-T06-Review.dc.html?stage=details':page;
+      return;
+    }
     if(details.libraryForm){
       window.capStartLibraryForm(details.libraryForm,{title:details.title,assessmentSettings,description:details.description,resource:details.resource,notes:details.notes,directAssignment:details.assignLibrary});
       return;
@@ -30,7 +48,13 @@
     let current;try{current=JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))}catch{}
     const resuming=params.has('resume')&&current?.tests?.length;
     const activeTest=resuming?(current.tests.find(test=>test.id===current.active)||current.tests[0]):null;
-    const values=resuming?{...activeTest,title:current.title,testName:activeTest.title,assessmentSettings:current.settings}:initialSetup;
+    // 9 Dec: the subject and grade chosen when the assessment was named carry into Test setup.
+    const scoped={...initialSetup,...(params.get('subject')?{subject:params.get('subject')}:{}),...(params.get('grade')?{grade:params.get('grade')}:{})};
+    if(scoped.subject!==initialSetup.subject||scoped.grade!==initialSetup.grade)scoped.standard='';
+    // 9 Dec: Create follow-up on Results hands over the intent, learner group and source assessment.
+    let followUp=null;if(params.has('followup')){try{followUp=JSON.parse(localStorage.getItem('capFollowUpV1')||'null');}catch{}}
+    if(followUp)scoped.testName=params.get('title')||'Follow-up';
+    const values=resuming?{...activeTest,title:current.title,testName:activeTest.title,assessmentSettings:current.settings}:scoped;
     const submit=details=>{
       if(!resuming)return continueSetup(details);
       let saved;try{saved=JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))}catch{}
@@ -46,7 +70,7 @@
     main.className='main ws-frame cap-create-main';
     main.replaceChildren();
     const setup=window.capAssessmentSetup.create({
-      host:main,initial:values,showAssessmentTitle:true,allowLibrary:true,asPage:true,
+      host:main,initial:values,showAssessmentTitle:true,allowLibrary:true,asPage:true,showIntent:!resuming,followUp:resuming?null:followUp,
       onSubmit:submit,
       onClose:()=>location.assign(params.get('from')==='overview'?'CAP-T01-Overview.dc.html':'CAP-T03-Assessments.dc.html')
     });
@@ -158,7 +182,7 @@
     const from=location.pathname.endsWith('/CAP-T01-Overview.dc.html')?'&from=overview':'';
     const setup=window.capAssessmentSetup.create({
       host:document.body,initial:initialSetup,showAssessmentTitle:true,allowLibrary:true,asPage:true,entryMode:mode,
-      onName:title=>location.assign(setupUrl+'scratch'+from+'&title='+encodeURIComponent(title)),
+      onName:(title,scope={})=>location.assign(setupUrl+'scratch'+from+'&title='+encodeURIComponent(title)+(scope.subject?'&subject='+encodeURIComponent(scope.subject):'')+(scope.grade?'&grade='+encodeURIComponent(scope.grade):'')),
       onSubmit:continueSetup,
       onClose:()=>{setup.remove();trigger?.isConnected&&trigger.focus();}
     });

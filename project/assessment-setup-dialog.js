@@ -41,7 +41,7 @@
   const badgeVariant={success:'badge-success',info:'badge-info',warning:'badge-warning',accent:'badge-theme-light'}[tone];
   return `<article class="card tests-card assessment-summary-card"><div class="card-content tests-card-body"><div class="tests-card-head"><div class="tests-card-title"><h2 class="text-body-base font-semibold" title="${esc(assessment.title)}">${esc(assessment.title)}</h2><p class="text-body-small text-muted-foreground tests-card-meta"><span>Grade ${esc(assessment.grade)}</span><span>${esc(assessment.subject)}</span></p></div></div><div class="tests-card-footer"><span class="assessment-card-facts"><span class="text-body-small font-semibold assessment-table-fact">${file}${plural(count,'test')}</span><span class="text-body-small font-semibold assessment-table-fact">${rows}${plural(itemCount,'item')}</span></span>${standard?`<span class="badge ${badgeVariant}" title="Standard">${esc(standard)}</span>`:''}</div></div></article>`;
  }
- function create({host, initial, onSubmit, onClose, onDelete, heading, submitLabel, showSettings=true, showAssessmentTitle=false, allowLibrary=false, asPage=false, onName, onBack, showLibraryChoice=true, entryMode}) {
+ function create({host, initial, onSubmit, onClose, onDelete, heading, submitLabel, showSettings=true, showAssessmentTitle=false, allowLibrary=false, asPage=false, onName, onBack, showLibraryChoice=true, entryMode, showIntent=false, followUp=null}) {
   const entryModal=asPage&&Boolean(onName);
   /* 2 Dec: opened from the Create assessment menu, the pop-up is fixed to one path (no toggle): 'scratch' (Create new assessment) or 'library' (Choose from library). */
   const fixedSource=entryModal&&(entryMode==='scratch'||entryMode==='library')?entryMode:'';
@@ -197,6 +197,12 @@
     titleField.querySelector('#cap-title-error').textContent='Enter at least 4 characters to continue.';
    }
    assessment.append(titleField);
+   /* 9 Dec: a new assessment also names its subject and grade up front; Test setup starts from them. */
+   if(entryModal){
+    const entrySubjects=[...new Set(standards.map(s=>s.subject))].sort();
+    const scopeSelect=(key,label,values,format)=>`<div class="field"><label class="label" for="cap-entry-scope-${key}">${label} <span class="field-error" aria-hidden="true">*</span></label><span class="select-wrap"><select class="select" id="cap-entry-scope-${key}" required aria-describedby="cap-entry-scope-${key}-error"><option value="">Choose ${label.toLowerCase()}</option>${values.map(v=>`<option value="${esc(v)}">${esc(format(v))}</option>`).join('')}</select></span><p class="field-error" id="cap-entry-scope-${key}-error" hidden>Choose a ${label.toLowerCase()}.</p></div>`;
+    assessment.append(make(`<div class="cap-setup-columns cap-entry-scope">${scopeSelect('subject','Subject',entrySubjects,v=>v)}${scopeSelect('grade','Grade',grades,v=>'Grade '+v)}</div>`));
+   }
    if(!entryModal)assessment.append(make(`<button class="btn btn-lg" type="submit">Next: Test details ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button>`));
    const test=make('<section class="card cap-setup-details" aria-labelledby="cap-test-details-title"><div class="card-content cap-setup-page-group"></div></section>');
    const scratch=form.querySelector('#cap-source-scratch-panel');
@@ -315,7 +321,24 @@
     <li><span class="icon-accent cap-entry-step-items">${icon('<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 12h8m-4-4v8"/>')}</span><div><strong class="text-body-base font-semibold">Add items</strong><span class="text-body-small text-muted-foreground">Build your test from the item bank</span></div></li>
     <li><span class="icon-accent cap-entry-step-assign">${icon('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3a4 4 0 0 1 0 8M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/>')}</span><div><strong class="text-body-base font-semibold">Assign</strong><span class="text-body-small text-muted-foreground">Select classes and get results</span></div></li>
    </ol>`);
-   scratch.append(assessment,details);
+   /* 9 Dec: Test setup leads with the educator's intent, then the Test library and My tests, laid out as on Tests.
+      Recommended tests show how much of the intent they cover, and opening one shows its coverage. Create your own test
+      reveals Details and Learner settings: their subject, grade and standard are the metadata the intent matches a saved
+      test on later. */
+   const intentSection=showIntent&&window.capItemIntent?make(`<section class="card cap-setup-intent" aria-labelledby="cap-intent-title" data-entry-intent hidden><div class="card-content cap-setup-intent-body">
+    <div class="cap-setup-intent-head"><h2 class="text-body-base font-semibold" id="cap-intent-title">What do you want to measure?</h2><p class="text-body-small text-muted-foreground">Describe your intent and we’ll recommend tests that fit it. Open a test to see its coverage, or create your own test.</p></div>
+    <div class="cap-setup-intent-row"><label class="sr-only" for="cap-intent-text">Your assessment intent</label><input class="input" id="cap-intent-text" type="text" autocomplete="off" placeholder="For example: I want to measure whether my learners can add fractions with unlike denominators" aria-describedby="cap-intent-error"><button class="btn" type="button" data-intent-find>Find tests ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button></div>
+    <p class="field-error" id="cap-intent-error" hidden>Describe what you want to measure.</p>
+    <div class="cap-setup-intent-results" data-intent-read aria-live="polite"></div>
+   </div></section>`):null;
+   const testsSection=intentSection?make(`<section class="tests-preview-library cap-setup-tests" aria-labelledby="cap-tests-title" data-entry-tests hidden>
+    <div class="cap-setup-tests-head"><h2 class="text-body-base font-semibold" id="cap-tests-title">Choose a test</h2><button class="btn btn-outline" type="button" data-create-own aria-controls="cap-setup-own" aria-expanded="false">${icon('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create your own test</button></div>
+    <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" role="tab" type="button" id="cap-tests-library-tab" data-tests-source="library" aria-selected="true" aria-controls="cap-tests-panel">${icon('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" role="tab" type="button" id="cap-tests-mine-tab" data-tests-source="mine" aria-selected="false" tabindex="-1" aria-controls="cap-tests-panel">${icon('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div></div>
+    <div class="tests-found"><p class="text-body-base font-semibold" data-tests-count role="status" aria-live="polite"></p></div>
+    <div class="tests-intent-layout" id="cap-tests-panel" role="tabpanel" aria-labelledby="cap-tests-library-tab"><ul class="tests-tile-grid" data-tests-grid aria-label="Tests"></ul><div data-tests-eval></div></div>
+   </section>`):null;
+   if(testsSection)details.id='cap-setup-own';
+   scratch.append(...[assessment,intentSection,testsSection,details].filter(Boolean));
    form.replaceChildren(...(fixedSource?[]:[sourceSwitcher]),scratch,libraryPanel);
    const helpDialog=make(`<dialog class="dialog cap-setup-help-dialog" id="cap-setup-help" aria-labelledby="cap-setup-help-title" aria-describedby="cap-setup-help-description">
     <div class="dialog-header">
@@ -415,12 +438,22 @@
   });
   let source='scratch';
   let showTestDetails=false;
+  let ownOpen=false,savedIntent=null,drawTests=null;
+  // The link a follow-up keeps to its source assessment, so Results can later compare before and after.
+  const followMeta=()=>followUp&&{sourceId:followUp.sourceId,sourceTitle:followUp.sourceTitle,sourcePct:followUp.sourcePct,cls:followUp.cls,learners:followUp.learners,cause:followUp.cause,standard:followUp.standard};
   const sourceTabs=[...modal.querySelectorAll('[data-setup-source]')];
   const submitButton=find('[data-submit-setup]');
   function renderEntryStage(){
    if(!asPage)return;
    find('[data-entry-title]').hidden=showTestDetails;
-   find('[data-entry-details]').hidden=!showTestDetails;
+   const testsCard=find('[data-entry-tests]'),intentCard=find('[data-entry-intent]');
+   find('[data-entry-details]').hidden=!showTestDetails||Boolean(testsCard&&!ownOpen);
+   for(const card of [intentCard,testsCard])if(card)card.hidden=!showTestDetails;
+   if(testsCard){
+    find('[data-create-own]').setAttribute('aria-expanded',String(ownOpen));
+    const barSubmit=find('[data-entry-progress] [type="submit"]');
+    if(barSubmit)barSubmit.innerHTML=(ownOpen?'Continue: Add items ':'Create your own test ')+icon('<path d="M5 12h14m-7-7 7 7-7 7"/>');
+   }
    // 1 Dec: from the Assessments screen (already on the library) the pop-up only names a new assessment.
    if(!fixedSource)find('.cap-setup-source-tabs').hidden=showTestDetails||!showLibraryChoice;
    const scratch=find('#cap-source-scratch-panel');
@@ -431,8 +464,8 @@
    }
    find('.cap-setup-page-heading h1').textContent=showTestDetails?'Test setup':fixedSource==='library'?'Choose from library':fixedSource==='scratch'?'Create new assessment':'Create assessment';
    find('.cap-setup-page-heading p').textContent=showTestDetails
-    ?'Add the test details and choose settings for how learners take the test.'
-    :fixedSource==='library'?'Choose a ready-made assessment to use.':fixedSource==='scratch'?'Give your new assessment a name to get started.':showLibraryChoice?'Start a new assessment or choose a ready-made one from the library.':'Give your new assessment a name to get started.';
+    ?(find('[data-entry-tests]')?'Describe what you want to measure, then choose a test or create your own.':'Add the test details and choose settings for how learners take the test.')
+    :fixedSource==='library'?'Choose a ready-made assessment to use.':fixedSource==='scratch'?'Name your assessment and choose its subject and grade.':showLibraryChoice?'Start a new assessment or choose a ready-made one from the library.':'Name your assessment and choose its subject and grade.';
    const progress=find('[data-entry-progress]');
    if(progress)progress.hidden=!showTestDetails;
    if(showTestDetails&&progress){progress.querySelector('[data-tf-summary-title]').textContent=title.value.trim();window.capMountProgressTitle?.(progress,{onSave:value=>{title.value=value;title.dispatchEvent(new Event('input',{bubbles:true}))}});}
@@ -479,6 +512,7 @@
    };
   });
   if(entryModal)title.addEventListener('input',renderEntryStage);
+  modal.querySelectorAll('.cap-entry-scope select').forEach(select=>select.addEventListener('change',()=>{if(select.value){select.removeAttribute('aria-invalid');find('#'+select.id+'-error').hidden=true;}}));
   const librarySearch=find('#cap-setup-library-search');
   function filterLibrary(){
    const query=librarySearch.value.trim().toLowerCase();
@@ -610,7 +644,7 @@
     }
    });
    syncCalc();
-   standard=settings.standard||'';renderStandards();renderPreview();
+   standard=settings.standard||'';renderStandards();renderPreview();drawTests?.();
    for(const [input,error] of [[testName,'#cap-test-name-error'],[title,'#cap-title-error'],[gradeBox.firstElementChild,'#uc-grade-error'],[subjectBox.firstElementChild,'#uc-subject-error']]){
     input.removeAttribute('aria-invalid');find(error).hidden=true;
    }
@@ -679,14 +713,31 @@
   const clearError=(box,error)=>{if(ticked(box).length){box.firstElementChild.removeAttribute('aria-invalid');find(error).hidden=true}};
   gradeBox.addEventListener('change',()=>{updateSubjects();changeScope();clearError(gradeBox,'#uc-grade-error')});
   subjectBox.addEventListener('change',()=>{changeScope();clearError(subjectBox,'#uc-subject-error')});
+  function openOwn(open=true){
+   ownOpen=open;renderEntryStage();
+   if(!open)return find('[data-create-own]').focus();
+   requestAnimationFrame(()=>{const heading=find('#cap-test-details-title');heading.setAttribute('tabindex','-1');heading.scrollIntoView({block:'start',behavior:'smooth'});heading.focus({preventScroll:true});});
+  }
   panel.onsubmit=event=>{
    event.preventDefault();
+   if(asPage&&!entryModal&&showTestDetails&&source==='scratch'&&find('[data-entry-tests]')&&!ownOpen)return openOwn();
    const next=scope();
    if(asPage&&source==='scratch'&&!showTestDetails){
     const titleValid=entryModal?next.title.length>=4:Boolean(next.title);
     title.setAttribute('aria-invalid',String(!titleValid));find('#cap-title-error').hidden=titleValid;
-    if(!titleValid){title.focus();return;}
-    if(entryModal){onName(next.title);return;}
+    let firstInvalid=titleValid?null:title;
+    if(entryModal){
+     const scopeValues={};
+     for(const key of ['subject','grade']){
+      const select=find('#cap-entry-scope-'+key),valid=Boolean(select.value);
+      select.setAttribute('aria-invalid',String(!valid));find('#cap-entry-scope-'+key+'-error').hidden=valid;
+      if(!valid&&!firstInvalid)firstInvalid=select;
+      scopeValues[key]=select.value;
+     }
+     if(firstInvalid){firstInvalid.focus();return;}
+     onName(next.title,scopeValues);return;
+    }
+    if(firstInvalid){title.focus();return;}
     showTestDetails=true;
     renderEntryStage();
     find('#cap-setup-page-title').focus();
@@ -707,9 +758,151 @@
     if(!valid&&!invalid)invalid=input;
    }
    if(invalid){invalid.focus();return}
-   onSubmit({...next,duration:savedDuration,description:description.value.trim(),resource:resource.value.trim(),notes:notes.value.trim(),...(testNameField.hidden?{}:{testName:testName.value.trim()}),...(showSettings?{assessmentSettings:readSettings()}:{}),alabamaContract});
+   onSubmit({...next,duration:savedDuration,description:description.value.trim(),resource:resource.value.trim(),notes:notes.value.trim(),...(testNameField.hidden?{}:{testName:testName.value.trim()}),...(showSettings?{assessmentSettings:readSettings()}:{}),...(savedIntent?{intent:savedIntent}:{}),...(followUp?{followUp:followMeta()}:{}),alabamaContract});
    if(!asPage)modal.close();
   };
+  const intentCard=find('[data-entry-intent]'),testsCard=find('[data-entry-tests]');
+  if(intentCard&&testsCard){
+   const engine=window.capItemIntent,intentInput=find('#cap-intent-text'),readOut=find('[data-intent-read]');
+   const grid=find('[data-tests-grid]'),evalHost=find('[data-tests-eval]'),countEl=find('[data-tests-count]'),layout=find('#cap-tests-panel');
+   let testSource='library',currentIntent=null,evalId=null,followUpRan=false;
+   // A follow-up from Results: say where it came from, aim at the difficulty the cause needs, and leave out seen items.
+   const seen=new Set(followUp?.seenItems||[]);
+   const unseen=test=>!(test.questions||[]).some(q=>seen.has(q.id));
+   if(followUp){
+    const who=followUp.groupLabel?followUp.groupLabel+' (their average '+followUp.sourcePct+'%)':followUp.learners.length===1?followUp.learners[0]+' scored '+followUp.sourcePct+'%':followUp.learners.length+' learners below benchmark (class result '+followUp.sourcePct+'%)';
+    intentCard.querySelector('.cap-setup-intent-head').after(make(`<div class="alert alert-info" role="note">${icon('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>')}<div class="alert-title">Follow-up to ${esc(followUp.sourceTitle)}, ${esc(followUp.cls)}</div><div class="alert-description">${esc(who)}. ${followUp.why?esc(followUp.why):'Likely cause: '+esc(followUp.causeLabel.toLowerCase())+'.'} ${esc(followUp.aim)} Items ${followUp.learners.length===1?'this learner has':'these learners have'} already seen are left out.</div></div>`));
+    intentInput.value=followUp.text;
+   }
+   const library=()=>(window.cogniaAssessmentForms||[]).filter(form=>(form.questions||[]).length);
+   // My tests: the tests in the teacher's saved assessments. Their subject, grade and standard are what the intent matches.
+   const mine=()=>{let entries=[];try{entries=JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]');}catch{}
+    return entries.filter(entry=>entry?.model?.tests?.length).flatMap(entry=>entry.model.tests.map((test,index)=>({...test,id:'mine-'+entry.id+'-'+index,mine:true,sourceTest:test,questions:test.questions||test.items||[]}))).filter(test=>test.questions.length);};
+   const all=()=>[...library(),...mine()];
+   const statusText={covered:'Covered',limited:'Limited evidence',none:'Not covered'};
+   const statusIcon={covered:'<svg class="ib-status-icon text-success-value" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
+    limited:'<svg class="ib-status-icon text-warning-value" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>',
+    none:'<svg class="ib-status-icon text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/></svg>'};
+   const alertIcon=icon('<circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/>');
+   const okIcon=icon('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>');
+   const closeIcon=icon('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>');
+   const folder=icon('<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>');
+   // Coverage: each focus area of the intent counts fully when two or more items cover it, half when only one does.
+   const coveragePercent=ev=>ev.rows.length?Math.round(ev.rows.reduce((n,r)=>n+(r.status==='covered'?1:r.status==='limited'?.5:0),0)/ev.rows.length*100):0;
+   const ring=value=>`<span class="progress-ring ${value>=75?'progress-ring-success':value>=50?'progress-ring-warning':'progress-ring-destructive'}" role="img" aria-label="${value}% of your intent covered" style="--value: ${value}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg><span class="progress-ring-label" aria-hidden="true">${value}%</span></span>`;
+   const fitText=ev=>({strong:'Covers every focus area',usable:'Covers every focus area, some lightly',partial:'Covers '+ev.covered.length+' of '+ev.rows.length+' focus areas'})[ev.fit]||'Not a match for this intent';
+   const evaluate=test=>currentIntent?.goal?engine.evaluateTest(currentIntent,test):null;
+   function tile(test,ev){
+    const count=test.questions.length,id=esc(test.id),desc=ev?.fit&&ev.fit!=='none'?ev.measures:(test.description||'');
+    return `<li><article class="card tests-tile${evalId===test.id?' card-selected':''}" aria-labelledby="cap-tile-${id}"><div class="card-content tests-tile-body">
+     <div class="cap-setup-tile-head"><span class="tests-tile-icon text-muted-foreground">${folder}</span>${ev&&ev.fit!=='none'?ring(coveragePercent(ev)):''}</div>
+     <div class="tests-tile-copy"><h3 class="text-body-base font-semibold" id="cap-tile-${id}">${esc(test.title)}</h3>${desc?`<p class="text-body-small text-muted-foreground tests-tile-desc" title="${esc(desc)}">${esc(desc)}</p>`:''}</div>
+     <div class="tests-tile-tags"><span class="badge badge-secondary">Grade ${esc(test.grade)}</span><span class="badge badge-secondary">${esc(test.subject)}</span>${test.standard?`<span class="badge badge-outline">${esc(test.standard)}</span>`:''}</div>
+     <div class="tests-tile-facts text-body-small"><span>${icon('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/>')}${count} ${count===1?'item':'items'}</span><span title="Estimated at about 2 minutes per item">${icon('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')}<span class="sr-only">Estimated </span>~${count*2} min</span></div>
+     ${ev&&ev.fit!=='none'?`<div class="tests-tile-fit"><p class="text-body-small font-semibold">${esc(fitText(ev))}${ev.gradeMatch?'':', written for Grade '+esc(test.grade)}</p>${ev.gap?`<p class="text-body-small text-muted-foreground">${esc(ev.gap)}</p>`:''}${followUp&&test.dok?`<p class="text-body-small text-muted-foreground">DOK ${esc(test.dok)}${Number(test.dok)===followUp.dok?', the difficulty this follow-up needs':''}</p>`:''}</div>`:''}
+     <button type="button" class="btn btn-outline tests-tile-action" data-eval-test="${id}" aria-expanded="${evalId===test.id}" aria-controls="cap-tests-eval">Preview test</button>
+    </div></article></li>`;
+   }
+   function evaluation(test){
+    const ev=evaluate(test),qs=test.questions,marks=qs.reduce((n,q)=>n+Number(q.marks||1),0);
+    const tone=ev&&{strong:'alert-success',usable:'alert-success'}[ev.fit]||'alert-warning';
+    const body=ev?`<div class="alert ${tone}">${ev.fit==='strong'||ev.fit==='usable'?okIcon:alertIcon}<div class="alert-title">${esc(ev.verdict[0])}</div><div class="alert-description">${esc(ev.verdict[1])}</div></div>
+      ${ev.fit!=='none'?`<div class="ib-summary-copy"><h3 class="text-body-small font-semibold">What it measures</h3><p class="text-body-small">${esc(ev.measures)}</p></div><div class="ib-summary-copy"><h3 class="text-body-small font-semibold">Why it’s relevant</h3><p class="text-body-small">${esc(ev.why)}</p></div>`:''}
+      ${ev.fit!=='none'?engine.coverageHtml(engine.profile(currentIntent,test,followUp?{standard:followUp.standard,dok:followUp.dok}:{}),esc,statusIcon):''}
+      ${ev.gap?`<div class="ib-summary-copy"><h3 class="text-body-small font-semibold">What it may miss</h3><p class="text-body-small">${esc(ev.gap)}</p></div>`:''}`
+     :`<p class="text-body-small text-muted-foreground">Describe what you want to measure above to see how well this test covers it.</p>${test.description?`<p class="text-body-small">${esc(test.description)}</p>`:''}`;
+    return `<section class="card tests-eval" id="cap-tests-eval" aria-labelledby="cap-eval-title"><div class="card-content ib-intent-content">
+     <div class="ib-summary-head"><div class="ib-summary-copy"><p class="text-body-small text-muted-foreground">${test.mine?'My test':'Test library'}</p><h2 class="text-body-base font-semibold" id="cap-eval-title">${esc(test.title)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-eval-close aria-label="Close test preview">${closeIcon}</button></div>
+     ${body}
+     <dl class="ib-preview-details"><div><dt class="text-body-small text-muted-foreground">Grade and subject</dt><dd class="text-body-small">Grade ${esc(test.grade)} ${esc(test.subject)}</dd></div><div><dt class="text-body-small text-muted-foreground">Items and points</dt><dd class="text-body-small">${qs.length} items, ${marks} points</dd></div><div><dt class="text-body-small text-muted-foreground">Standard</dt><dd class="text-body-small">${esc(test.standard||'Not recorded')} ${esc(engine.stdTitles[test.standard]||'')}</dd></div></dl>
+     ${ev?'<p class="text-body-small text-muted-foreground">Coverage is matched from each item’s wording and format and the test’s standard. It shows what the test asks about, not how well it measures it.</p>':''}
+     <div class="ib-preview-actions"><button type="button" class="btn btn-outline" data-intent-add="${esc(test.id)}">Add items</button><button type="button" class="btn" data-intent-use="${esc(test.id)}">Use test</button></div>
+    </div></section>`;
+   }
+   function draw(){
+    const scopeGrade=ticked(gradeBox)[0]||'',scopeSubject=ticked(subjectBox)[0]||'';
+    let tests=testSource==='mine'?mine():library(),shown,label;
+    if(currentIntent?.goal){
+     const ranked=engine.rankTests(currentIntent,tests);
+     // Follow-up: tests with items the learners have seen are left out; the right difficulty ranks first among close matches.
+     const dokGap=ev=>followUp&&ev.test.dok?Math.abs(Number(ev.test.dok)-followUp.dok):0;
+     const matches=ranked.matches.filter(ev=>!followUp||unseen(ev.test)).sort((a,b)=>(b.score-dokGap(b)*6)-(a.score-dokGap(a)*6));
+     const ids=new Set(matches.map(ev=>ev.test.id));
+     ranked.matches=matches;
+     shown=matches.map(ev=>[ev.test,ev]);
+     if(testSource==='mine')shown.push(...tests.filter(test=>!ids.has(test.id)).map(test=>[test,null]));
+     label=ranked.matches.length+(ranked.matches.length===1?' test matches your intent':' tests match your intent');
+    }else{
+     // Without an intent, tests for the assessment's grade and subject come first.
+     const near=test=>(String(test.grade)===scopeGrade?2:0)+(test.subject===scopeSubject?1:0);
+     shown=tests.filter(test=>!followUp||unseen(test)).map((test,n)=>[test,null,n]).sort((a,b)=>near(b[0])-near(a[0])||a[2]-b[2]);
+     label=tests.length+(tests.length===1?' test':' tests');
+    }
+    countEl.textContent=label;
+    grid.innerHTML=shown.length?shown.map(([test,ev])=>tile(test,ev)).join(''):`<li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${folder}</span><p class="empty-title">${testSource==='mine'&&!tests.length?'No saved tests yet':'No test fits your intent yet'}</p><p>${testSource==='mine'&&!tests.length?'Tests you create and save appear here.':'Create your own test, then add items from the item bank.'}</p><button type="button" class="btn btn-outline" data-create-own>Create your own test</button></div></li>`;
+    const open=evalId&&all().find(test=>test.id===evalId);
+    evalHost.innerHTML=open?evaluation(open):'';
+    layout.classList.toggle('is-evaluating',Boolean(open));
+   }
+   function readIntent(text){
+    // The assessment's subject and grade fill in what the typed intent leaves out.
+    const pool=all().map(engine.testAsItem),read=engine.interpret(text,pool);
+    const subject=ticked(subjectBox)[0]||'',grade=ticked(gradeBox)[0]||'';
+    return {...read,...(followUp?{purpose:followUp.purpose}:{}),subject:read.subject||(/english/i.test(subject)?'ELA':subject?'Maths':''),grade:read.grade||(!read.goal||pool.some(it=>engine.goalOf(it)===read.goal&&it.grade===grade)?grade:'')};
+   }
+   function findTests(){
+    const text=intentInput.value.trim();
+    if(!text){intentInput.setAttribute('aria-invalid','true');find('#cap-intent-error').hidden=false;intentInput.focus();return;}
+    intentInput.removeAttribute('aria-invalid');find('#cap-intent-error').hidden=true;
+    applyIntent(readIntent(text));
+   }
+   // 9 Dec: when the topic or grade is missing, a suggested full intent replaces the warning; Use this applies it.
+   let suggestion=null;
+   function applyIntent(next){
+    const text=next.text;
+    currentIntent=next;evalId=null;
+    savedIntent=currentIntent.goal?{text,goal:currentIntent.goal,purpose:currentIntent.purpose,objective:engine.objective(currentIntent)}:{text};
+    try{localStorage.setItem('cogniaAssessmentIntentV1',JSON.stringify({...currentIntent,objective:engine.objective(currentIntent),context:engine.context(currentIntent)}));}catch{}
+    suggestion=followUp||currentIntent.goal&&currentIntent.grade?null:engine.suggest(currentIntent,all().map(engine.testAsItem));
+    readOut.innerHTML=suggestion?engine.suggestHtml(suggestion,esc):currentIntent.goal&&text!==engine.objective(currentIntent)&&!followUp?`<p class="text-body-small text-muted-foreground">Read as: ${esc(engine.objective(currentIntent))}</p>`:'';
+    draw();
+   }
+   const chooseTest=(id,mode)=>{
+    const test=all().find(candidate=>candidate.id===id);if(!test)return;
+    const next=scope();
+    onSubmit({...next,...(test.mine?{sourceTest:test.sourceTest}:{libraryForm:test.id}),intentMode:mode,intent:savedIntent,...(followUp?{followUp:followMeta()}:{}),assessmentSettings:readSettings(),description:description.value.trim(),resource:resource.value.trim(),notes:notes.value.trim()});
+   };
+   const setTestSource=value=>{
+    testSource=value;evalId=null;
+    testsCard.querySelectorAll('[data-tests-source]').forEach(tab=>{const on=tab.dataset.testsSource===value;tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;});
+    layout.setAttribute('aria-labelledby',value==='mine'?'cap-tests-mine-tab':'cap-tests-library-tab');
+    draw();
+   };
+   intentInput.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();findTests();}});
+   intentInput.addEventListener('input',()=>{if(intentInput.value.trim()){intentInput.removeAttribute('aria-invalid');find('#cap-intent-error').hidden=true;}});
+   find('[data-intent-find]').addEventListener('click',findTests);
+   readOut.addEventListener('click',event=>{
+    if(event.target.closest('[data-use-suggestion]')&&suggestion){intentInput.value=suggestion.sentence;applyIntent({...suggestion.intent,text:suggestion.sentence});intentInput.focus();}
+    else if(event.target.closest('[data-dismiss-suggestion]')){suggestion=null;readOut.innerHTML='';intentInput.focus();}
+   });
+   testsCard.addEventListener('keydown',event=>{
+    if(event.key==='Escape'&&evalId){const id=evalId;evalId=null;draw();grid.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus();return;}
+    const tab=event.target.closest('[data-tests-source]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+    event.preventDefault();const next=tab.dataset.testsSource==='library'?'mine':'library';setTestSource(event.key==='Home'?'library':event.key==='End'?'mine':next);testsCard.querySelector('[aria-selected="true"][data-tests-source]').focus();
+   });
+   testsCard.addEventListener('click',event=>{
+    const button=event.target.closest('button');if(!button)return;
+    if(button.dataset.testsSource)return setTestSource(button.dataset.testsSource);
+    if(button.hasAttribute('data-create-own'))return openOwn(!(ownOpen&&button.closest('.cap-setup-tests-head')));
+    if(button.dataset.evalTest){evalId=button.dataset.evalTest;draw();return find('#cap-tests-eval [data-eval-close]')?.focus();}
+    if(button.hasAttribute('data-eval-close')){const id=evalId;evalId=null;draw();return grid.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus();}
+    if(button.dataset.intentUse)return chooseTest(button.dataset.intentUse,'use');
+    if(button.dataset.intentAdd)return chooseTest(button.dataset.intentAdd,'add');
+   });
+   [gradeBox,subjectBox].forEach(box=>box.addEventListener('change',()=>{if(!currentIntent)draw();}));
+   // A follow-up runs its intent as soon as Test setup opens (after open() has set the grade and subject).
+   drawTests=()=>{if(followUp&&!followUpRan){followUpRan=true;findTests();}else draw();};draw();
+  }
   return {open, remove:()=>modal.remove()};
 
  }

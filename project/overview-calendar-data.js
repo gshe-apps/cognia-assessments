@@ -82,7 +82,7 @@
   'Jade Morgan','Kai Robinson','Leo Adams','Maya Patel','Nina Lopez','Owen Hall','Priya Shah','Quinn Baker','Ruby Evans','Sam Carter',
   'Tara Young','Uma Reddy','Victor Diaz','Willow Green','Xavier Bell','Yara Hassan'];
  const slug = text => String(text).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
- const months = {Oct:9, Nov:10};
+ const months = {Feb:1, Apr:3, Jun:5, Sep:8, Oct:9, Nov:10};
  const resultEvent = result => {
   const id = 'result-' + slug(result.title) + '-' + slug(result.cls);
   const size = classSizes[result.cls] || 24;
@@ -109,6 +109,65 @@
  };
  const overviewEvents = overviewResults.map(resultEvent);
  overviewResults.forEach((result, i) => { result.id = overviewEvents[i].id; });
+ /* 9 Dec 2026: older results, shown only in a class's full assessment list on Results (not on Overview or in the
+    weekly figures), so a class has more than five assessments to page through. */
+ const historyResults = [
+  {title:'Line plots and data', cls:'Grade 5A', skill:'Data', date:'29 Sep', pct:71, standard:'5.MD.B.2'},
+  {title:'Adding fractions', cls:'Grade 5A', skill:'Fractions', date:'22 Sep', pct:48, standard:'5.NF.A.2'},
+  {title:'Numerical patterns', cls:'Grade 5A', skill:'Algebra', date:'15 Sep', pct:55, standard:'5.OA.B.3'},
+  {title:'Properties of matter', cls:'Grade 5A', skill:'Physical science', date:'8 Sep', pct:66, standard:'5-PS1-3'},
+  // Grade 6A across the school year: two fraction Standards, for Class growth on Results (illustrative).
+  {title:'Equivalent fractions', cls:'Grade 6A', skill:'Fractions', date:'30 Oct', pct:54, standard:'6.NS.B.4'},
+  {title:'Equivalent fractions check', cls:'Grade 6A', skill:'Fractions', date:'18 Sep', pct:47, standard:'6.NS.B.4'},
+  {title:'Placing fractions on a number line', cls:'Grade 6A', skill:'Fractions', date:'17 Sep', pct:41, standard:'6.NS.C.6'},
+  {title:'Equivalent fractions review', cls:'Grade 6A', skill:'Fractions', date:'11 Jun', pct:42, standard:'6.NS.B.4'},
+  {title:'Number line review', cls:'Grade 6A', skill:'Fractions', date:'9 Jun', pct:45, standard:'6.NS.C.6'},
+  {title:'Equivalent fractions practice', cls:'Grade 6A', skill:'Fractions', date:'16 Apr', pct:36, standard:'6.NS.B.4'},
+  {title:'Fractions on the number line quiz', cls:'Grade 6A', skill:'Fractions', date:'14 Apr', pct:39, standard:'6.NS.C.6'},
+  {title:'Equivalent fractions warm-up', cls:'Grade 6A', skill:'Fractions', date:'12 Feb', pct:31, standard:'6.NS.B.4'},
+  {title:'Number line basics', cls:'Grade 6A', skill:'Fractions', date:'10 Feb', pct:35, standard:'6.NS.C.6'}
+ ];
+ const historyEvents = historyResults.map(resultEvent);
+ historyResults.forEach((result, i) => { result.id = historyEvents[i].id; });
+ /* 9 Dec 2026: Workflow 01, illustrative results with item-level evidence (Standard, skill, DOK) and unscored
+    responses (null). Illustrative data only, until the recommendation thresholds and business rules are confirmed. */
+ const workflowEvent = (result, items, names, rows, extra) => {
+  const id = 'result-' + slug(result.title) + '-' + slug(result.cls), [day, month] = result.date.split(' ');
+  result.id = id;
+  return {id, title:result.title, classLabel:result.cls, grade:result.cls.match(/\d/)[0], type:'Formative', status:'check', subject:'Mathematics',
+   date:new Date(2026, months[month], Number(day)), illustrative:true, ...extra,
+   questions:items.map(([name, std, skill, dok, marks, pattern], n) => ({...question(id + '-' + (n + 1), name, ['A','B','C','D'], 0, marks), name, std, skill, dok, pattern})),
+   scores:names.map((name, i) => [name, rows[i]])};
+ };
+ const inContext = {title:'Fractions in context', cls:'Grade 5A', skill:'Fractions', date:'4 Nov', pct:72, standard:'5.NF.A.1'};
+ const quiz = {title:'Fraction foundations quiz', cls:'Grade 5B', skill:'Fractions', date:'5 Nov', pct:96, standard:'5.NF.A.1'};
+ const addUnlike = 'Adding fractions with unlike denominators';
+ historyResults.unshift(inContext, quiz);
+ historyEvents.unshift(
+  workflowEvent(inContext, [
+   ['Identify an equivalent fraction', '5.NF.A.1', 'Equivalent fractions', 1, 1, 'Chooses a fraction with the same numerator'],
+   ['Generate equivalent fractions', '5.NF.A.1', 'Equivalent fractions', 1, 2, 'Multiplies only the numerator'],
+   ['Find a common denominator', '5.NF.A.1', addUnlike, 2, 2, 'Uses the larger denominator without renaming the other fraction'],
+   ['Add 2/3 and 1/4', '5.NF.A.1', addUnlike, 2, 2, 'Adds numerators and denominators (2/3 + 1/4 = 3/7)'],
+   ['Add mixed numbers with unlike denominators', '5.NF.A.1', addUnlike, 2, 2, 'Renames only one of the fractions'],
+   ['Solve a recipe problem with fractions', '5.NF.A.2', 'Solving word problems with fractions', 3, 3, 'Does not check whether the answer is reasonable']],
+   ['Pieter van Wyk', 'Jack Wilson', ...roster, 'Thandi Mokoena', 'Zara Ahmed'],
+   [[1,2,0,1,0,2],[1,2,1,1,0,2],[1,1,0,1,1,2],[1,2,1,0,1,2],[0,2,0,1,1,2],[1,2,0,1,1,2],[1,2,1,1,1,2],[1,1,0,1,1,2],[1,2,1,0,1,2],
+    [1,null,2,2,1,2],[1,null,2,1,2,2],[1,null,1,2,2,2],
+    [1,2,2,2,2,2],[1,2,2,2,2,2],[1,2,2,2,1,2],[1,2,2,1,2,2],[1,2,2,1,1,2],[1,2,1,2,2,2],[1,1,2,2,1,2],[1,2,2,1,1,2],[1,2,1,2,1,2],
+    [1,2,2,1,2,2],[0,2,2,1,2,2],[1,2,1,2,1,2],[1,1,2,1,2,2],[1,2,2,1,1,2],[1,2,1,1,2,2],[1,2,2,1,1,2],[1,2,1,2,1,2],[1,2,2,1,1,2]],
+   {insight:{target:addUnlike, gap:'finding a common denominator', can:'establish common denominators and correctly add fractions with unlike denominators'},
+    depth:'Deeper reasoning is relevant to 5.NF.A.1 and 5.NF.A.2: learners apply equivalent fractions to solve problems.'}),
+  workflowEvent(quiz, [
+   ['Identify an equivalent fraction', '5.NF.A.1', 'Equivalent fractions', 1, 2, 'Chooses a fraction with the same numerator'],
+   ['Generate equivalent fractions', '5.NF.A.1', 'Equivalent fractions', 1, 2, 'Multiplies only the numerator'],
+   ['Simplify a fraction', '5.NF.A.1', 'Equivalent fractions', 1, 2, 'Divides only the numerator'],
+   ['Rename two fractions with a common denominator', '5.NF.A.1', 'Equivalent fractions', 1, 2, 'Uses the larger denominator without renaming'],
+   ['Explain why two fractions are equivalent', '5.NF.A.1', 'Equivalent fractions', 2, 2, 'Describes the rule without reasons']],
+   [...(named['Grade 5B'] || []), ...roster].slice(0, 24),
+   [[2,2,2,1,1], ...Array.from({length:23}, (_, i) => i < 8 ? [2,2,2,2,1] : [2,2,2,2,2])],
+   {insight:{target:'Equivalent fractions', gap:'generating equivalent fractions', can:'generate and explain equivalent fractions'},
+    depth:'Deeper reasoning is relevant to 5.NF.A.1: learners use equivalent fractions to add and subtract fractions with unlike denominators.'}));
  const selected = new URLSearchParams(location.search).get('calendarEvent');
  const results = {
   entries: events.filter(event => event.status === 'check'),
@@ -141,6 +200,6 @@
    localStorage.setItem(seedKey, new Date().toISOString());
   }
  } catch {}
- window.capOverviewCalendar = {events,date,subject,assessment,today,weekStart,addDays,results,overviewResults,resultEvents:overviewEvents,
-  event:events.find(event=>event.id===selected) || overviewEvents.find(event=>event.id===selected)};
+ window.capOverviewCalendar = {events,date,subject,assessment,today,weekStart,addDays,results,overviewResults,resultEvents:overviewEvents,historyResults,historyEvents,
+  event:events.find(event=>event.id===selected) || overviewEvents.find(event=>event.id===selected) || historyEvents.find(event=>event.id===selected)};
 })();

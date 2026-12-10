@@ -150,7 +150,7 @@ window.capTeacherClasses = function() {
   cls: params.get('class') || '',
   period: 'week', dim: 'cls',
   query: '', status: params.get('status') || 'all', classFilter: 'all', page: 1, clsStatus: 'all',
-  ovCls: params.get('class') || '', view: params.get('rview') === 'assessment' ? 'assessment' : 'growth', range: 'year', cmp: false, stdOff: new Set(), ovRes: '', ovCut: 60, ovDir: 'below', ovFresh: true, ovSide: 'actions'
+  ovCls: params.get('class') || '', range: 'year', cmp: false, stdOff: new Set(), prio: '', prioTab: 'all', ovRes: '', ovCut: 60, ovDir: 'below', ovFresh: true, ovSide: 'actions'
  };
  let dimensions = dimensionsFor();
  const PAGE_SIZE = 25;
@@ -282,6 +282,7 @@ window.capTeacherClasses = function() {
   clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />',
   sparkles: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z" /><path d="M20 2v4" /><path d="M22 4h-4" />',
   arrow: '<path d="M5 12h14" /><path d="m12 5 7 7-7 7" />',
+  target: '<circle cx="12" cy="12" r="10" /><circle cx="12" cy="12" r="6" /><circle cx="12" cy="12" r="2" />',
   chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />',
   cap: '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z" /><path d="M22 10v6" /><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5" />'
  });
@@ -379,97 +380,133 @@ window.capTeacherClasses = function() {
   return [...by.entries()].map(([code, list]) => { const latest = list[list.length - 1], prev = list[list.length - 2];
    return {code, name:latest.title, list, latest, prev, change:prev ? latest.pct - prev.pct : null}; });
  }
- const LINE_TONES = ['accent-400', 'accent-300', 'chart-3', 'success'];
- function growthChart(name) {
-  const list = inRange(name).slice().reverse();
-  if (!list.length) return empty('No results in this range', 'Choose a longer date range.');
-  const W = 800, H = 300, l = 44, r = 64, t = 24, b = 28, pw = W - l - r, ph = H - t - b, step = pw / list.length;
-  const y = v => (t + ph * (1 - v / 100)).toFixed(1), xAt = a => l + step * list.findIndex(x => x.id === a.id) + step / 2;
+ const LINE_TONES = ['accent-400', 'chart-3', 'success', 'accent-300'];
+ // ---------- Learning progression (10 Dec 2026): block chart filled from the bottom, with Compare Standards ----------
+ // Year view: one column per assessment (class average). Choosing an assessment: one column per scored learner.
+ // Compare Standards draws a line per Standard (year) or per skill (one assessment) over the blocks.
+ function progressData(name) {
+  const list = inRange(name).slice().reverse(), res = list.find(a => a.id === state.ovRes);
+  if (res) {
+   const M = analysisOf(res.id), sc = M ? ovScored(M) : [];
+   return {res, M, cols:sc.map(l => ({key:l.name, pct:l.pct, title:`${l.name}: ${l.pct}%`})),
+    groups:sc.map(l => ({keys:[l.name], text:initials(l.name)})),
+    series:(M ? M.skills : []).map(sk => ({code:sk.key, name:`${sk.name} (${sk.std})`, pts:sc.filter(l => typeof l.by[sk.key]?.pct === 'number' && l.by[sk.key].status !== 'evidence').map(l => ({key:l.name, pct:l.by[sk.key].pct, title:`${l.name}, ${sk.name}: ${l.by[sk.key].pct}%`}))})).filter(s => s.pts.length > 1),
+    label:`${res.title}, ${res.date}: each column is one learner's score, lowest first.`};
+  }
   const keyOf = a => { const d = dateOf(a); return d.getFullYear() * 12 + d.getMonth(); };
-  const months = [...new Set(list.map(keyOf))].map(k => { const items = list.filter(a => keyOf(a) === k); return {items, mid:(xAt(items[0]) + xAt(items[items.length - 1])) / 2}; });
-  const stds = standardsOf(name).filter(s => s.list.length > 1), on = state.cmp && stds.length;
-  const picked = stds.filter(s => !state.stdOff.has(s.code));
-  const grid = [0, 25, 50, 75, 100].map(v => `<line class="rh-perf-grid" x1="${l}" x2="${W - r}" y1="${y(v)}" y2="${y(v)}"/><text class="rh-perf-axis" x="${l - 8}" y="${y(v)}" dy="4" text-anchor="end">${v}%</text>`).join('');
-  // One thin bar per assessment, packed side by side; months label each group.
-  const bw = Math.max(4, step - 4);
-  const bars = list.map(a => `<rect class="rh-growth-bar${on ? ' is-muted' : ''}" x="${(xAt(a) - bw / 2).toFixed(1)}" y="${y(a.pct)}" width="${bw.toFixed(1)}" height="${(ph * a.pct / 100).toFixed(1)}"><title>${esc(a.title)}, ${esc(a.date)}: ${a.pct}% class average</title></rect>`).join('')
-   + months.map(m => `<text class="rh-perf-axis" x="${m.mid.toFixed(1)}" y="${H - 6}" text-anchor="middle">${MONTH.format(dateOf(m.items[0]))}</text>`).join('');
-  const lines = on ? picked.map(s => { const i = stds.indexOf(s), pts = s.list.map(a => [xAt(a), y(a.pct), a]), last = pts[pts.length - 1];
-   return `<g class="rh-growth-line is-${LINE_TONES[i % LINE_TONES.length]}"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1]).join(' ')}"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1]}" r="5"><title>${esc(p[2].title)}, ${esc(p[2].date)}: ${p[2].pct}%</title></circle>`).join('')}
+  return {cols:list.map(a => ({key:a.id, pct:a.pct, title:`${a.title}, ${a.date}: ${a.pct}% class average`})),
+   groups:[...new Set(list.map(keyOf))].map(k => { const items = list.filter(a => keyOf(a) === k); return {keys:items.map(a => a.id), text:MONTH.format(dateOf(items[0]))}; }),
+   series:standardsOf(name).filter(s => s.list.length > 1).map(s => ({code:s.code, name:`${s.name} (${s.code})`, pts:s.list.map(a => ({key:a.id, pct:a.pct, title:`${a.title}, ${a.date}: ${a.pct}%`}))})),
+   label:'Each column is the class average on one assessment, oldest first.'};
+ }
+ function growthChart(name) {
+  const D = progressData(name);
+  if (!D.cols.length) return empty('No results in this range', 'Choose a longer date range or another assessment.');
+  const W = 800, H = 300, l = 44, r = 64, t = 16, b = 28, pw = W - l - r, ph = H - t - b, ROWS = 20, gap = 3;
+  const step = pw / D.cols.length, ch = ph / ROWS, idx = new Map(D.cols.map((c, i) => [c.key, i]));
+  const xAt = key => l + step * idx.get(key) + step / 2, y = v => (t + ph * (1 - v / 100)).toFixed(1);
+  const on = Boolean(state.cmp && D.series.length), picked = D.series.filter(s => !state.stdOff.has(s.code));
+  const axis = [0, 50, 100].map(v => `<text class="rh-perf-axis" x="${l - 8}" y="${y(v)}" dy="4" text-anchor="end">${v}%</text>`).join('');
+  // Blocks fill from the bottom: one block per 5 percentage points.
+  // Each column is split into near-square cells so the chart reads as blocks.
+  const across = Math.max(1, Math.round((step - gap) / ch)), cw = (step - gap) / across;
+  const blocks = D.cols.map((c, i) => { const filled = Math.round(c.pct / 5), x0 = l + step * i + gap / 2;
+   return `<g><title>${esc(c.title)}</title>${Array.from({length:ROWS}, (_, k) => Array.from({length:across}, (_, j) => `<rect class="rh-block${k < filled ? (on ? ' is-muted' : ' is-on') : ''}" x="${(x0 + j * cw + 1).toFixed(1)}" y="${(t + ph - (k + 1) * ch + 1).toFixed(1)}" width="${Math.max(1, cw - 2).toFixed(1)}" height="${(ch - 2).toFixed(1)}" rx="1.5"/>`).join('')).join('')}</g>`; }).join('');
+  const labels = D.groups.map(g => `<text class="rh-perf-axis" x="${((xAt(g.keys[0]) + xAt(g.keys[g.keys.length - 1])) / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(g.text)}</text>`).join('');
+  const lines = on ? picked.map(s => { const i = D.series.indexOf(s), pts = s.pts.map(p => [xAt(p.key), y(p.pct), p]), last = pts[pts.length - 1];
+   return `<g class="rh-growth-line is-${LINE_TONES[i % LINE_TONES.length]}"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1]).join(' ')}"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1]}" r="5"><title>${esc(p[2].title)}</title></circle>`).join('')}
     <rect class="rh-growth-tag" x="${(last[0] + 10).toFixed(1)}" y="${(Number(last[1]) - 11).toFixed(1)}" width="44" height="22" rx="4"/><text class="rh-growth-tag-text" x="${(last[0] + 32).toFixed(1)}" y="${(Number(last[1]) + 4).toFixed(1)}" text-anchor="middle">${last[2].pct}%</text></g>`; }).join('') : '';
-  const label = `Class average on each assessment, ${MONTH.format(dateOf(list[0]))} to ${MONTH.format(dateOf(list[list.length - 1]))}: ${list.map(a => a.pct + '%').join(', ')}.${on ? ' ' + picked.map(s => `${s.name}: ${s.list.map(a => a.pct + '%').join(', ')}.`).join(' ') : ''}`;
-  return `<div class="rh-growth-head"><div class="rh-ov-titles"><h2 class="text-heading font-semibold" id="rh-growth-title">Class growth</h2><p class="text-body-small text-muted-foreground">Comparable scored evidence across Assessments.</p></div></div>
-   <div class="rh-growth-controls"><button type="button" class="switch" role="switch" aria-checked="${Boolean(on)}" aria-labelledby="rh-cmp-label" data-cmp${stds.length ? '' : ' disabled'}></button><span class="text-body-small font-semibold" id="rh-cmp-label">Compare Standards</span>
-    ${on ? stds.map((s, i) => `<label class="rh-growth-std"><input type="checkbox" class="checkbox" data-std="${esc(s.code)}"${state.stdOff.has(s.code) ? '' : ' checked'}><span class="rh-growth-key is-${LINE_TONES[i % LINE_TONES.length]}" aria-hidden="true"></span><span class="text-body-small">${esc(s.name)} (${esc(s.code)})</span></label>`).join('') : `<span class="text-body-small text-muted-foreground">${stds.length ? 'Each bar is the class average on one assessment.' : 'Each bar is the class average on one assessment. No Standard has more than one result in this range.'}</span>`}</div>
-   <svg class="rh-growth-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(label)}">${grid}${bars}${lines}</svg>
-   <p class="text-body-small text-muted-foreground">Only comparable scored evidence is included.</p>`;
+  const aria = `${D.label} ${D.cols.map(c => c.title).join('; ')}.${on ? ' ' + picked.map(s => `${s.name}: ${s.pts.map(p => p.pct + '%').join(', ')}.`).join(' ') : ''}`;
+  const what = D.res ? 'skills' : 'Standards';
+  return `<div class="rh-growth-controls"><button type="button" class="switch" role="switch" aria-checked="${on}" aria-labelledby="rh-cmp-label" data-cmp${D.series.length ? '' : ' disabled'}></button><span class="text-body-small font-semibold" id="rh-cmp-label">Compare ${what === 'skills' ? 'skills' : 'Standards'}</span>
+    ${on ? D.series.map((s, i) => `<label class="rh-growth-std"><input type="checkbox" class="checkbox" data-std="${esc(s.code)}"${state.stdOff.has(s.code) ? '' : ' checked'}><span class="rh-growth-key is-${LINE_TONES[i % LINE_TONES.length]}" aria-hidden="true"></span><span class="text-body-small">${esc(s.name)}</span></label>`).join('')
+     : `<ul class="chart-legend rh-block-legend"><li><span class="chart-swatch rh-swatch-on" aria-hidden="true"></span>Comparable scored evidence</li><li><span class="chart-swatch rh-swatch-off" aria-hidden="true"></span>No evidence</li></ul>`}</div>
+   <svg class="rh-growth-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${axis}${blocks}${labels}${lines}</svg>
+   <p class="text-body-small text-muted-foreground">${esc(D.label)}${D.series.length ? '' : ` No ${what} with more than one result to compare.`}</p>`;
  }
- function priorities(name, M) {
-  const rows = [], stds = standardsOf(name);
-  const gap = M ? RA().findings(M, M.learners).filter(f => f.kind === 'support').sort((a, b) => b.learners.length - a.learners.length)[0] : null;
-  if (gap) { const s = stds.find(x => x.code === gap.std), persistent = s && s.prev && s.prev.pct < BENCHMARK;
-   rows.push({tone:'destructive', title:persistent ? 'Persistent learning gap' : 'Shared learning gap', meta:`${gap.learners.length} learners, ${gap.detail}`, action:`<a class="btn btn-sm" href="${esc(RA().resultsUrl(M, {insight:'support', skill:gap.action.key}))}">Review evidence</a>`}); }
-  stds.filter(s => s.change != null && s.change <= -5).forEach(s => rows.push({tone:'destructive', title:'Declining performance', meta:`${s.name}, ${s.prev.pct}% → ${s.latest.pct}%`, change:s.change,
-   action:`<a class="btn btn-outline btn-sm" href="${esc(calendar().results.href(s.latest) + '&rtab=learners')}">View learners</a>`}));
-  const ev = M && RA().findings(M, M.learners).find(f => f.kind === 'evidence');
-  if (ev) rows.push({tone:'info', title:'Limited evidence', meta:`${ev.learners.length} learners, ${ev.detail} not yet scored`, action:`<button type="button" class="btn btn-outline btn-sm" data-ov-prio="evidence" data-ov-key="${esc(ev.action.key)}">Assess understanding</button>`});
-  else if (M && !M.items.some(i => i.dok === 3)) rows.push({tone:'info', title:'Limited evidence', meta:'Whole class, reasoning (DOK 3) not yet assessed', action:`<button type="button" class="btn btn-outline btn-sm" data-ov-prio="evidence" data-ov-key="${esc(M.target.key)}">Assess understanding</button>`});
-  const uc = M && RA().findings(M, M.learners).find(f => f.kind === 'uc');
-  if (uc) rows.push({tone:'info', title:'May be underchallenged', meta:`${uc.learners.length} learners, ${uc.detail}`, action:`<button type="button" class="btn btn-outline btn-sm" data-ov-prio="extend">Explore enrichment</button>`});
-  stds.filter(s => s.change != null && s.change >= 5).forEach(s => rows.push({tone:'success', title:'Improving', meta:`${s.name}, ${s.prev.pct}% → ${s.latest.pct}%`, change:s.change, action:`<a class="btn btn-ghost btn-sm" href="${esc(calendar().results.href(s.latest))}">View results</a>`}));
-  return `<div class="rh-ov-titles"><h2 class="text-heading font-semibold" id="rh-prio-title">Learning priorities</h2></div>
-   ${rows.length ? `<ul class="item-group item-group-divided rh-prios" role="list">${rows.map(r => `<li class="item rh-prio"><div class="item-content"><span><span class="badge badge-${r.tone} rh-prio-title">${esc(r.title)}</span></span><span class="text-body-small">${esc(r.meta)}${r.change != null ? ' ' + pp(r.change) : ''}</span></div><div class="item-actions">${r.action}</div></li>`).join('')}</ul>` : '<p class="text-body-small">No priorities from the evidence in this range.</p>'}`;
+ // Priorities across every class, from each class's latest marked assessment.
+ const PRIO_GROUP = {support:'support', dok:'support', errors:'support', evidence:'evidence', uc:'extension', ready:'extension'};
+ function allPriorities() {
+  return classes.flatMap(c => {
+   const r = classResults(c.name)[0], M = r && analysisOf(r.id);
+   if (!M) return [];
+   const stds = standardsOf(c.name);
+   return RA().findings(M, M.learners).filter(f => PRIO_GROUP[f.kind]).map(f => {
+    const s = stds.find(x => f.std && f.std.split(', ').includes(x.code)), group = PRIO_GROUP[f.kind];
+    const badge = f.kind === 'support' ? (s?.prev && s.prev.pct < BENCHMARK ? ['destructive', 'Persistent gap'] : ['destructive', 'Needs support']) : group === 'support' ? ['warning', 'Needs support'] : group === 'evidence' ? ['secondary', 'Insufficient evidence'] : ['success', 'Check readiness'];
+    return {id:`${c.name}|${f.id}`, cls:c.name, M, f, s, group, badge, title:f.kind === 'support' ? f.detail : f.title};
+   });
+  }).sort((a, b) => ['support', 'evidence', 'extension'].indexOf(a.group) - ['support', 'evidence', 'extension'].indexOf(b.group) || (a.f.kind === 'support' ? 0 : 1) - (b.f.kind === 'support' ? 0 : 1) || b.f.learners.length - a.f.learners.length);
  }
- function stdProgress(name) {
-  const stds = standardsOf(name).sort((a, b) => dateOf(b.latest) - dateOf(a.latest));
-  return `<h2 class="text-heading font-semibold" id="rh-std-title">Progress by Standard</h2>
-   ${stds.length ? `<ul class="rh-card-list" role="list">${stds.map(s => `<li class="card"><div class="card-content rh-std-row"><span class="rh-std-name"><a class="text-body-base font-semibold rh-learner-link" href="${esc(calendar().results.href(s.latest))}">${esc(s.name)}</a><span class="text-body-small text-muted-foreground">${esc(s.code)}, ${s.list.length} result${s.list.length === 1 ? '' : 's'}</span></span><span class="rh-std-stat"><span class="text-heading font-semibold">${s.latest.pct}%</span><span class="text-body-small text-muted-foreground">Latest</span></span><span class="rh-std-stat">${pp(s.change)}<span class="text-body-small text-muted-foreground">Change</span></span></div></li>`).join('')}</ul>`
-: '<p class="text-body-small">No results in this range.</p>'}`;
+ function prioritiesCard(list, focus) {
+  const tab = state.prioTab, shown = list.filter(p => tab === 'all' || p.group === tab).slice(0, 6);
+  return `<div class="card-content rh-prio-inner">
+   <div class="rh-prio-head"><span class="rh-take-icon is-accent" aria-hidden="true">${icon('target')}</span><div class="rh-ov-titles"><h2 class="text-heading font-semibold" id="rh-prio-title">Learning priorities</h2><p class="text-body-small text-muted-foreground">Prioritised across your classes.</p></div></div>
+   <div class="tabs-list assessment-source-switcher rh-prio-tabs" role="tablist" aria-label="Show priorities">${[['all', 'All'], ['support', 'Support'], ['evidence', 'Evidence'], ['extension', 'Extension']].map(([k, label]) => `<button type="button" class="tab" role="tab" aria-selected="${tab === k}" aria-controls="rh-prio-list" data-prio-tab="${k}">${label}</button>`).join('')}</div>
+   ${shown.length ? `<ul class="rh-prio-list" role="list" id="rh-prio-list">${shown.map(p => `<li><button type="button" class="card rh-prio-pick" aria-pressed="${p === focus}" data-prio-pick="${esc(p.id)}"><span class="rh-take-icon is-${ovTone[p.f.kind]}" aria-hidden="true">${icon(ovIcon[p.f.kind])}</span>
+     <span class="rh-prio-text"><span class="text-body-base font-semibold">${esc(p.title)}</span><span class="text-body-small text-muted-foreground">${esc(p.cls)}, ${p.f.learners.length} learner${p.f.learners.length === 1 ? '' : 's'}</span><span class="text-body-small">${esc(p.f.why)}</span></span>
+     <span class="badge badge-${p.badge[0]}">${esc(p.badge[1])}</span></button></li>`).join('')}</ul>` : `<p class="text-body-small">No ${tab === 'all' ? '' : tab + ' '}priorities in your latest results.</p>`}
+  </div>`;
  }
- // What a learner needs, in the teacher's words: the gap first, then missing evidence, then a drop.
- function needOf(M, l) {
-  const sup = M.skills.filter(sk => l.by[sk.key].status === 'support'), ev = M.skills.find(sk => l.by[sk.key].status === 'evidence');
-  if (sup.length) return 'Needs: ' + RA().gapOf(M, sup[0]) + (sup.length > 1 ? `, and ${sup.length - 1} more skill${sup.length > 2 ? 's' : ''}` : '');
-  if (ev) return 'Needs: more evidence on ' + ev.name.toLowerCase();
-  return 'Needs: a check on why their score dropped';
+ const INSIGHT = {support:'support', evidence:'evidence', extension:'extend'};
+ function focusCallout(p) {
+  if (!p) return '';
+  const href = RA().resultsUrl(p.M, {insight:INSIGHT[p.group], skill:p.f.action.key || ''});
+  const change = p.s && p.s.change != null ? `<span class="badge ${p.s.change < 0 ? 'badge-destructive' : 'badge-success'}">${p.s.change > 0 ? '+' : '−'}${Math.abs(p.s.change)} pp since ${esc(p.s.prev.date)}</span>` : '';
+  const act = p.f.action.follow ? `<button type="button" class="btn" data-focus-follow>${p.f.action.label === 'Follow support' ? 'Create follow-up' : esc(p.f.action.label)}</button>` : `<a class="btn" href="${esc(p.f.action.href)}">${esc(p.f.action.label)}</a>`;
+  return `<section class="alert alert-info rh-focus" aria-labelledby="rh-focus-title"><div class="rh-focus-head"><h3 class="text-body-base font-semibold" id="rh-focus-title">${esc(p.title)}, ${p.f.learners.length} learner${p.f.learners.length === 1 ? '' : 's'}</h3>${change}</div>
+   <p class="alert-description">${esc(p.cls)}: ${esc(p.f.why)}</p>
+   <div class="rh-focus-actions">${act}<a class="btn btn-ghost" href="${esc(href)}">Review evidence${icon('arrow')}</a></div></section>`;
  }
- function attentionList(name, M) {
-  if (!M) return '';
-  const earlier = inRange(name).slice(1).map(a => eventOf(a.id));
-  const rows = M.learners.map(l => { const past = earlier.map(e => scoreOf(e, l.name)).filter(v => v != null);
-   return {l, change:past.length ? l.pct - Math.round(past.reduce((s, v) => s + v, 0) / past.length) : null, need:anyStatus(l, 'support')}; })
-   .filter(x => x.need || (x.change != null && x.change <= -10)).sort((a, b) => (b.need - a.need) || ((a.change ?? 0) - (b.change ?? 0)) || a.l.pct - b.l.pct).slice(0, 5);
-  return `<div class="rh-ov-head"><h2 class="text-heading font-semibold" id="rh-attn-title">Learners needing attention</h2><button type="button" class="btn btn-ghost btn-sm rh-ov-link" data-tab="learners">View learners${icon('arrow')}</button></div>
-   ${rows.length ? `<ul class="rh-card-list" role="list">${rows.map(({l, change}) => `<li class="card"><div class="card-content rh-attn-row"><span>${avatar(l.name)}</span><span class="rh-attn-who"><span class="text-body-base font-semibold">${esc(l.name)}</span><span class="text-body-small text-muted-foreground">${esc(M.cls)}</span><span class="text-body-small">${esc(needOf(M, l))}</span></span>
-    <span class="text-body-base rh-attn-score">${l.pct}%</span><span class="rh-attn-change">${pp(change)}</span><span><a class="btn btn-outline btn-sm" href="${esc(RA().resultsUrl(M, {learner:l.name}))}" aria-label="View learner ${esc(l.name)}">View learner</a></span></div></li>`).join('')}</ul>`
-   : '<p class="text-body-small">No learners need attention on the latest assessment.</p>'}`;
+ // Follow-up progress: Standards each class has assessed more than once this range, first result to latest.
+ function followProgress() {
+  const rows = classes.flatMap(c => standardsOf(c.name).filter(s => s.list.length > 1).map(s => ({c, s, first:s.list[0], M:analysisOf(s.latest.id)})))
+   .sort((a, b) => dateOf(b.s.latest) - dateOf(a.s.latest)).slice(0, 2);
+  const track = (a, z) => `<svg class="rh-track" viewBox="0 0 120 16" aria-hidden="true"><line class="rh-track-base" x1="6" x2="114" y1="8" y2="8"/><line class="rh-track-fill" x1="${(6 + a * 1.08).toFixed(1)}" x2="${(6 + z * 1.08).toFixed(1)}" y1="8" y2="8"/><circle class="rh-track-from" cx="${(6 + a * 1.08).toFixed(1)}" cy="8" r="5"/><circle class="rh-track-to" cx="${(6 + z * 1.08).toFixed(1)}" cy="8" r="6"/></svg>`;
+  return `<div class="rh-ov-head"><h2 class="text-heading font-semibold" id="rh-follow-title">Follow-up progress</h2></div>
+   ${rows.length ? `<ul class="rh-follow-list" role="list">${rows.map(({c, s, first, M}) => { const prof = M ? M.learners.filter(l => !anyStatus(l, 'support') && l.scoredMax > 0).length : 0, total = M ? M.learners.length : 0;
+    return `<li class="card"><a class="card-content rh-follow" href="${esc(calendar().results.href(s.latest))}" aria-label="${esc(s.name)}, ${esc(c.name)}: ${first.pct}% to ${s.latest.pct}%. View results">
+     <span class="rh-follow-text"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(c.name)}, ${esc(s.code)}</span>
+     <span class="text-heading font-semibold">${first.pct}% → ${s.latest.pct}%</span><span class="text-body-small text-muted-foreground">${s.latest.pct >= 60 ? `${prof} of ${total} now proficient` : 'Gap remains'}</span></span>${track(first.pct, s.latest.pct)}</a></li>`; }).join('')}</ul>`
+   : '<p class="text-body-small">No Standard has a follow-up result in this range yet.</p>'}`;
+ }
+ // Learners affected by the focused priority, with their latest score and change against their earlier results.
+ function affected(p) {
+  if (!p) return '';
+  const earlier = classResults(p.cls).slice(1).map(a => eventOf(a.id));
+  const rows = p.f.learners.map(l => { const past = earlier.map(e => scoreOf(e, l.name)).filter(v => v != null);
+   return {l, change:past.length ? l.pct - Math.round(past.reduce((s, v) => s + v, 0) / past.length) : null}; }).sort((a, b) => (a.change ?? 0) - (b.change ?? 0) || a.l.pct - b.l.pct);
+  return `<div class="rh-ov-head"><h2 class="text-heading font-semibold" id="rh-aff-title">Learners affected</h2></div>
+   <div class="table-wrap"><table class="table rh-aff"><thead><tr><th>Learner</th><th class="num">Latest</th><th class="num">Change</th></tr></thead><tbody>${rows.slice(0, 4).map(({l, change}) => `<tr><td><a class="rh-aff-who rh-learner-link" href="${esc(RA().resultsUrl(p.M, {learner:l.name}))}">${avatar(l.name)}<span class="text-body-base">${esc(l.name)}</span></a></td><td class="num">${l.pct}%</td><td class="num">${pp(change)}</td></tr>`).join('')}</tbody></table></div>
+   ${rows.length > 4 ? `<a class="btn btn-ghost rh-ov-link" href="${esc(RA().resultsUrl(p.M, {insight:INSIGHT[p.group], skill:p.f.action.key || ''}))}">View all ${rows.length}${icon('arrow')}</a>` : ''}`;
  }
  function classPicker() {
   const cards = classCards(), cur = cards.find(x => x.c.name === state.ovCls) || cards[0];
   state.ovCls = cur.c.name;
   const tone = x => /support/.test(x.label) ? 'badge-destructive' : /evidence/.test(x.label) ? 'badge-warning' : /underchallenged|extension/.test(x.label) ? 'badge-info' : 'badge-success';
-  return {cards, cur, html:`<div class="dropdown dropdown-end rh-class-pick"><button type="button" class="btn btn-outline btn-lg rh-class-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-class-menu" data-class-menu aria-label="Class: ${esc(cur.c.name)}, ${esc(cur.label)}. Change class"><span class="text-body-base font-semibold">${esc(cur.c.name)}</span><span class="badge ${tone(cur)}">${esc(cur.label)}</span>${icon('chevronsUpDown')}</button>
+  return {cards, cur, html:`<div class="dropdown rh-class-pick"><button type="button" class="btn btn-outline rh-class-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-class-menu" data-class-menu aria-label="Class: ${esc(cur.c.name)}, ${esc(cur.label)}. Change class"><span class="font-semibold">${esc(cur.c.name)}</span><span class="badge ${tone(cur)}">${esc(cur.label)}</span>${icon('chevronsUpDown')}</button>
    <div class="menu rh-class-menu" id="rh-class-menu" role="menu" aria-label="Classes, most need first" hidden>${cards.map(x => `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${x === cur}" data-ov-class-pick="${esc(x.c.name)}"><span class="rh-class-menu-name">${esc(x.c.name)}</span><span class="badge ${tone(x)}">${esc(x.label)}</span></button>`).join('')}</div></div>`};
  }
+ let prioList = [];
  function overview() {
   if (!RA()) return empty('Results are loading', 'Try again in a moment.');
-  const name = state.ovCls || classCards()[0].c.name, list = inRange(name), latest = list[0];
-  const res = list.find(a => a.id === state.ovRes) || latest;
-  ovM = res ? analysisOf(res.id) : null;
-  const latestM = latest ? analysisOf(latest.id) : null;
-  if (ovM && state.ovFresh) { state.ovFresh = false; if (!ovSelected(ovM).length) { state.ovDir = 'above'; state.ovCut = 90; } }
-  const growth = state.view !== 'assessment';
-  const filters = `<div class="rh-filters"><label class="field"><span class="label">Date range</span><select class="select select-md" data-ov-range>${Object.entries(RANGES).map(([k, [label]]) => `<option value="${k}"${state.range === k ? ' selected' : ''}>${label}</option>`).join('')}</select></label>
-   ${growth ? '' : `<label class="field"><span class="label">Assessment</span><select class="select select-md" data-ov-res>${list.map(a => `<option value="${esc(a.id)}"${a === res ? ' selected' : ''}>${esc(a.title)}, ${esc(a.date)}${a === latest ? ' (latest)' : ''}</option>`).join('')}</select></label>`}</div>`;
-  const body = growth
-   ? `<div class="rh-growth-body"><section class="rh-growth" aria-labelledby="rh-growth-title" data-growth>${growthChart(name)}</section><section class="card rh-prio-col" aria-labelledby="rh-prio-title"><div class="card-content rh-prio-inner">${priorities(name, latestM)}</div></section></div>`
-   : ovM ? `<div class="rh-growth-body"><section class="rh-ov2-chart" aria-labelledby="rh-lp-title" data-ov-chart>${ovChart(ovM)}</section><section class="card rh-ov2-sidecard" aria-label="Findings" data-ov-actions aria-live="polite">${ovSide(ovM)}</section></div>` : empty('No results in this range', 'Choose a longer date range.');
+  const pick = classPicker(), name = pick.cur.c.name, list = inRange(name);
+  if (state.ovRes && !list.some(a => a.id === state.ovRes)) state.ovRes = '';
+  prioList = allPriorities();
+  const focus = prioList.find(p => p.id === state.prio) || prioList.find(p => p.cls === name) || prioList[0];
   return `<div class="rh-ov2">
-   <div class="rh-main">
-    <div class="rh-main-bar"><div class="tabs-list" role="group" aria-label="Results view">${[['growth', 'Class growth'], ['assessment', 'Assessment performance']].map(([k, label]) => `<button type="button" class="tab" aria-pressed="${(k === 'growth') === growth}" data-ov-view="${k}">${label}</button>`).join('')}</div>${filters}</div>
-    ${body}
+   <div class="rh-lp2">
+    <section class="rh-lp2-main" aria-labelledby="rh-growth-title">
+     <h2 class="text-heading font-semibold" id="rh-growth-title">Learning progression</h2>
+     <div class="rh-filters">${pick.html}
+      <select class="select select-md" data-ov-range aria-label="Date range">${Object.entries(RANGES).map(([k, [label]]) => `<option value="${k}"${state.range === k ? ' selected' : ''}>${label}</option>`).join('')}</select>
+      <select class="select select-md" data-ov-res aria-label="Assessment"><option value="">All assessments</option>${list.map((a, i) => `<option value="${esc(a.id)}"${a.id === state.ovRes ? ' selected' : ''}>${esc(a.title)}, ${esc(a.date)}${i === 0 ? ' (latest)' : ''}</option>`).join('')}</select></div>
+     <div class="rh-growth" data-growth>${growthChart(name)}</div>
+     ${focusCallout(focus)}
+    </section>
+    <section class="card rh-prio-col" aria-labelledby="rh-prio-title" data-prio-card>${prioritiesCard(prioList, focus)}</section>
    </div>
-   <div class="rh-ov2-lower"><section class="rh-ov2-section" aria-labelledby="rh-std-title">${stdProgress(name)}</section><section class="rh-ov2-section" aria-labelledby="rh-attn-title">${attentionList(name, latestM)}</section></div>
+   <div class="rh-lp2"><section class="rh-ov2-section" aria-labelledby="rh-follow-title">${followProgress()}</section><section class="rh-ov2-section" aria-labelledby="rh-aff-title">${affected(focus)}</section></div>
   </div>`;
  }
  function setOvCut(root, v) {
@@ -785,11 +822,11 @@ window.capTeacherClasses = function() {
  function render(root) {
   dimensions = dimensionsFor();
   // 1 Dec: no This week / This month toggle (the page shows this week); the task pills sit at the top right.
-  const pick = state.tab === 'classes' && RA() ? classPicker() : null;
+  const attn = state.tab === 'classes' && RA() ? classCards().filter(x => x.sup).length : 0;
   root.innerHTML = `<div class="rh-toolbar"><h1 class="text-heading font-semibold">Results</h1>${pills()}</div>
   <div class="rh-toolbar">
    <div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
-   ${pick ? pick.html : ''}
+   ${attn ? `<span class="badge badge-info">${attn} classes need attention</span>` : ''}
   </div>
   <div class="rh-panel od-results" id="rh-panel" role="tabpanel" aria-labelledby="rh-tab-${state.tab}">${panel()}</div>`;
  }
@@ -852,9 +889,13 @@ window.capTeacherClasses = function() {
    const ovFollow = event.target.closest('[data-ov-follow]');
    if (ovFollow && ovM) { const f = RA().findings(ovM, ovFollow.closest('[data-ov-scope]') ? ovM.learners : ovSelected(ovM)).find(x => x.id === ovFollow.dataset.ovFollow); if (f) RA().followUp(ovM, f.action.follow, f.action.key, f.learners.map(l => l.name)); return; }
    const pickCls = event.target.closest('[data-ov-class-pick]');
-   if (pickCls) { state.ovCls = pickCls.dataset.ovClassPick; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-class-menu]'); syncUrl(false); return; }
-   const ovView = event.target.closest('[data-ov-view]');
-   if (ovView) { state.view = ovView.dataset.ovView; rerender(`[data-ov-view="${state.view}"]`); return; }
+   if (pickCls) { state.ovCls = pickCls.dataset.ovClassPick; state.prio = ''; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-class-menu]'); syncUrl(false); return; }
+   const prioTab = event.target.closest('[data-prio-tab]');
+   if (prioTab) { state.prioTab = prioTab.dataset.prioTab; const box = root.querySelector('[data-prio-card]'); const focus = prioList.find(p => p.id === state.prio) || prioList.find(p => p.cls === state.ovCls) || prioList[0]; box.innerHTML = prioritiesCard(prioList, focus); box.querySelector(`[data-prio-tab="${state.prioTab}"]`)?.focus(); return; }
+   const prioPick = event.target.closest('[data-prio-pick]');
+   if (prioPick) { const p = prioList.find(x => x.id === prioPick.dataset.prioPick); if (p) { state.prio = p.id; if (p.cls !== state.ovCls) { state.ovCls = p.cls; state.ovRes = ''; state.stdOff = new Set(); } rerender(`[data-prio-pick="${CSS.escape(p.id)}"]`); } return; }
+   const focusFollow = event.target.closest('[data-focus-follow]');
+   if (focusFollow) { const p = prioList.find(x => x.id === state.prio) || prioList.find(x => x.cls === state.ovCls) || prioList[0]; if (p) RA().followUp(p.M, p.f.action.follow, p.f.action.key, p.f.learners.map(l => l.name)); return; }
    const cmp = event.target.closest('[data-cmp]');
    if (cmp && !cmp.disabled) { state.cmp = !state.cmp; const box = root.querySelector('[data-growth]'); if (box) { box.innerHTML = growthChart(state.ovCls); box.querySelector('[data-cmp]')?.focus(); } return; }
    const prio = event.target.closest('[data-ov-prio]');

@@ -45,14 +45,17 @@
   events.push({id, day, title, grade, classLabel:`Grade ${grade}${classGroup}`, start, end:start+30,
    type:'Formative', status:'pending', learnerCount:24, questions:[question(id+'-1',stem,options,0)]});
  }
- const addDays = (date, count) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
+ // Illustrative scheduled ELA assessment, using the same test as the library.
+ const reading=(window.cogniaAssessmentForms||[]).find(f=>f.id==='reading');
+ if(reading)events.push({id:'reading-comprehension-example',title:reading.title,grade:reading.grade,subject:reading.subject,standard:reading.standard,classLabel:'Grade 6C',type:'Formative',status:'pending',day:4,start:540,end:570,learnerCount:28,questions:reading.items||reading.questions||[]});
+  const addDays = (date, count) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + count);
  const today = new Date(2026, 10, 18); // Reference date for the prototype scenario.
  const weekStart = addDays(today, -((today.getDay() + 6) % 7));
  const date = event => event.date || addDays(weekStart, event.day);
  const subject = 'Mathematics';
  const assessment = event => {
   const page = 'CAP-T05-Questions.dc.html';
-  const test = {id:'calendar-'+event.id,title:event.title,subject,grade:event.grade,standard:event.standard||'',page,questions:event.questions,
+  const test = {id:'calendar-'+event.id,title:event.title,subject:event.subject||subject,grade:event.grade,standard:event.standard||'',page,questions:event.questions,
    state:{chosen:event.questions.map(q=>q.id),written:Object.fromEntries(event.questions.map(q=>[q.id,q])),edits:{}}};
   return {title:event.title,active:test.id,tests:[test],origin:'builder'};
  };

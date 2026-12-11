@@ -29,12 +29,15 @@ document.addEventListener('DOMContentLoaded',()=>{
   const form=(window.cogniaAssessmentForms||[]).find(f=>f.title===event.title);
   const items=form?.items||form?.questions||[];
   const questions=event.questions||(event.id==='fractions-check'?[...items.slice(0,3),...items.filter(q=>q.type==='Extended text').slice(0,1)]:items);
-  return window.capOverviewCalendar.assessment({...event,questions});
+  const model=window.capOverviewCalendar.assessment({...event,questions});
+  model.tests[0].subject=event.subject||form?.subject||model.tests[0].subject;
+  model.tests[0].standard=event.standard||form?.standard||model.tests[0].standard;
+  return model;
  }
  function assessments(){
   const rows=read('cogniaAssessmentArchiveV1',[]).filter(e=>e.model?.tests?.length).map(e=>({id:e.id,title:e.title||e.model.title,grade:e.model.tests[0].grade,tests:e.model.tests,status:e.status==='assigned'?'scheduled':e.status,entry:e,classLabel:e.classLabel||e.delivery?.className,date:e.status==='assigned'?e.delivery?.sessions?.[0]?.opens:null,session:e.status==='assigned'?e.delivery?.sessions?.[0]?.name:null,learners:e.status==='assigned'?(e.delivery?.recipients?.length||0):0}));
   const cal=window.capOverviewCalendar;
-  if(cal)for(const event of cal.events.filter(e=>['check','review','pending'].includes(e.status)).slice(0,6)){
+    if(cal)for(const event of cal.events.filter(e=>['check','review','pending'].includes(e.status))){
    if(rows.some(r=>r.title===event.title&&r.status!=='draft'))continue;
    rows.push({id:'calendar-'+event.id,title:event.title,grade:event.grade,tests:calendarModel(event).tests,status:event.status==='check'?'completed':'scheduled',event,classLabel:event.classLabel,date:cal.date(event),session:'Session 1',learners:event.learnerCount||event.scores?.length||6,href:event.status==='check'?cal.results.href(event):'CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent='+encodeURIComponent(event.id)});
   }return rows.filter(row=>!read(removedKey,[]).includes(row.id));
@@ -43,8 +46,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  const page=document.querySelector('main>.page');if(!page)return;page.className='page assessments-workspace';
  if(params.has('savedAssessment')){const row=assessments().find(row=>row.id===params.get('savedAssessment')&&['scheduled','completed'].includes(row.status));renderLibraryDetail(row?{...row,subject:row.tests[0]?.subject||'',grade:row.grade}:null,row||null);return;}
  if(params.has('assessment')){renderLibraryDetail(library.find(assessment=>assessment.id===params.get('assessment')));return;}
- page.innerHTML=`<header class="assessments-page-heading tests-page-heading"><div class="tests-heading-title"><h1 class="text-heading font-semibold">Assessments</h1><span class="badge badge-destructive">In progress</span><span class="sr-only" id="assessment-total"></span></div></header>
- <section class="assessments-panel" id="assessment-panel-mine" role="region" aria-label="Assessments"><div class="assessments-panel-content"><div class="assessments-toolbar"><span class="select-wrap"><select class="select select-md" aria-label="Assessment status" id="assessment-status"><option value="scheduled">Scheduled</option><option value="completed">Completed</option></select></span></div><div class="item-group item-group-striped" id="assessment-cards"></div><div id="assessment-empty" class="empty-state" role="status" hidden><span class="empty-media">${icon('search')}</span><p class="empty-title">No assessments match</p><p>Choose another status to see your assessments.</p><button class="btn btn-outline" data-clear>Clear filters</button></div></div></section>
+ page.innerHTML=`<header class="assessments-page-heading tests-page-heading"><div class="tests-heading-title"><h1 class="text-heading font-semibold">Assessments</h1><span class="badge badge-destructive assessment-wip-badge"><span class="assessment-wip-dot" aria-hidden="true"></span>In progress</span><span class="sr-only" id="assessment-total"></span></div></header>
+ <section class="assessments-panel" id="assessment-panel-mine" role="region" aria-label="Assessments"><div class="assessments-panel-content"><div class="assessments-toolbar"><span class="select-wrap"><select class="select select-md" aria-label="Assessment status" id="assessment-status"><option value="scheduled">Scheduled</option><option value="completed">Completed</option></select></span></div><div class="item-group item-group-striped" id="assessment-cards"></div><div id="assessment-empty" class="empty-state" role="status" hidden><span class="empty-media">${icon('search')}</span><p class="empty-title">No assessments match</p><p>Choose another date or adjust your filters.</p><button class="btn btn-outline" data-clear>Clear filters</button></div></div></section>
  <section class="assessments-panel" id="assessment-panel-library" role="region" aria-label="Assessment library" hidden><div class="assessments-panel-content"><div class="assessment-card-grid" id="assessment-library-list"></div></div></section>`;
  const $=s=>page.querySelector(s);
  const sourceToolbar=document.createElement('div');
@@ -57,28 +60,48 @@ document.addEventListener('DOMContentLoaded',()=>{
  libraryFilters.className='assessments-library-toolbar';
  // 4 Dec: no search on My assessments; the Status select takes its place on the right of the toolbar.
  const filterControl=document.createElement('div');filterControl.className='popover-wrap popover-end';
- const filterFields=[['grade','Grade level',assessment=>assessment.grade],['subject','Subject',assessment=>assessment.subject],['standard','Standard',assessment=>assessment.tests.map(test=>test.standard).filter(Boolean)]];
-// 4 Dec: the Status select is back in the toolbar (select-md, same 40px height as the filter button); the popover holds grade, subject and standard.
- filterControl.innerHTML=`<div class="row" style="gap:16px;flex-wrap:wrap" id="assessment-library-filters" aria-label="Filter assessments">
- ${filterFields.map(([key,label,value])=>`<div class="field"><label class="sr-only" for="library-filter-${key}">${label}</label><select class="select select-md" id="library-filter-${key}" data-library-filter="${key}"><option value="">All ${key==='grade'?'grades':key==='subject'?'subjects':'standards'}</option>${[...new Set(assessments().map(row=>({...row,subject:row.tests[0]?.subject||''})).flatMap(value))].sort().map(option=>`<option value="${esc(option)}">${key==='grade'?'Grade ':''}${esc(option)}</option>`).join('')}</select></div>`).join('')}
- <button class="btn btn-ghost" type="button" data-reset-library-filters>Clear filters</button></div>`;
- libraryFilters.append(filterControl);
+ const standardsOf=t=>[...new Set([t.standard,...(t.questions||t.items||[]).map(q=>q.std||q.standard)].filter(Boolean))];
+ const subjectOf=t=>/english|ela|language arts/i.test(t.subject||'')?'English language arts':t.subject||'';
+ const filterFields=[['subject','Subject'],['grade','Grade level'],['standard','Standard']];
+ function testMatches(t,row,ignore=''){
+  return (ignore==='grade'||!libraryGrade||String(t.grade||row.grade)===libraryGrade)&&(ignore==='subject'||!librarySubject||subjectOf(t)===librarySubject)&&(ignore==='standard'||!libraryStandard||standardsOf(t).includes(libraryStandard));
+ }
+ function matchesFilters(row){return row.tests.some(t=>testMatches(t,row));}
+ filterControl.innerHTML='<div class="assessment-filter-fields" id="assessment-library-filters" aria-label="Filter assessments">'+filterFields.map(([key,label])=>'<div class="field"><label class="sr-only" for="library-filter-'+key+'">'+label+'</label><span class="select-wrap"><select class="select select-md" id="library-filter-'+key+'" data-library-filter="'+key+'"></select></span></div>').join('')+'<button class="btn btn-ghost btn-sm" type="button" data-reset-library-filters hidden>Clear filters</button></div>';
+ function syncFilters(){
+  const state={grade:libraryGrade,subject:librarySubject,standard:libraryStandard};
+  for(const [key] of filterFields){
+   const values=ownRows.flatMap(row=>row.tests.filter(t=>key==='subject'||testMatches(t,row,key)).flatMap(t=>key==='subject'?[subjectOf(t)]:key==='grade'?[String(t.grade||row.grade||'')]:standardsOf(t)));
+   const options=[...new Set([...values,state[key]].filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+   const select=filterControl.querySelector('[data-library-filter="'+key+'"]');
+   select.innerHTML='<option value="">All '+(key==='grade'?'grades':key==='subject'?'subjects':'standards')+'</option>'+options.map(v=>'<option value="'+esc(v)+'">'+(key==='grade'?'Grade ':'')+esc(v)+'</option>').join('');
+   select.value=state[key];
+  }
+  filterControl.querySelector('[data-reset-library-filters]').hidden=!(libraryGrade||librarySubject||libraryStandard);
+ }
+  libraryFilters.append(filterControl);
  /* 30 Nov: under the title, the tabs with Create assessment on the right; below them search and filter on the left,
     then the status filter (My assessments) or the subject filter (Assessment library) on the right. */
  // 30 Nov (later): as on Tests, Create assessment sits by the title; the tabs on the left and, on the right, the status
  // filter (My assessments), search and the filter popover, which holds grade, subject and standard.
  const toolbarEnd=document.createElement('div');toolbarEnd.className='tests-toolbar-end assessments-toolbar-end';
  toolbarEnd.append(mineFilters);sourceToolbar.append(toolbarEnd);sourceToolbar.append(filterControl);
- const calendar=document.createElement("section");calendar.className="card";calendar.style.maxWidth="640px";calendar.innerHTML='<div class="card-content"><div class="row" style="justify-content:space-between;align-items:center"><h2 class="text-body-base font-semibold" data-month-label></h2><div class="row" style="gap:8px"><button class="btn btn-ghost btn-icon" data-month="-1" aria-label="Previous month">'+icon('left')+'</button><button class="btn btn-ghost btn-icon" data-month="1" aria-label="Next month">'+icon('right')+'</button></div></div><div data-calendar-grid style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:8px"></div><div class="row" style="gap:8px;flex-wrap:wrap;margin-top:16px"><span class="badge badge-info">Scheduled</span><span class="badge badge-success">Completed</span><button class="btn btn-ghost btn-sm" data-date="">All dates</button></div></div>';const split=document.createElement("div");split.className="cap-assessment-split";sourceToolbar.after(split);split.append(calendar,$("#assessment-panel-mine"));calendar.style.maxWidth="none";calendar.onclick=e=>{const nav=e.target.closest('[data-month]');if(nav){calendarMonth.setMonth(calendarMonth.getMonth()+Number(nav.dataset.month));drawMine();return;}const day=e.target.closest('[data-date]');if(day){scheduledDate=day.dataset.date;const matching=ownRows.filter(r=>date(r.date)===scheduledDate);if(matching.length&&!matching.some(r=>r.status===status))status=matching[0].status;drawMine();}};
- filterControl.addEventListener('change',event=>{
+ const calendar=document.createElement("section");calendar.className="card assessment-mini-calendar";calendar.setAttribute('aria-label','Assessment calendar');
+ calendar.innerHTML='<div class="assessment-calendar-content"><div class="assessment-calendar-heading"><h2 class="text-body-base font-semibold">Calendar</h2><button class="btn btn-ghost btn-sm" data-date="">All dates</button></div><div class="assessment-calendar-nav"><h3 class="text-body-small font-semibold" data-month-label></h3><div class="row"><button class="btn btn-ghost btn-icon" data-month="-1" aria-label="Previous month">'+icon('left')+'</button><button class="btn btn-ghost btn-icon" data-month="1" aria-label="Next month">'+icon('right')+'</button></div></div><div class="assessment-calendar-grid" data-calendar-grid></div><div class="assessment-calendar-legend"><span><i class="assessment-date-dot is-scheduled"></i>Scheduled</span><span><i class="assessment-date-dot is-completed"></i>Completed</span></div></div>';
+ const split=document.createElement("div");split.className="cap-assessment-split";sourceToolbar.after(split);split.append(calendar,$("#assessment-panel-mine"));
+ const listingHeading=document.createElement('div');listingHeading.className='assessment-list-heading';listingHeading.innerHTML='<h2 class="text-body-base font-semibold" data-list-title></h2><span class="text-body-small text-muted-foreground" data-list-count aria-live="polite"></span>';
+ $('#assessment-panel-mine .assessments-panel-content').prepend(listingHeading);
+ $('#assessment-cards').className='assessment-compact-cards';
+ calendar.onclick=e=>{const nav=e.target.closest('[data-month]');if(nav){calendarMonth.setMonth(calendarMonth.getMonth()+Number(nav.dataset.month));drawMine();return;}const day=e.target.closest('[data-date]');if(day){scheduledDate=day.dataset.date;const matching=ownRows.filter(r=>date(r.date)===scheduledDate&&matchesFilters(r));if(matching.length&&!matching.some(r=>r.status===status))status=matching[0].status;const u=new URL(location.href);u.searchParams.set('view',status);history.replaceState(null,'',u);drawMine();}};
+  filterControl.addEventListener('change',event=>{
   const key=event.target.dataset.libraryFilter;
-  if(key==='grade')libraryGrade=event.target.value;
-  if(key==='subject')librarySubject=event.target.value;
-  if(key==='standard')libraryStandard=event.target.value;
+  if(key==='grade'){libraryGrade=event.target.value;libraryStandard='';}
+  if(key==='subject'){librarySubject=event.target.value;libraryGrade=libraryStandard='';}
+  if(key==='standard')libraryStandard=event.target.value;scheduledDate='';
   draw();
  });
  filterControl.querySelector('[data-reset-library-filters]').onclick=()=>{
-  libraryGrade=librarySubject=libraryStandard='';
+  libraryGrade=librarySubject=libraryStandard='';scheduledDate='';
   filterControl.querySelectorAll('select').forEach(select=>{select.value='';});draw();
  };
  function setTab(){active='mine';$('#assessment-panel-mine').hidden=false;$('#assessment-panel-library').hidden=true;const u=new URL(location.href);u.searchParams.set('view',status);history.replaceState(null,'',u);draw()}
@@ -131,16 +154,33 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function drawMine(){
   ownRows=assessments().filter(row=>['scheduled','completed'].includes(row.status));
-  calendar.hidden=false;const dated=ownRows.filter(r=>r.date&&!Number.isNaN(new Date(r.date).getTime()));if(!calendarMonth){const first=dated.find(r=>r.status==='scheduled')||dated[0];const d=first?new Date(first.date):new Date();calendarMonth=new Date(d.getFullYear(),d.getMonth(),1);}const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth(),offset=(new Date(year,month,1).getDay()+6)%7,last=new Date(year,month+1,0).getDate();calendar.querySelector('[data-month-label]').textContent=calendarMonth.toLocaleDateString('en-GB',{month:'long',year:'numeric'});calendar.querySelector('[data-calendar-grid]').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span class="text-body-small text-muted-foreground" style="text-align:center">'+d+'</span>').join('')+Array.from({length:offset},()=>'<span></span>').join('')+Array.from({length:last},(_,i)=>{const d=new Date(year,month,i+1),label=date(d),events=dated.filter(r=>date(r.date)===label);return '<button class="btn '+(scheduledDate===label?'':'btn-ghost')+'" type="button" data-date="'+esc(label)+'" aria-label="'+esc(label+', '+events.length+' assessments')+'" style="height:80px;min-height:80px;display:flex;flex-direction:column;gap:4px;padding:4px"><span>'+(i+1)+'</span>'+(events.some(r=>r.status==='scheduled')?'<span class="badge badge-info">'+events.filter(r=>r.status==='scheduled').length+'</span>':'')+(events.some(r=>r.status==='completed')?'<span class="badge badge-success">'+events.filter(r=>r.status==='completed').length+'</span>':'')+'</button>';}).join('');
-  const rows=ownRows.filter(row=>(!scheduledDate||date(row.date)===scheduledDate)&&(status==='all'||row.status===status)&&(!libraryGrade||String(row.grade)===libraryGrade)&&(!librarySubject||row.tests.some(test=>test.subject===librarySubject))&&(!libraryStandard||row.tests.some(test=>test.standard===libraryStandard))&&(row.title+' '+row.tests.map(test=>test.title).join(' ')+' '+row.classLabel).toLowerCase().includes(term));
+  syncFilters();
+  const filtered=ownRows.filter(matchesFilters), dated=filtered.filter(r=>r.date&&!Number.isNaN(new Date(r.date).getTime()));
+  if(!calendarMonth){const first=dated.find(r=>r.status==='scheduled')||dated[0];const d=first?new Date(first.date):new Date();calendarMonth=new Date(d.getFullYear(),d.getMonth(),1);}
+  const year=calendarMonth.getFullYear(),month=calendarMonth.getMonth(),offset=(new Date(year,month,1).getDay()+6)%7,last=new Date(year,month+1,0).getDate();
+  calendar.querySelector('[data-month-label]').textContent=calendarMonth.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+  calendar.querySelector('[data-date=""]').setAttribute('aria-pressed',String(!scheduledDate));
+  calendar.querySelector('[data-calendar-grid]').innerHTML=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(d=>'<span class="assessment-calendar-weekday">'+d+'</span>').join('')+Array.from({length:offset},()=>'<span aria-hidden="true"></span>').join('')+Array.from({length:last},(_,i)=>{
+   const d=new Date(year,month,i+1),label=date(d),events=dated.filter(r=>date(r.date)===label),selectedDay=scheduledDate===label;
+   return '<button class="btn btn-ghost assessment-calendar-day" type="button" data-date="'+esc(label)+'" aria-pressed="'+selectedDay+'" aria-label="'+esc(label+', '+events.length+' assessments')+'"><span>'+(i+1)+'</span><span class="assessment-date-indicators" aria-hidden="true">'+(events.some(r=>r.status==='scheduled')?'<i class="assessment-date-dot is-scheduled"></i>':'')+(events.some(r=>r.status==='completed')?'<i class="assessment-date-dot is-completed"></i>':'')+'</span></button>';
+  }).join('');
+  const rows=filtered.filter(row=>(!scheduledDate||date(row.date)===scheduledDate)&&row.status===status).sort((a,b)=>status==='scheduled'?new Date(a.date)-new Date(b.date):new Date(b.date)-new Date(a.date));
   $('#assessment-total').textContent=plural(ownRows.length,'total assessment');
-  $('#assessment-empty').hidden=!!rows.length;$('#assessment-status').value=status;tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.status===status)));
+  $('#assessment-empty').hidden=!!rows.length;$('#assessment-status').value=status;
+  tabs.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-selected',String(b.dataset.status===status));b.textContent=(b.dataset.status==='scheduled'?'Scheduled':'Completed')+' ('+filtered.filter(r=>r.status===b.dataset.status).length+')';});
+  $('[data-list-title]').textContent=scheduledDate||(status==='scheduled'?'Scheduled assessments':'Completed assessments');
+  $('[data-list-count]').textContent=plural(rows.length,'assessment');
   $('#assessment-cards').innerHTML=rows.map(row=>{
-   const tone={draft:'warning',scheduled:'info',completed:'success'}[row.status]||'secondary';
-   return `<a class="item" href="CAP-T03-Assessments.dc.html?view=mine&amp;savedAssessment=${encodeURIComponent(row.id)}" data-assessment-card="${esc(row.id)}" aria-label="View ${esc(row.title)}, ${statusLabel(row)}"><div class="item-content" style="flex:1"><span class="text-body-base font-semibold">${esc(row.title)}</span><span class="item-description">${esc(row.classLabel||'Grade '+row.grade)} ${esc(row.tests[0]?.subject||'')}</span></div><span class="text-body-small">${esc(date(row.date))}</span><span class="badge badge-${tone}">${statusLabel(row)}</span><span class="text-body-small">${row.learners?plural(row.learners,'learner'):plural(row.tests.length,'test')}</span><span class="item-actions">${icon('right')}</span></a>`;
+   const tone=row.status==='completed'?'success':'info',subjects=[...new Set(row.tests.map(subjectOf).filter(Boolean))],standards=[...new Set(row.tests.flatMap(standardsOf))];
+   return '<a class="card card-link assessment-compact-card" href="CAP-T03-Assessments.dc.html?view=mine&amp;savedAssessment='+encodeURIComponent(row.id)+'" data-assessment-card="'+esc(row.id)+'" aria-label="View '+esc(row.title)+', '+statusLabel(row)+'">'+
+   '<div class="assessment-compact-top"><span class="assessment-compact-subject text-body-small text-muted-foreground">'+esc(subjects.join(', ')||'Assessment')+'</span><span class="badge badge-'+tone+'">'+statusLabel(row)+'</span></div>'+
+   '<h3 class="text-body-base font-semibold">'+esc(row.title)+'</h3>'+
+   '<div class="assessment-compact-context text-body-small"><span>'+icon('cap')+esc(row.classLabel||'Grade '+row.grade)+'</span><span>'+icon('layers')+plural(row.tests.length,'test')+'</span>'+(row.learners?'<span>'+icon('users')+plural(row.learners,'learner')+'</span>':'')+'</div>'+
+   (standards.length?'<div class="assessment-compact-standards" aria-label="Aligned standards">'+standards.slice(0,3).map(v=>'<span class="badge badge-secondary">'+esc(v)+'</span>').join('')+(standards.length>3?'<span class="badge badge-secondary">+'+(standards.length-3)+'</span>':'')+'</div>':'')+
+   '<div class="assessment-compact-footer"><span class="text-body-small text-muted-foreground">'+icon('calendar')+esc(date(row.date))+'</span><span class="assessment-compact-action">'+(row.status==='completed'?'View results':'View assessment')+icon('right')+'</span></div></a>';
   }).join('');
  }
- function confirmDelete(row,details){
+  function confirmDelete(row,details){
   const dialog=document.createElement('dialog');dialog.className='dialog dialog-sm';dialog.setAttribute('role','alertdialog');dialog.setAttribute('aria-labelledby','delete-assessment-title');dialog.setAttribute('aria-describedby','delete-assessment-description');
   dialog.innerHTML=`<div class="dialog-header"><h2 class="dialog-title" id="delete-assessment-title">Delete assessment?</h2></div><p class="dialog-description" id="delete-assessment-description">Delete “${esc(row.title)}” and its saved setup? This cannot be undone.</p><p role="alert" hidden>Couldn’t delete this assessment. Try again.</p><div class="dialog-footer"><button class="btn btn-ghost btn-lg" data-cancel-delete>Cancel</button><button class="btn btn-destructive btn-lg" data-confirm-delete>Delete assessment</button></div>`;
   page.append(dialog);dialog.querySelector('[data-cancel-delete]').onclick=()=>dialog.close();
@@ -318,7 +358,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  function draw(){mineFilters.hidden=active!=='mine';active==='mine'?drawMine():drawLibrary()}
  const searchInput=$('#assessment-library-search');if(searchInput)searchInput.oninput=e=>{term=e.target.value.trim().toLowerCase();draw()};$('#assessment-status').onchange=e=>{status=e.target.value;drawMine()};
- page.addEventListener('click',e=>{const libraryCard=e.target.closest('[data-library-card]');if(libraryCard){e.preventDefault();location.assign(libraryCard.href);return;}const card=e.target.closest('[data-assessment-card]');if(card){if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();showAssessment(ownRows.find(row=>row.id===card.dataset.assessmentCard),card);return;}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-clear')){term='';status='scheduled';libraryGrade=librarySubject=libraryStandard='';if(searchInput)searchInput.value='';filterControl.querySelectorAll('select').forEach(select=>select.value='');draw()}if(b.dataset.open)openAssessment(ownRows.find(r=>r.id===b.dataset.open));if(b.dataset.tests){const r=ownRows.find(r=>r.id===b.dataset.tests),d=modal(r.title,`<p class="text-body-small text-muted-foreground">${plural(r.tests.length,'test')} in this assessment</p><div class="item-group">${r.tests.map((t,i)=>`<button class="item item-outline al-test" data-included="${i}"><span class="item-media item-media-icon">${icon('file')}</span><span class="item-content"><span class="text-body-base font-semibold">${esc(t.title)}</span><span class="item-description">${plural((t.questions||[]).length,'item')}</span></span><span class="item-actions">${icon('right')}</span></button>`).join('')}</div>`,b);d.querySelectorAll('[data-included]').forEach(button=>button.onclick=()=>preview(r.tests[Number(button.dataset.included)],button))}if(b.dataset.librarySelect){selected=b.dataset.librarySelect;drawLibrary()}if(b.hasAttribute('data-preview-test'))preview(library.find(a=>a.id===selected).tests[Number(b.dataset.previewTest)],b);if(b.dataset.useAssessment)window.capStartLibraryForm(b.dataset.useAssessment)});
+ page.addEventListener('click',e=>{const libraryCard=e.target.closest('[data-library-card]');if(libraryCard){e.preventDefault();location.assign(libraryCard.href);return;}const card=e.target.closest('[data-assessment-card]');if(card){if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;e.preventDefault();showAssessment(ownRows.find(row=>row.id===card.dataset.assessmentCard),card);return;}const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-clear')){term='';libraryGrade=librarySubject=libraryStandard='';scheduledDate='';if(searchInput)searchInput.value='';filterControl.querySelectorAll('select').forEach(select=>select.value='');draw()}if(b.dataset.open)openAssessment(ownRows.find(r=>r.id===b.dataset.open));if(b.dataset.tests){const r=ownRows.find(r=>r.id===b.dataset.tests),d=modal(r.title,`<p class="text-body-small text-muted-foreground">${plural(r.tests.length,'test')} in this assessment</p><div class="item-group">${r.tests.map((t,i)=>`<button class="item item-outline al-test" data-included="${i}"><span class="item-media item-media-icon">${icon('file')}</span><span class="item-content"><span class="text-body-base font-semibold">${esc(t.title)}</span><span class="item-description">${plural((t.questions||[]).length,'item')}</span></span><span class="item-actions">${icon('right')}</span></button>`).join('')}</div>`,b);d.querySelectorAll('[data-included]').forEach(button=>button.onclick=()=>preview(r.tests[Number(button.dataset.included)],button))}if(b.dataset.librarySelect){selected=b.dataset.librarySelect;drawLibrary()}if(b.hasAttribute('data-preview-test'))preview(library.find(a=>a.id===selected).tests[Number(b.dataset.previewTest)],b);if(b.dataset.useAssessment)window.capStartLibraryForm(b.dataset.useAssessment)});
  const backAnimations=new WeakMap();
  function highlightBack(card,highlight){
   

@@ -149,8 +149,8 @@ window.capTeacherClasses = function() {
   tab: params.get('tab') === 'learners' || params.get('view') === 'learners' ? 'learners' : 'classes',
   cls: params.get('class') || '',
   period: 'week', dim: 'cls',
-  query: '', status: params.get('status') || 'all', classFilter: 'all', page: 1, clsStatus: 'all',
-  ovCls: params.get('class') || '', range: 'year', cmp: false, stdOff: new Set(), prio: '', prioTab: 'all', ovRes: '', ovCut: 60, ovDir: 'below', ovFresh: true, ovSide: 'actions'
+  learnerScope:'all', learnerRange:'year', learnerGroup:'', query: '', status: params.get('status') || 'all', classFilter: 'all', page: 1, clsStatus: 'all',
+  ovCls: params.get('class') || '', range: 'year', cmp: true, lowerTab: 'follow', stdOff: new Set(), prio: '', prioTab: 'all', ovRes: '', ovCut: 60, ovDir: 'below', ovFresh: true, ovSide: 'actions'
  };
  let dimensions = dimensionsFor();
  const PAGE_SIZE = 25;
@@ -248,7 +248,7 @@ window.capTeacherClasses = function() {
  }
  const bubbleKey = `<p class="od-res-bubble-key text-body-small"><span>Benchmark</span><svg viewBox="0 0 56 8" aria-hidden="true"><line x1="0" y1="4" x2="56" y2="4"></line></svg><span>${BENCHMARK}%</span></p>`;
 
- const avatar = name => `<span class="avatar avatar-lg" aria-hidden="true">${photos[name] ? `<img src="assets/avatars/${photos[name]}" alt="">` : esc(initials(name))}</span>`;
+ const avatar = (name, size="lg") => { const i = Array.from(name).reduce((n,c) => n + c.charCodeAt(0), 0) % 10; return photos[name] ? `<span class="avatar avatar-${size}" aria-hidden="true"><img src="assets/avatars/${photos[name]}" alt=""></span>` : `<span class="avatar avatar-${size} rh-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" width="1983" height="793" style="--portrait-column:${i%5};--portrait-row:${Math.floor(i/5)}"></span>`; };
  function learnerCards() {
   const list = rosterFor().filter(l => l.below).sort((a, b) => a.avg - b.avg).slice(0, MAX_LEARNERS);
   if (!list.length) return empty('Nothing to show', 'No learners are below benchmark.');
@@ -295,9 +295,9 @@ window.capTeacherClasses = function() {
  function pills() {
   const tests = (window.capScoringQueue?.tests() || []).filter(t => t.left > 0);
   const results = calendar().results, ready = (results?.entries || []).filter(e => !results.isReviewed(e));
-  const pill = (tone, ic, label, href, aria) => `<a class="alert alert-${tone} rh-pill" href="${esc(href)}" aria-label="${esc(aria)}"><span class="rh-pill-icon is-${tone}" aria-hidden="true">${icon(ic)}</span><span class="text-body-base font-semibold">${esc(label)}</span>${icon('arrow')}</a>`;
+  const pill = (tone, ic, label, href, aria) => `<a class="alert alert-${tone} rh-pill" href="${esc(href)}" aria-label="${esc(aria)}"><span class="rh-pill-icon" aria-hidden="true">${icon(ic)}</span><span class="text-body-base font-semibold">${esc(label)}</span>${icon('arrow')}</a>`;
   const list = [
-   tests.length ? pill('warning', 'clipboard', `${tests.length} need scoring`, tests[0].href, `${tests.length} ${tests.length === 1 ? 'assessment needs' : 'assessments need'} scoring. Continue scoring`) : '',
+   tests.length ? pill('destructive', 'clipboard', `${tests.length} need scoring`, tests[0].href, `${tests.length} ${tests.length === 1 ? 'assessment needs' : 'assessments need'} scoring. Continue scoring`) : '',
    ready.length ? pill('success', 'chart', `${ready.length} new ${ready.length === 1 ? 'result' : 'results'}`, results.href(ready[0]), `${ready.length} new ${ready.length === 1 ? 'result is' : 'results are'} in. Review results`) : ''
   ].filter(Boolean);
   return list.length ? `<div class="rh-pills">${list.join('')}</div>` : '';
@@ -380,7 +380,7 @@ window.capTeacherClasses = function() {
   return [...by.entries()].map(([code, list]) => { const latest = list[list.length - 1], prev = list[list.length - 2];
    return {code, name:latest.title, list, latest, prev, change:prev ? latest.pct - prev.pct : null}; });
  }
- const LINE_TONES = ['accent-400', 'chart-3', 'success', 'accent-300'];
+ const LINE_TONES = ['info', 'success', 'chart-3', 'accent-300'];
  // ---------- Learning progression (10 Dec 2026): block chart filled from the bottom, with Compare Standards ----------
  // Year view: one column per assessment (class average). Choosing an assessment: one column per scored learner.
  // Compare Standards draws a line per Standard (year) or per skill (one assessment) over the blocks.
@@ -393,42 +393,59 @@ window.capTeacherClasses = function() {
     series:(M ? M.skills : []).map(sk => ({code:sk.key, name:`${sk.name} (${sk.std})`, pts:sc.filter(l => typeof l.by[sk.key]?.pct === 'number' && l.by[sk.key].status !== 'evidence').map(l => ({key:l.name, pct:l.by[sk.key].pct, title:`${l.name}, ${sk.name}: ${l.by[sk.key].pct}%`}))})).filter(s => s.pts.length > 1),
     label:`${res.title}, ${res.date}: each column is one learner's score, lowest first.`};
   }
-  const keyOf = a => { const d = dateOf(a); return d.getFullYear() * 12 + d.getMonth(); };
-  return {cols:list.map(a => ({key:a.id, pct:a.pct, title:`${a.title}, ${a.date}: ${a.pct}% class average`})),
-   groups:[...new Set(list.map(keyOf))].map(k => { const items = list.filter(a => keyOf(a) === k); return {keys:items.map(a => a.id), text:MONTH.format(dateOf(items[0]))}; }),
-   series:standardsOf(name).filter(s => s.list.length > 1).map(s => ({code:s.code, name:`${s.name} (${s.code})`, pts:s.list.map(a => ({key:a.id, pct:a.pct, title:`${a.title}, ${a.date}: ${a.pct}%`}))})),
-   label:'Each column is the class average on one assessment, oldest first.'};
+  // Presentation-only illustrative monthly progression. Recorded monthly results override mock points;
+  // no synthetic event is added to the assessment library, recommendations, scoring or learner evidence.
+  const stds=standardsOf(name), cols=[], series=stds.map((s,i)=>{
+   const actual=new Map();
+   s.list.forEach(a=>actual.set(dateOf(a).getMonth(),a));
+   const anchor=[...actual.entries()].sort((a,b)=>a[0]-b[0]), first=anchor[0], last=anchor.at(-1);
+   const start=Math.max(12, first[1].pct-18-i*3), goal=Math.min(94,last[1].pct+14+i*2);
+   const pts=Array.from({length:12},(_,month)=>{
+    const observed=actual.get(month);
+    let score;
+    if(observed) score=observed.pct;
+    else {
+     const prev=anchor.filter(a=>a[0]<month).at(-1)||[-1,{pct:start}], next=anchor.find(a=>a[0]>month)||[12,{pct:goal}];
+     score=Math.round(prev[1].pct+(next[1].pct-prev[1].pct)*(month-prev[0])/(next[0]-prev[0]));
+     score=Math.max(0,Math.min(100,score+((month+i*2)%3-1)*2));
+    }
+    const key=s.code+'-'+month, title=`${s.name}, ${MONTH.format(new Date(2026,month,1))}: ${score}% (${observed?'recorded prototype result':'illustrative mock data'})`;
+    const p={key,month,day:month===11?29:15,pct:score,title,mock:!observed}; cols.push(p); return p;
+   });
+   return {code:s.code,name:s.name,pts};
+  });
+  return {cols, groups:[], series, mock:true, label:'Illustrative monthly progression with existing prototype results retained. Synthetic points are chart-only.'};
  }
  function growthChart(name) {
   const D = progressData(name);
   if (!D.cols.length) return empty('No results in this range', 'Choose a longer date range or another assessment.');
-  const W = 800, H = 300, l = 44, r = 64, t = 16, b = 28, pw = W - l - r, ph = H - t - b, ROWS = 20, gap = 3;
-  const step = pw / D.cols.length, ch = ph / ROWS, idx = new Map(D.cols.map((c, i) => [c.key, i]));
-  const xAt = key => l + step * idx.get(key) + step / 2, y = v => (t + ph * (1 - v / 100)).toFixed(1);
-  const on = Boolean(state.cmp && D.series.length), picked = D.series.filter(s => !state.stdOff.has(s.code));
-  const axis = [0, 50, 100].map(v => `<text class="rh-perf-axis" x="${l - 8}" y="${y(v)}" dy="4" text-anchor="end">${v}%</text>`).join('');
-  // Blocks fill from the bottom: one block per 5 percentage points.
-  // Each column is split into near-square cells so the chart reads as blocks.
-  const across = Math.max(1, Math.round((step - gap) / ch)), cw = (step - gap) / across;
-  const blocks = D.cols.map((c, i) => { const filled = Math.round(c.pct / 5), x0 = l + step * i + gap / 2;
-   return `<g><title>${esc(c.title)}</title>${Array.from({length:ROWS}, (_, k) => Array.from({length:across}, (_, j) => `<rect class="rh-block${k < filled ? (on ? ' is-muted' : ' is-on') : ''}" x="${(x0 + j * cw + 1).toFixed(1)}" y="${(t + ph - (k + 1) * ch + 1).toFixed(1)}" width="${Math.max(1, cw - 2).toFixed(1)}" height="${(ch - 2).toFixed(1)}" rx="1.5"/>`).join('')).join('')}</g>`; }).join('');
-  const labels = D.groups.map(g => `<text class="rh-perf-axis" x="${((xAt(g.keys[0]) + xAt(g.keys[g.keys.length - 1])) / 2).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(g.text)}</text>`).join('');
-  const lines = on ? picked.map(s => { const i = D.series.indexOf(s), pts = s.pts.map(p => [xAt(p.key), y(p.pct), p]), last = pts[pts.length - 1];
-   return `<g class="rh-growth-line is-${LINE_TONES[i % LINE_TONES.length]}"><polyline points="${pts.map(p => p[0].toFixed(1) + ',' + p[1]).join(' ')}"/>${pts.map(p => `<circle cx="${p[0].toFixed(1)}" cy="${p[1]}" r="5"><title>${esc(p[2].title)}</title></circle>`).join('')}
-    <rect class="rh-growth-tag" x="${(last[0] + 10).toFixed(1)}" y="${(Number(last[1]) - 11).toFixed(1)}" width="44" height="22" rx="4"/><text class="rh-growth-tag-text" x="${(last[0] + 32).toFixed(1)}" y="${(Number(last[1]) + 4).toFixed(1)}" text-anchor="middle">${last[2].pct}%</text></g>`; }).join('') : '';
+  const W = 1328, H = 249, l = 74, r = 104, t = 12, b = 38, pw = W - l - r, ph = H - t - b, ROWS = 16, gap = 2;
+  const yearly = !D.res, step = pw / D.cols.length, ch = ph / ROWS, idx = new Map(D.cols.map((c, i) => [c.key, i]));
+  const xAt = key => { const c=D.cols[idx.get(key)]; return yearly ? l+pw*(c.month+(c.day-.5)/31)/12 : l+step*(idx.get(key)+.5); }, y = v => (t + ph * (1 - v / 100)).toFixed(1);
+  const on = Boolean(D.series.length), picked = D.series.filter(s => !state.stdOff.has(s.code));
+  const axis = [0,50,100].map(v => `<text class="rh-perf-axis" x="0" y="${y(v)}" dy="4" text-anchor="start">${v}%</text>`).join('');
+  const N=yearly?67:Math.max(1,D.cols.length*3), cw=pw/N;
+  const blocks=Array.from({length:N},(_,i)=>Array.from({length:ROWS},(_,k)=>`<rect class="rh-block" x="${l+i*cw+1}" y="${t+k*ch+1}" width="${Math.max(1,cw-2)}" height="${ch-2}" rx="1"/>`).join('')).join('');
+  const labels=yearly?Array.from({length:12},(_,i)=>`<text class="rh-perf-axis" x="${l+pw*(i+.5)/12}" y="${H-8}" text-anchor="middle">${MONTH.format(new Date(2026,i,1))}</text>`).join(''):D.groups.map(g=>`<text class="rh-perf-axis" x="${xAt(g.keys[0])}" y="${H-8}" text-anchor="middle">${esc(g.text)}</text>`).join('');
+  const endY=[]; const series=on?picked:[{name:'Assessment score',pts:D.cols}], lines=series.map((s,i)=>{
+   const tone=LINE_TONES[(on?D.series.indexOf(s):0)%LINE_TONES.length], pts=s.pts.map(p=>[xAt(p.key),Number(y(p.pct)),p]), last=pts.at(-1);
+   if(!last)return '';
+   const cells=pts.map(([x,z,p])=>{const prior=yearly?Math.floor((x-l)/cw):Math.floor((x-l)/cw);const start=yearly?Math.floor(p.month*N/12):Math.max(0,prior);const count=yearly?Math.floor((p.month+1)*N/12)-start:Math.min(2,N-start);const row=Math.max(0,Math.min(ROWS-1,Math.round((z-t)/ch)));return `<g><title>${esc(p.title)}</title>${Array.from({length:count},(_,j)=>`<rect class="rh-growth-tag" opacity=".75" x="${l+(start+j)*cw+1}" y="${t+row*ch+1}" width="${Math.max(1,cw-2)}" height="${ch-2}" rx="1"/>`).join('')}</g>`;}).join('');
+   let tagY=last[1]; while(endY.some(v=>Math.abs(v-tagY)<29))tagY+=29; endY.push(tagY); return `<g class="rh-growth-line is-${tone}">${cells}<line class="rh-reference-endline" x1="${W-r-4}" y1="${last[1]}" x2="${W-r+12}" y2="${last[1]}"/><circle cx="${W-r+12}" cy="${last[1]}" r="6"/><rect class="rh-reference-endbadge" x="${W-r+31}" y="${tagY-15}" width="64" height="30" rx="12"/><text class="rh-growth-tag-text" x="${W-r+63}" y="${tagY+6}" text-anchor="middle">${last[2].pct}%</text></g>`;
+  }).join('');
   const aria = `${D.label} ${D.cols.map(c => c.title).join('; ')}.${on ? ' ' + picked.map(s => `${s.name}: ${s.pts.map(p => p.pct + '%').join(', ')}.`).join(' ') : ''}`;
-  const what = D.res ? 'skills' : 'Standards';
-  return `<div class="rh-growth-controls"><button type="button" class="switch" role="switch" aria-checked="${on}" aria-labelledby="rh-cmp-label" data-cmp${D.series.length ? '' : ' disabled'}></button><span class="text-body-small font-semibold" id="rh-cmp-label">Compare ${what === 'skills' ? 'skills' : 'Standards'}</span>
-    ${on ? D.series.map((s, i) => `<label class="rh-growth-std"><input type="checkbox" class="checkbox" data-std="${esc(s.code)}"${state.stdOff.has(s.code) ? '' : ' checked'}><span class="rh-growth-key is-${LINE_TONES[i % LINE_TONES.length]}" aria-hidden="true"></span><span class="text-body-small">${esc(s.name)}</span></label>`).join('')
-     : `<ul class="chart-legend rh-block-legend"><li><span class="chart-swatch rh-swatch-on" aria-hidden="true"></span>Comparable scored evidence</li><li><span class="chart-swatch rh-swatch-off" aria-hidden="true"></span>No evidence</li></ul>`}</div>
+  const what = D.res ? 'skills' : 'Standards'; const list=inRange(name);
+  return `<div class="rh-growth-controls">
+    ${on ? D.series.map((s, i) => `<label class="rh-growth-std is-${LINE_TONES[i % LINE_TONES.length]}"><input type="checkbox" class="checkbox" data-std="${esc(s.code)}"${state.stdOff.has(s.code) ? '' : ' checked'}><span class="text-body-small">${esc(s.name)}</span></label>`).join('')
+     : `<ul class="chart-legend rh-block-legend"><li><span class="chart-swatch rh-swatch-on" aria-hidden="true"></span>Comparable scored evidence</li><li><span class="chart-swatch rh-swatch-off" aria-hidden="true"></span>Unfilled score</li></ul>`}<div class="rh-assessment-picker"><select class="select select-md" data-ov-res aria-label="Assessment"><option value="">All comparable assessments</option>${list.map(a=>`<option value="${esc(a.id)}"${a.id===state.ovRes?' selected':''}>${esc(a.title)}</option>`).join('')}</select></div></div>
    <svg class="rh-growth-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${axis}${blocks}${labels}${lines}</svg>
-   <p class="text-body-small text-muted-foreground">${esc(D.label)}${D.series.length ? '' : ` No ${what} with more than one result to compare.`}</p>`;
+   `;
  }
  // Priorities across every class, from each class's latest marked assessment.
  const PRIO_GROUP = {support:'support', dok:'support', errors:'support', evidence:'evidence', uc:'extension', ready:'extension'};
- function allPriorities() {
-  return classes.flatMap(c => {
-   const r = classResults(c.name)[0], M = r && analysisOf(r.id);
+ function allPriorities(name, learnerRange) {
+  return classes.filter(c => !name || c.name === name).flatMap(c => {
+   const r = learnerRange ? classResults(c.name).find(a => dateOf(a) >= RANGES[learnerRange][1]) : (name && state.ovRes ? classResults(c.name).find(a => a.id === state.ovRes) : null) || classResults(c.name)[0], M = r && analysisOf(r.id);
    if (!M) return [];
    const stds = standardsOf(c.name);
    return RA().findings(M, M.learners).filter(f => PRIO_GROUP[f.kind]).map(f => {
@@ -439,35 +456,30 @@ window.capTeacherClasses = function() {
   }).sort((a, b) => ['support', 'evidence', 'extension'].indexOf(a.group) - ['support', 'evidence', 'extension'].indexOf(b.group) || (a.f.kind === 'support' ? 0 : 1) - (b.f.kind === 'support' ? 0 : 1) || b.f.learners.length - a.f.learners.length);
  }
  function prioritiesCard(list, focus) {
-  const tab = state.prioTab, shown = list.filter(p => tab === 'all' || p.group === tab).slice(0, 6);
+  const tab = state.prioTab, shown = tab === 'all' ? list.slice(0, 4) : list.filter(p => p.group === tab).slice(0, 5);
   return `<div class="card-content rh-prio-inner">
-   <div class="rh-prio-head"><span class="rh-take-icon is-accent" aria-hidden="true">${icon('target')}</span><div class="rh-ov-titles"><h2 class="text-heading font-semibold" id="rh-prio-title">Learning priorities</h2><p class="text-body-small text-muted-foreground">Prioritised across your classes.</p></div></div>
-   <div class="tabs-list assessment-source-switcher rh-prio-tabs" role="tablist" aria-label="Show priorities">${[['all', 'All'], ['support', 'Support'], ['evidence', 'Evidence'], ['extension', 'Extension']].map(([k, label]) => `<button type="button" class="tab" role="tab" aria-selected="${tab === k}" aria-controls="rh-prio-list" data-prio-tab="${k}">${label}</button>`).join('')}</div>
-   ${shown.length ? `<ul class="rh-prio-list" role="list" id="rh-prio-list">${shown.map(p => `<li><button type="button" class="card rh-prio-pick" aria-pressed="${p === focus}" data-prio-pick="${esc(p.id)}"><span class="rh-take-icon is-${ovTone[p.f.kind]}" aria-hidden="true">${icon(ovIcon[p.f.kind])}</span>
-     <span class="rh-prio-text"><span class="text-body-base font-semibold">${esc(p.title)}</span><span class="text-body-small text-muted-foreground">${esc(p.cls)}, ${p.f.learners.length} learner${p.f.learners.length === 1 ? '' : 's'}</span><span class="text-body-small">${esc(p.f.why)}</span></span>
-     <span class="badge badge-${p.badge[0]}">${esc(p.badge[1])}</span></button></li>`).join('')}</ul>` : `<p class="text-body-small">No ${tab === 'all' ? '' : tab + ' '}priorities in your latest results.</p>`}
+   <div class="rh-prio-head"><div class="rh-ov-titles"><h2 class="text-subheading font-semibold" id="rh-prio-title">Needs attention</h2><p class="text-body-small text-muted-foreground">Highest priority first</p></div></div><div class="tabs-list assessment-source-switcher rh-prio-tabs" role="tablist" aria-label="Priority filters">${[['all','All'],['support','Support'],['evidence','Evidence'],['extension','Extension']].map(([key,label])=>`<button class="tab" type="button" role="tab" aria-selected="${tab===key}" data-prio-tab="${key}">${label}</button>`).join('')}</div>
+
+   ${shown.length ? `<ul class="item-group item-group-divided rh-prio-list" role="list" id="rh-prio-list">${shown.map(p => `<li><button type="button" class="btn btn-ghost rh-prio-pick${p === focus ? ' alert-info' : ''}" aria-pressed="${p === focus}" data-prio-pick="${esc(p.id)}"><span class="item-media-icon rh-prio-icon alert-${p.group === 'extension' ? 'success' : p.f.kind === 'support' ? 'info' : p.group === 'support' ? 'warning' : 'info'}" data-tone="${p.group}" aria-hidden="true">${icon(ovIcon[p.f.kind])}</span>
+     <span class="rh-prio-text"><span class="text-body-base font-semibold">${esc(p.title)}</span><span class="text-body-small text-muted-foreground">${p.f.learners.length} learner${p.f.learners.length === 1 ? '' : 's'}</span></span>
+     <span class="badge badge-${p.badge[0]}">${esc(p.badge[1])}</span>${icon('chevron')}</button></li>`).join('')}</ul>` : `<p class="text-body-small">No ${tab === 'all' ? '' : tab + ' '}priorities in your latest results.</p>`}
   </div>`;
  }
  const INSIGHT = {support:'support', evidence:'evidence', extension:'extend'};
  function focusCallout(p) {
-  if (!p) return '';
-  const href = RA().resultsUrl(p.M, {insight:INSIGHT[p.group], skill:p.f.action.key || ''});
-  const change = p.s && p.s.change != null ? `<span class="badge ${p.s.change < 0 ? 'badge-destructive' : 'badge-success'}">${p.s.change > 0 ? '+' : '−'}${Math.abs(p.s.change)} pp since ${esc(p.s.prev.date)}</span>` : '';
-  const act = p.f.action.follow ? `<button type="button" class="btn" data-focus-follow>${p.f.action.label === 'Follow support' ? 'Create follow-up' : esc(p.f.action.label)}</button>` : `<a class="btn" href="${esc(p.f.action.href)}">${esc(p.f.action.label)}</a>`;
-  return `<section class="alert alert-info rh-focus" aria-labelledby="rh-focus-title"><div class="rh-focus-head"><h3 class="text-body-base font-semibold" id="rh-focus-title">${esc(p.title)}, ${p.f.learners.length} learner${p.f.learners.length === 1 ? '' : 's'}</h3>${change}</div>
-   <p class="alert-description">${esc(p.cls)}: ${esc(p.f.why)}</p>
-   <div class="rh-focus-actions">${act}<a class="btn btn-ghost" href="${esc(href)}">Review evidence${icon('arrow')}</a></div></section>`;
+ if(!p)return '';
+ const act=p.f.action.follow?`<button type="button" class="btn" data-focus-follow>Create follow-up</button>`:`<a class="btn" href="${esc(p.f.action.href)}">${esc(p.f.action.label)}</a>`;
+ return `<section class="card rh-focus" aria-labelledby="rh-focus-title"><div><span class="text-body-small">Recommended next step</span><h3 class="text-body-base font-semibold" id="rh-focus-title">${esc(p.title)}</h3></div><div class="text-body-small"><strong>${p.f.learners.length} learners</strong><p>${esc(p.f.why)}</p></div><span class="badge badge-${p.badge[0]}">${esc(p.badge[1])}</span>${act}</section>`;
  }
- // Follow-up progress: Standards each class has assessed more than once this range, first result to latest.
  function followProgress() {
-  const rows = classes.flatMap(c => standardsOf(c.name).filter(s => s.list.length > 1).map(s => ({c, s, first:s.list[0], M:analysisOf(s.latest.id)})))
+  const rows = classes.filter(c=>c.name===state.ovCls).flatMap(c => standardsOf(c.name).filter(s => s.list.length > 1).map(s => ({c, s, first:s.list[0], M:analysisOf(s.latest.id)})))
    .sort((a, b) => dateOf(b.s.latest) - dateOf(a.s.latest)).slice(0, 2);
   const track = (a, z) => `<svg class="rh-track" viewBox="0 0 120 16" aria-hidden="true"><line class="rh-track-base" x1="6" x2="114" y1="8" y2="8"/><line class="rh-track-fill" x1="${(6 + a * 1.08).toFixed(1)}" x2="${(6 + z * 1.08).toFixed(1)}" y1="8" y2="8"/><circle class="rh-track-from" cx="${(6 + a * 1.08).toFixed(1)}" cy="8" r="5"/><circle class="rh-track-to" cx="${(6 + z * 1.08).toFixed(1)}" cy="8" r="6"/></svg>`;
-  return `<div class="rh-ov-head"><h2 class="text-heading font-semibold" id="rh-follow-title">Follow-up progress</h2></div>
-   ${rows.length ? `<ul class="rh-follow-list" role="list">${rows.map(({c, s, first, M}) => { const prof = M ? M.learners.filter(l => !anyStatus(l, 'support') && l.scoredMax > 0).length : 0, total = M ? M.learners.length : 0;
+  return `<div class="rh-ov-head"><h2 class="text-subheading font-semibold" id="rh-follow-title">Follow-up progress</h2><div class="rh-reference-legend text-body-small"><span>Before</span><span>Follow-up</span></div></div>
+   ${rows.length ? `<ul class="rh-follow-list" role="list">${rows.map(({c, s, first, M}) => { const prof = M ? M.learners.filter(l => l.group === 'extend' && l.scoredMax > 0).length : 0, total = M ? M.learners.length : 0;
     return `<li class="card"><a class="card-content rh-follow" href="${esc(calendar().results.href(s.latest))}" aria-label="${esc(s.name)}, ${esc(c.name)}: ${first.pct}% to ${s.latest.pct}%. View results">
-     <span class="rh-follow-text"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(c.name)}, ${esc(s.code)}</span>
-     <span class="text-heading font-semibold">${first.pct}% → ${s.latest.pct}%</span><span class="text-body-small text-muted-foreground">${s.latest.pct >= 60 ? `${prof} of ${total} now proficient` : 'Gap remains'}</span></span>${track(first.pct, s.latest.pct)}</a></li>`; }).join('')}</ul>`
+     <span class="item-media-icon rh-progress-icon">${icon('chart')}</span><div class="rh-follow-text"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(c.name)}</span>
+     </div><div class="rh-follow-metrics"><div class="rh-reference-values"><span class="badge badge-info">${first.pct}%</span><span class="badge badge-success">${s.latest.pct}%</span></div>${track(first.pct, s.latest.pct)}<div class="rh-reference-axis"><span>0%</span><span>100%</span></div></div>${icon('chevron')}</a></li>`; }).join('')}</ul>`
    : '<p class="text-body-small">No Standard has a follow-up result in this range yet.</p>'}`;
  }
  // Learners affected by the focused priority, with their latest score and change against their earlier results.
@@ -476,38 +488,33 @@ window.capTeacherClasses = function() {
   const earlier = classResults(p.cls).slice(1).map(a => eventOf(a.id));
   const rows = p.f.learners.map(l => { const past = earlier.map(e => scoreOf(e, l.name)).filter(v => v != null);
    return {l, change:past.length ? l.pct - Math.round(past.reduce((s, v) => s + v, 0) / past.length) : null}; }).sort((a, b) => (a.change ?? 0) - (b.change ?? 0) || a.l.pct - b.l.pct);
-  return `<div class="rh-ov-head"><h2 class="text-heading font-semibold" id="rh-aff-title">Learners affected</h2></div>
-   <div class="table-wrap"><table class="table rh-aff"><thead><tr><th>Learner</th><th class="num">Latest</th><th class="num">Change</th></tr></thead><tbody>${rows.slice(0, 4).map(({l, change}) => `<tr><td><a class="rh-aff-who rh-learner-link" href="${esc(RA().resultsUrl(p.M, {learner:l.name}))}">${avatar(l.name)}<span class="text-body-base">${esc(l.name)}</span></a></td><td class="num">${l.pct}%</td><td class="num">${pp(change)}</td></tr>`).join('')}</tbody></table></div>
-   ${rows.length > 4 ? `<a class="btn btn-ghost rh-ov-link" href="${esc(RA().resultsUrl(p.M, {insight:INSIGHT[p.group], skill:p.f.action.key || ''}))}">View all ${rows.length}${icon('arrow')}</a>` : ''}`;
+  return `<div class="rh-ov-head"><h2 class="text-subheading font-semibold" id="rh-aff-title">Learners affected</h2></div>
+   <div class="rh-affected-labels"><span class="rh-affected-name-label">Learner</span><span class="rh-affected-score">Latest score</span><span class="rh-affected-score" title="Change from average of earlier results (percentage points)">Change (pp)</span></div><div class="rh-affected-list">${rows.slice(0, 3).map(({l, change}) => `<a class="card rh-affected-card" href="${esc(RA().resultsUrl(p.M, {learner:l.name}))}"><span class="card-content rh-affected-row">${avatar(l.name)}<span class="text-body-base font-semibold">${esc(l.name)}</span><span class="text-body-small rh-affected-score"><strong>${l.pct}%</strong></span>${pp(change)}</span></a>`).join('')}</div>
+   ${rows.length > 3 ? `<a class="btn btn-ghost rh-ov-link" href="${esc(RA().resultsUrl(p.M, {insight:INSIGHT[p.group], skill:p.f.action.key || ''}))}">View all ${rows.length}${icon('arrow')}</a>` : ''}`;
  }
  function classPicker() {
-  const cards = classCards(), cur = cards.find(x => x.c.name === state.ovCls) || cards[0];
+  const cards = classCards(), cur = cards.find(x => x.c.name === state.ovCls) || cards.find(x => x.c.name === 'Grade 6A') || cards[0];
   state.ovCls = cur.c.name;
   const tone = x => /support/.test(x.label) ? 'badge-destructive' : /evidence/.test(x.label) ? 'badge-warning' : /underchallenged|extension/.test(x.label) ? 'badge-info' : 'badge-success';
-  return {cards, cur, html:`<div class="dropdown rh-class-pick"><button type="button" class="btn btn-outline rh-class-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-class-menu" data-class-menu aria-label="Class: ${esc(cur.c.name)}, ${esc(cur.label)}. Change class"><span class="font-semibold">${esc(cur.c.name)}</span><span class="badge ${tone(cur)}">${esc(cur.label)}</span>${icon('chevronsUpDown')}</button>
+  return {cards, cur, html:`<div class="dropdown rh-class-pick"><button type="button" class="btn btn-ghost rh-class-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="rh-class-menu" data-class-menu aria-label="Class: ${esc(cur.c.name)}, ${esc(cur.label)}. Change class"><span class="text-subheading font-semibold">${esc(cur.c.name)}</span>${icon('chevronsUpDown')}</button>
    <div class="menu rh-class-menu" id="rh-class-menu" role="menu" aria-label="Classes, most need first" hidden>${cards.map(x => `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${x === cur}" data-ov-class-pick="${esc(x.c.name)}"><span class="rh-class-menu-name">${esc(x.c.name)}</span><span class="badge ${tone(x)}">${esc(x.label)}</span></button>`).join('')}</div></div>`};
  }
  let prioList = [];
+ function standardsPanel(name) {
+  const rows = standardsOf(name).filter(s => !state.ovRes || s.list.some(a => a.id === state.ovRes));
+  return rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Standard</th><th class="num">Score</th><th>Evidence finding</th><th>Learners</th><th></th></tr></thead><tbody>${rows.map(s => {
+   const a = state.ovRes ? s.list.find(a => a.id === state.ovRes) : s.latest, M = analysisOf(a.id);
+   const f = M && RA().findings(M, M.learners).find(f => (f.kind === 'support' || f.kind === 'evidence') && f.std && f.std.split(', ').includes(s.code));
+   return `<tr><td>${esc(s.name)}</td><td class="num">${a.pct}%</td><td>${f ? `<span class="badge badge-${f.kind === 'support' ? 'destructive' : 'secondary'}">${f.kind === 'support' ? 'Needs support' : 'Insufficient evidence'}</span>` : 'Review evidence'}</td><td>${f ? f.learners.length : '-'}</td><td><a class="btn btn-ghost btn-sm" href="${esc(calendar().results.href(a))}">Review evidence ${icon('arrow')}</a></td></tr>`;
+  }).join('')}</tbody></table></div>` : empty('No standards in this range', 'Select another assessment or date range.');
+ }
  function overview() {
-  if (!RA()) return empty('Results are loading', 'Try again in a moment.');
-  const pick = classPicker(), name = pick.cur.c.name, list = inRange(name);
-  if (state.ovRes && !list.some(a => a.id === state.ovRes)) state.ovRes = '';
-  prioList = allPriorities();
-  const focus = prioList.find(p => p.id === state.prio) || prioList.find(p => p.cls === name) || prioList[0];
-  return `<div class="rh-ov2">
-   <div class="rh-lp2">
-    <section class="rh-lp2-main" aria-labelledby="rh-growth-title">
-     <h2 class="text-heading font-semibold" id="rh-growth-title">Learning progression</h2>
-     <div class="rh-filters">${pick.html}
-      <select class="select select-md" data-ov-range aria-label="Date range">${Object.entries(RANGES).map(([k, [label]]) => `<option value="${k}"${state.range === k ? ' selected' : ''}>${label}</option>`).join('')}</select>
-      <select class="select select-md" data-ov-res aria-label="Assessment"><option value="">All assessments</option>${list.map((a, i) => `<option value="${esc(a.id)}"${a.id === state.ovRes ? ' selected' : ''}>${esc(a.title)}, ${esc(a.date)}${i === 0 ? ' (latest)' : ''}</option>`).join('')}</select></div>
-     <div class="rh-growth" data-growth>${growthChart(name)}</div>
-     ${focusCallout(focus)}
-    </section>
-    <section class="card rh-prio-col" aria-labelledby="rh-prio-title" data-prio-card>${prioritiesCard(prioList, focus)}</section>
-   </div>
-   <div class="rh-lp2"><section class="rh-ov2-section" aria-labelledby="rh-follow-title">${followProgress()}</section><section class="rh-ov2-section" aria-labelledby="rh-aff-title">${affected(focus)}</section></div>
-  </div>`;
+  if(!RA())return empty('Results are loading','Try again in a moment.');
+  const pick=classPicker(), name=pick.cur.c.name, list=inRange(name);
+  if(state.ovRes&&!list.some(a=>a.id===state.ovRes))state.ovRes='';
+  prioList=allPriorities(name);
+  const focus=prioList.find(p=>p.id===state.prio)||prioList[0];
+  return `<div class="rh-ov2 rh-reference-results"><section class="rh-reference-chart" aria-label="Class performance"><div class="rh-reference-class-heading">${pick.html}${classCards().filter(x=>x.sup).length ? `<span class="badge badge-info">${classCards().filter(x=>x.sup).length} classes need attention</span>` : ''}</div><div class="rh-growth" data-growth>${growthChart(name)}</div>${focusCallout(focus)}</section><div class="rh-reference-panels"><section class="card" data-prio-card>${prioritiesCard(prioList,focus)}</section><section class="card">${followProgress()}</section></div></div>`;
  }
  function setOvCut(root, v) {
   if (!ovM) return;
@@ -719,7 +726,7 @@ window.capTeacherClasses = function() {
    purpose:CAUSES[d.cause].purpose, grade:event.grade, subject:event.subject, standard:result.standard, cls:result.cls, learners,
    sourceId:result.id, sourceTitle:result.title, sourcePct:learner ? scoreOf(event, learner) ?? result.pct : group ? groupPct(event, group) ?? result.pct : result.pct, seenItems:event.questions.map(q => q.id), createdAt:new Date().toISOString()};
   try { localStorage.setItem('capFollowUpV1', JSON.stringify(followUp)); } catch {}
-  const q = new URLSearchParams({create:'scratch', title:'Follow-up: ' + result.title, subject:event.subject, grade:event.grade, followup:'1'});
+  const q = new URLSearchParams({create:'scratch', title:'Follow-up: ' + result.title, subject:event.subject, grade:event.grade, followup:'1', returnTo:'CAP-T13-Results.dc.html'+location.search+location.hash});
   location.assign('CAP-T04-Setup.dc.html?' + q.toString());
  }
  function nextSteps(c, results) {
@@ -769,19 +776,43 @@ window.capTeacherClasses = function() {
 
  // ---------- Learners ----------
  const statusBadge = l => `<span class="badge badge-${l.below ? 'destructive' : 'success'}">${l.below ? 'Below benchmark' : 'On track'}</span>`;
+ function learnerNeed(l) {
+  const a = classResults(l.cls).find(a => scoreOf(eventOf(a.id), l.name) != null);
+  const M = a && analysisOf(a.id), learner = M?.learners.find(x => x.name === l.name);
+  if (!learner) return '<span class="badge badge-secondary">Insufficient evidence</span>';
+  const gap = M.skills.find(sk => learner.by[sk.key]?.status === 'support'), missing = M.skills.find(sk => learner.by[sk.key]?.status === 'evidence');
+  return gap ? `<span class="badge badge-destructive">Needs support</span><div class="text-body-small">${esc(gap.name)}</div>` : missing ? `<span class="badge badge-secondary">Insufficient evidence</span><div class="text-body-small">${esc(missing.name)}</div>` : '<span class="badge badge-success">Proficiency demonstrated</span>';
+ }
+ function learnerHref(l) { const a = classResults(l.cls).find(a => scoreOf(eventOf(a.id), l.name) != null); const M = a && analysisOf(a.id); return M ? RA().resultsUrl(M, {learner:l.name}) : classHref(l.cls); }
  function learnerTable(rows, withClass, withNext) {
   if (!rows.length) return '';
-  return `<div class="table-wrap"><table class="table"><thead><tr><th>Learner</th>${withClass ? '<th>Class</th>' : ''}<th class="num">Assessments</th><th class="num">Average</th><th>Status</th>${withNext ? '<th><span class="sr-only">Next step</span></th>' : ''}</tr></thead><tbody>
-  ${rows.map(l => `<tr><td><span class="results-hub-person"><span class="avatar avatar-sm" aria-hidden="true">${photos[l.name] ? `<img src="assets/avatars/${photos[l.name]}" alt="">` : esc(initials(l.name))}</span>${esc(l.name)}</span></td>${withClass ? `<td>${esc(l.cls)}</td>` : ''}<td class="num">${l.taken ? `${l.done} of ${l.taken}` : (state.period === 'week' ? 'None this week' : 'None this month')}</td><td class="num">${l.avg}%</td><td>${statusBadge(l)}</td>${withNext ? `<td class="num">${learnerFollowUp(l)}</td>` : ''}</tr>`).join('')}
+  return `<div class="table-wrap"><table class="table"><thead><tr><th>Learner</th>${withClass ? '<th>Class</th>' : ''}<th class="num">Assessments</th><th class="num">Average score</th><th>Learning need (latest result)</th>${withNext ? '<th><span class="sr-only">Next step</span></th>' : ''}</tr></thead><tbody>
+  ${rows.map(l => `<tr><td><a class="results-hub-person rh-learner-link" href="${esc(learnerHref(l))}">${avatar(l.name,"sm")}${esc(l.name)}</a></td>${withClass ? `<td>${esc(l.cls)}</td>` : ''}<td class="num">${l.taken ? `${l.done} of ${l.taken}` : (state.period === 'week' ? 'None this week' : 'None this month')}</td><td class="num">${l.avg}%</td><td>${learnerNeed(l)}</td>${withNext ? `<td class="num">${learnerFollowUp(l)}</td>` : ''}</tr>`).join('')}
   </tbody></table></div>`;
  }
+ function learnerOverviewData(range) {
+  return eventRoster().map(l => {
+   const a = classResults(l.cls).find(a => (!range || dateOf(a) >= RANGES[range][1]) && scoreOf(eventOf(a.id), l.name) != null);
+   const M = a && analysisOf(a.id), evidence = M?.learners.find(x => x.name === l.name);
+   const group = evidence?.group || 'evidence';
+   const latest = a ? scoreOf(eventOf(a.id), l.name) : null;
+   const focus = M?.skills.find(sk => evidence?.by[sk.key]?.status === group);
+   return {...l, group, latest, assessment:a?.title, focus:focus?.name, href:learnerHref(l), underchallenged:group === 'extend' && M?.uc};
+  });
+ }
+ const learnerStatus = l => l.group === 'support' ? 'Needs support' : l.group === 'evidence' ? 'Insufficient evidence' : l.underchallenged ? 'Check extension readiness' : 'Proficiency demonstrated';
  function filteredLearners() {
-  const q = state.query.toLowerCase().trim();
-  return eventRoster()
+  const q = state.query.toLowerCase().trim(), priority = {support:0,evidence:1,extend:2};
+  return learnerOverviewData()
    .filter(l => state.classFilter === 'all' || l.cls === state.classFilter)
-   .filter(l => state.status === 'all' || (state.status === 'below') === l.below)
+   .filter(l => state.status === 'all' || (state.status === 'below' ? l.group === 'support' : state.status === 'on' ? l.group === 'extend' : l.group === state.status))
    .filter(l => !q || `${l.name} ${l.cls}`.toLowerCase().includes(q))
-   .sort((a, b) => a.avg - b.avg || a.name.localeCompare(b.name));
+   .sort((a,b) => priority[a.group]-priority[b.group] || (a.latest ?? 101)-(b.latest ?? 101) || a.name.localeCompare(b.name));
+ }
+ function learnerOverviewTable(rows) {
+  return `<div class="table-wrap"><table class="table"><thead><tr><th>Learner</th><th>Class</th><th>Latest assessment</th><th class="num">Latest score</th><th>Learning need</th><th><span class="sr-only">View learner</span></th></tr></thead><tbody>
+   ${rows.map(l => `<tr><td><a class="results-hub-person rh-learner-link font-semibold" href="${esc(l.href)}">${avatar(l.name,'sm')}${esc(l.name)}</a></td><td>${esc(l.cls)}</td><td>${esc(l.assessment || 'No scored assessment')}</td><td class="num">${l.latest == null ? 'Not scored' : `${l.latest}%`}</td><td><div class="rh-learner-need"><span class="badge badge-${l.group === 'support' ? 'destructive' : l.group === 'evidence' ? 'secondary' : l.underchallenged ? 'info' : 'success'}">${learnerStatus(l)}</span>${l.focus && l.group !== 'extend' ? `<span class="text-body-small text-muted-foreground">${esc(l.focus)}</span>` : ''}</div></td><td><a class="btn btn-ghost btn-sm" href="${esc(l.href)}" aria-label="View ${esc(l.name)}">View learner${icon('chevron')}</a></td></tr>`).join('')}
+   </tbody></table></div>`;
  }
  function pagination(total) {
   const pages = Math.ceil(total / PAGE_SIZE);
@@ -799,18 +830,42 @@ window.capTeacherClasses = function() {
   const slice = rows.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
   const status = `<p class="text-body-small text-muted-foreground" role="status" aria-live="polite">${rows.length} learner${rows.length === 1 ? '' : 's'}</p>`;
   if (!rows.length) return status + empty(state.query ? `No learners match “${state.query}”` : 'No learners match these filters', 'Try another name or clear the filters.', '<button type="button" class="btn btn-lg" data-clear-learners>Clear filters</button>');
-  return status + learnerTable(slice, true) + pagination(rows.length);
+  return status + learnerOverviewTable(slice) + pagination(rows.length);
+ }
+ function learnerGroups() {
+  const all = allPriorities(state.learnerScope === 'all' ? '' : state.learnerScope, state.learnerRange);
+  const representative = ['support','evidence','extension'].map(g => all.find(p => p.group === g)).filter(Boolean);
+  return [...representative, ...all.filter(p => !representative.includes(p))].slice(0,3);
+ }
+ function learnerNeedsDashboard() {
+  const rows = learnerOverviewData(state.learnerRange).filter(l => state.learnerScope === 'all' || l.cls === state.learnerScope);
+  const groups = learnerGroups(), focus = groups.find(p => p.id === state.learnerGroup) || groups[0];
+  const tones = {support:'var(--destructive)',evidence:'var(--chart-4)',extend:'var(--success)'};
+  const labels = {support:'Needs support',evidence:'Insufficient evidence',extend:'Demonstrated proficiency'};
+  const classRows = classes.filter(c => state.learnerScope === 'all' || c.name === state.learnerScope).map(c => ({name:c.name, learners:rows.filter(l => l.cls === c.name)}));
+  const max = Math.max(1,...classRows.map(c=>c.learners.length));
+  return `<section class="rh-needs-dashboard" aria-labelledby="rh-needs-title">
+   <div class="rh-needs-toolbar"><h2 class="text-subheading font-semibold" id="rh-needs-title">Learner needs</h2><div class="results-hub-filters"><select class="select select-md" aria-label="Learner needs class" data-needs-class><option value="all">All classes</option>${classes.map(c=>`<option value="${esc(c.name)}" ${state.learnerScope===c.name?'selected':''}>${esc(c.name)}</option>`).join('')}</select><select class="select select-md" aria-label="Evidence date range" data-needs-range>${Object.entries(RANGES).map(([key,[label]])=>`<option value="${key}" ${state.learnerRange===key?'selected':''}>${label}</option>`).join('')}</select></div></div>
+   <div class="rh-needs-grid">
+    <section class="card"><div class="card-content rh-needs-chart"><h3 class="text-body-base font-semibold">Where attention is needed</h3>
+    <ul class="chart-legend rh-needs-legend">${Object.keys(labels).map(g=>`<li><svg width="16" height="16" aria-hidden="true"><rect width="16" height="16" rx="3" fill="${tones[g]}" opacity=".65"/></svg>${labels[g]}</li>`).join('')}</ul>
+    <div class="rh-needs-rows">${classRows.map(c=>{const sorted=c.learners.slice().sort((a,b)=>Object.keys(labels).indexOf(a.group)-Object.keys(labels).indexOf(b.group)); const counts=Object.keys(labels).map(g=>`${sorted.filter(l=>l.group===g).length} ${labels[g]}`).join(', ');return `<div class="rh-needs-row"><span class="text-body-small font-semibold">${esc(c.name)}</span><svg class="rh-needs-blocks" viewBox="0 0 ${max*18} 18" role="img" aria-label="${esc(c.name+': '+counts)}">${sorted.map((l,i)=>`<rect x="${i*18}" y="1" width="15" height="15" rx="2" fill="${tones[l.group]}" opacity=".65"><title>${esc(l.name+': '+labels[l.group])}</title></rect>`).join('')}</svg><span class="text-body-small">${sorted.length} learners</span></div>`;}).join('')}</div>
+    <p class="text-body-small text-muted-foreground">Each square represents one learner. Based on latest scored evidence in this period.</p>
+    ${focus ? `<div class="alert alert-info rh-needs-focus"><div><h3 class="text-body-base font-semibold">${esc(focus.title)}, ${focus.f.learners.length} learners</h3><p class="text-body-small">${esc(focus.f.why)}</p></div><div class="rh-needs-actions">${focus.f.action.follow ? `<button type="button" class="btn" data-needs-follow>${focus.f.action.label==='Follow support'?'Create follow-up':esc(focus.f.action.label)}</button>` : ''}<a class="btn btn-ghost" href="${esc(RA().resultsUrl(focus.M,{insight:INSIGHT[focus.group],skill:focus.f.action.key||''}))}">Review evidence${icon('arrow')}</a></div></div>` : ''}
+    </div></section>
+    <section class="card"><div class="card-content rh-needs-recommend"><h3 class="text-body-base font-semibold">Recommended groups</h3>${groups.length ? `<ul class="item-group item-group-divided rh-prio-list" role="list">${groups.map(p=>`<li><button type="button" class="btn btn-ghost rh-prio-pick${p===focus?' alert-info':''}" data-needs-pick="${esc(p.id)}" aria-pressed="${p===focus}"><span class="item-media-icon">${icon(ovIcon[p.f.kind])}</span><span class="rh-prio-text"><span class="text-body-base font-semibold">${esc(p.title)}</span><span class="text-body-small">${esc(p.cls)}, ${p.f.learners.length} learners</span><span class="text-body-small text-muted-foreground">${esc(p.f.why)}</span></span><span class="badge badge-${p.badge[0]}">${esc(p.badge[1])}</span></button></li>`).join('')}</ul>` : '<p class="text-body-small text-muted-foreground">No recommended groups in this period.</p>'}</div></section>
+   </div></section>`;
  }
  function learners() {
   return `<section class="results-hub-section" aria-labelledby="rh-learners-title">
-   <h2 class="text-body-base font-semibold rh-heading-count" id="rh-learners-title">Learner performance${count(eventRoster().length)}</h2>
-   <section class="card" aria-labelledby="rh-perf-title-all" data-perf="all">${perfCard('all')}</section>
+   ${learnerNeedsDashboard()}<div class="rh-needs-toolbar"><h2 class="text-subheading font-semibold rh-heading-count" id="rh-learners-title">All learners</h2>
+
    <div class="results-hub-filters">
     <div class="search search-md" role="search">${icon('search').replace('class="icon"', 'class="search-icon"')}<input type="search" class="input search-input" placeholder="Search learners" aria-label="Search learners" data-learner-search value="${esc(state.query)}" autocomplete="off"><span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search">${icon('x')}</button><span class="tooltip" role="tooltip">Clear search</span></span></div>
     <select class="select select-md" aria-label="Class" data-learner-class><option value="all">All classes</option>${classes.map(c => `<option value="${esc(c.name)}" ${state.classFilter === c.name ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
-    <select class="select select-md" aria-label="Benchmark status" data-learner-status><option value="all" ${state.status === 'all' ? 'selected' : ''}>All statuses</option><option value="below" ${state.status === 'below' ? 'selected' : ''}>Below benchmark</option><option value="on" ${state.status === 'on' ? 'selected' : ''}>On track</option></select>
+    <select class="select select-md" aria-label="Learning need" data-learner-status><option value="all" ${state.status === 'all' ? 'selected' : ''}>All learning needs</option><option value="below" ${state.status === 'below' ? 'selected' : ''}>Needs support</option><option value="evidence" ${state.status === 'evidence' ? 'selected' : ''}>Insufficient evidence</option><option value="on" ${state.status === 'on' ? 'selected' : ''}>Proficiency demonstrated</option></select>
    </div>
-   <div class="rh-learner-results" data-learner-results>${learnerRows()}</div>
+   </div><div class="rh-learner-results" data-learner-results>${learnerRows()}</div>
   </section>`;
  }
 
@@ -823,10 +878,10 @@ window.capTeacherClasses = function() {
   dimensions = dimensionsFor();
   // 1 Dec: no This week / This month toggle (the page shows this week); the task pills sit at the top right.
   const attn = state.tab === 'classes' && RA() ? classCards().filter(x => x.sup).length : 0;
-  root.innerHTML = `<div class="rh-toolbar"><h1 class="text-heading font-semibold">Results</h1>${pills()}</div>
-  <div class="rh-toolbar">
-   <div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
-   ${attn ? `<span class="badge badge-info">${attn} classes need attention</span>` : ''}
+  root.innerHTML = `<div class="rh-toolbar rh-page-title"><div><h1 class="text-heading font-semibold">Results</h1></div></div>
+  <div class="rh-toolbar rh-page-tabs">
+   <div class="tabs-list assessment-source-switcher od-cal-view" role="tablist" aria-label="Results views">${Object.entries(TABS).map(([key, label]) => `<button type="button" class="tab" role="tab" id="rh-tab-${key}" aria-controls="rh-panel" aria-selected="${state.tab === key}" tabindex="${state.tab === key ? 0 : -1}" data-tab="${key}">${label}</button>`).join('')}</div>
+   ${pills()}
   </div>
   <div class="rh-panel od-results" id="rh-panel" role="tabpanel" aria-labelledby="rh-tab-${state.tab}">${panel()}</div>`;
  }
@@ -864,7 +919,7 @@ window.capTeacherClasses = function() {
 
   window.addEventListener('popstate', event => {
    const s = event.state || {};
-   state.tab = TABS[s.tab] ? s.tab : 'overview'; state.cls = s.cls || '';
+   state.tab = TABS[s.tab] ? s.tab : 'classes'; state.cls = s.cls || '';
    render(root);
   });
   root.addEventListener('pointermove', event => {
@@ -882,6 +937,9 @@ window.capTeacherClasses = function() {
    go(keys[next], '', `#rh-tab-${keys[next]}`);
   });
   root.addEventListener('click', event => {
+   const needsPick = event.target.closest('[data-needs-pick]'); if (needsPick) { state.learnerGroup = needsPick.dataset.needsPick; rerender('[data-needs-pick="'+CSS.escape(state.learnerGroup)+'"]'); return; }
+   if (event.target.closest('[data-needs-follow]')) { const groups=learnerGroups(), p=groups.find(x=>x.id===state.learnerGroup)||groups[0]; if(p?.f.action.follow) RA().followUp(p.M,p.f.action.follow,p.f.action.key,p.f.learners.map(l=>l.name)); return; }
+   const lower = event.target.closest('[data-lower-tab]'); if (lower) { state.lowerTab = lower.dataset.lowerTab; rerender(`[data-lower-tab="${state.lowerTab}"]`); return; }
    const ovCls = event.target.closest('[data-ov-cls]');
    if (ovCls) { state.ovCls = ovCls.dataset.ovCls; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; rerender(`[data-ov-cls="${CSS.escape(state.ovCls)}"]`); return; }
    const ovDir = event.target.closest('[data-ov-dir]');
@@ -889,11 +947,11 @@ window.capTeacherClasses = function() {
    const ovFollow = event.target.closest('[data-ov-follow]');
    if (ovFollow && ovM) { const f = RA().findings(ovM, ovFollow.closest('[data-ov-scope]') ? ovM.learners : ovSelected(ovM)).find(x => x.id === ovFollow.dataset.ovFollow); if (f) RA().followUp(ovM, f.action.follow, f.action.key, f.learners.map(l => l.name)); return; }
    const pickCls = event.target.closest('[data-ov-class-pick]');
-   if (pickCls) { state.ovCls = pickCls.dataset.ovClassPick; state.prio = ''; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-class-menu]'); syncUrl(false); return; }
+   if (pickCls) { state.ovCls = pickCls.dataset.ovClassPick; state.prioTab = 'all'; state.prio = ''; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-class-menu]'); syncUrl(false); return; }
    const prioTab = event.target.closest('[data-prio-tab]');
    if (prioTab) { state.prioTab = prioTab.dataset.prioTab; const box = root.querySelector('[data-prio-card]'); const focus = prioList.find(p => p.id === state.prio) || prioList.find(p => p.cls === state.ovCls) || prioList[0]; box.innerHTML = prioritiesCard(prioList, focus); box.querySelector(`[data-prio-tab="${state.prioTab}"]`)?.focus(); return; }
    const prioPick = event.target.closest('[data-prio-pick]');
-   if (prioPick) { const p = prioList.find(x => x.id === prioPick.dataset.prioPick); if (p) { state.prio = p.id; if (p.cls !== state.ovCls) { state.ovCls = p.cls; state.ovRes = ''; state.stdOff = new Set(); } rerender(`[data-prio-pick="${CSS.escape(p.id)}"]`); } return; }
+   if (prioPick) { const p = prioList.find(x => x.id === prioPick.dataset.prioPick); if (p) { state.prio = p.id; if (p.cls !== state.ovCls) { state.ovCls = p.cls; state.ovRes = ''; } const D=progressData(state.ovCls), codes=new Set(String(p.f.std||'').split(', ')), key=p.f.action?.key; const exact=D.series.filter(z=>z.code===key||z.name.toLowerCase()===p.title.toLowerCase()); const matches=exact.length?exact:D.series.filter(z=>codes.has(z.code)); if(matches.length){state.stdOff=new Set(D.series.filter(z=>!matches.includes(z)).map(z=>z.code));}else{state.stdOff=new Set();} rerender(`[data-prio-pick="${CSS.escape(p.id)}"]`); } return; }
    const focusFollow = event.target.closest('[data-focus-follow]');
    if (focusFollow) { const p = prioList.find(x => x.id === state.prio) || prioList.find(x => x.cls === state.ovCls) || prioList[0]; if (p) RA().followUp(p.M, p.f.action.follow, p.f.action.key, p.f.learners.map(l => l.name)); return; }
    const cmp = event.target.closest('[data-cmp]');
@@ -961,11 +1019,13 @@ window.capTeacherClasses = function() {
   });
   root.addEventListener('change', event => {
    if (event.target.matches('[data-learner-class]')) { state.classFilter = event.target.value; state.page = 1; refreshLearners(); const box = root.querySelector('[data-perf="all"]'); if (box) box.innerHTML = perfCard('all'); }
+   if (event.target.matches('[data-needs-class]')) { state.learnerScope=event.target.value; state.learnerGroup=''; rerender('[data-needs-class]'); return; }
+   if (event.target.matches('[data-needs-range]')) { state.learnerRange=event.target.value; state.learnerGroup=''; rerender('[data-needs-range]'); return; }
    if (event.target.matches('[data-learner-status]')) { state.status = event.target.value; state.page = 1; refreshLearners(); }
    if (event.target.matches('[data-ov-class]')) { state.ovCls = event.target.value; state.ovRes = ''; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; state.stdOff = new Set(); rerender('[data-ov-class]'); syncUrl(false); }
    if (event.target.matches('[data-ov-range]')) { state.range = event.target.value; state.ovRes = ''; state.ovFresh = true; rerender('[data-ov-range]'); }
    if (event.target.matches('[data-std]')) { event.target.checked ? state.stdOff.delete(event.target.dataset.std) : state.stdOff.add(event.target.dataset.std); const box = root.querySelector('[data-growth]'); if (box) { box.innerHTML = growthChart(state.ovCls); box.querySelector(`[data-std="${CSS.escape(event.target.dataset.std)}"]`)?.focus(); } }
-   if (event.target.matches('[data-ov-res]')) { state.ovRes = event.target.value; state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; rerender('[data-ov-res]'); }
+   if (event.target.matches('[data-ov-res]')) { state.ovRes = event.target.value; state.prio = ''; state.prioTab = 'all'; state.stdOff = new Set(); state.ovCut = 60; state.ovDir = 'below'; state.ovFresh = true; rerender('[data-ov-res]'); }
   });
  }
 

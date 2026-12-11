@@ -326,18 +326,18 @@
       reveals Details and Learner settings: their subject, grade and standard are the metadata the intent matches a saved
       test on later. */
    const intentSection=showIntent&&window.capItemIntent?make(`<section class="card cap-setup-intent" aria-labelledby="cap-intent-title" data-entry-intent hidden><div class="card-content cap-setup-intent-body">
-    <div class="cap-setup-intent-head"><h2 class="text-body-base font-semibold" id="cap-intent-title">What do you want to measure?</h2><p class="text-body-small text-muted-foreground">Describe your intent and we’ll recommend tests that fit it. Open a test to see its coverage, or create your own test.</p></div>
+    <div class="cap-setup-intent-head"><h2 class="text-body-base font-semibold" id="cap-intent-title">What do you want to measure?</h2></div>
     <div class="cap-setup-intent-row"><label class="sr-only" for="cap-intent-text">Your assessment intent</label><input class="input" id="cap-intent-text" type="text" autocomplete="off" placeholder="For example: I want to measure whether my learners can add fractions with unlike denominators" aria-describedby="cap-intent-error"><button class="btn" type="button" data-intent-find>Find tests ${icon('<path d="M5 12h14m-7-7 7 7-7 7"/>')}</button></div>
     <p class="field-error" id="cap-intent-error" hidden>Describe what you want to measure.</p>
     <div class="cap-setup-intent-results" data-intent-read aria-live="polite"></div>
    </div></section>`):null;
-   const testsSection=intentSection?make(`<section class="tests-preview-library cap-setup-tests" aria-labelledby="cap-tests-title" data-entry-tests hidden>
+   const testsSection=intentSection?make(`<section class="tests-preview-library cap-setup-tests tests-discovery-page" aria-labelledby="cap-tests-title" data-entry-tests hidden>
     <div class="cap-setup-tests-head"><h2 class="text-body-base font-semibold" id="cap-tests-title">Choose a test</h2><button class="btn btn-outline" type="button" data-create-own aria-controls="cap-setup-own" aria-expanded="false">${icon('<path d="M12 5v14"/><path d="M5 12h14"/>')}Create your own test</button></div>
     <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" role="tab" type="button" id="cap-tests-library-tab" data-tests-source="library" aria-selected="true" aria-controls="cap-tests-panel">${icon('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" role="tab" type="button" id="cap-tests-mine-tab" data-tests-source="mine" aria-selected="false" tabindex="-1" aria-controls="cap-tests-panel">${icon('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div></div>
-    <div class="tests-found"><p class="text-body-base font-semibold" data-tests-count role="status" aria-live="polite"></p></div>
-    <div class="tests-intent-layout" id="cap-tests-panel" role="tabpanel" aria-labelledby="cap-tests-library-tab"><ul class="tests-tile-grid" data-tests-grid aria-label="Tests"></ul><div data-tests-eval></div></div>
+    <div class="tests-found sr-only"><p class="text-body-base font-semibold" data-tests-count role="status" aria-live="polite"></p></div>
+    <div class="tests-intent-layout" id="cap-tests-panel" role="tabpanel" aria-labelledby="cap-tests-library-tab"><ul class="cap-test-tiles" data-tests-grid aria-label="Tests"></ul><div data-tests-eval></div></div>
    </section>`):null;
-   if(testsSection)details.id='cap-setup-own';
+   if(testsSection){details.id='cap-setup-own';testsSection.querySelector('.al-source-toolbar').append(testsSection.querySelector('[data-create-own]'));}
    scratch.append(...[assessment,intentSection,testsSection,details].filter(Boolean));
    form.replaceChildren(...(fixedSource?[]:[sourceSwitcher]),scratch,libraryPanel);
    const helpDialog=make(`<dialog class="dialog cap-setup-help-dialog" id="cap-setup-help" aria-labelledby="cap-setup-help-title" aria-describedby="cap-setup-help-description">
@@ -463,6 +463,7 @@
     else scratch.setAttribute('role','tabpanel');
    }
    find('.cap-setup-page-heading h1').textContent=showTestDetails?'Test setup':fixedSource==='library'?'Choose from library':fixedSource==='scratch'?'Create new assessment':'Create assessment';
+   find('.cap-setup-page-heading p').hidden=showTestDetails;
    find('.cap-setup-page-heading p').textContent=showTestDetails
     ?(find('[data-entry-tests]')?'Describe what you want to measure, then choose a test or create your own.':'Add the test details and choose settings for how learners take the test.')
     :fixedSource==='library'?'Choose a ready-made assessment to use.':fixedSource==='scratch'?'Name your assessment and choose its subject and grade.':showLibraryChoice?'Start a new assessment or choose a ready-made one from the library.':'Name your assessment and choose its subject and grade.';
@@ -792,17 +793,7 @@
    const ring=value=>`<span class="progress-ring ${value>=75?'progress-ring-success':value>=50?'progress-ring-warning':'progress-ring-destructive'}" role="img" aria-label="${value}% of your intent covered" style="--value: ${value}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg><span class="progress-ring-label" aria-hidden="true">${value}%</span></span>`;
    const fitText=ev=>({strong:'Covers every focus area',usable:'Covers every focus area, some lightly',partial:'Covers '+ev.covered.length+' of '+ev.rows.length+' focus areas'})[ev.fit]||'Not a match for this intent';
    const evaluate=test=>currentIntent?.goal?engine.evaluateTest(currentIntent,test):null;
-   function tile(test,ev){
-    const count=test.questions.length,id=esc(test.id),desc=ev?.fit&&ev.fit!=='none'?ev.measures:(test.description||'');
-    return `<li><article class="card tests-tile${evalId===test.id?' card-selected':''}" aria-labelledby="cap-tile-${id}"><div class="card-content tests-tile-body">
-     <div class="cap-setup-tile-head"><span class="tests-tile-icon text-muted-foreground">${folder}</span>${ev&&ev.fit!=='none'?ring(coveragePercent(ev)):''}</div>
-     <div class="tests-tile-copy"><h3 class="text-body-base font-semibold" id="cap-tile-${id}">${esc(test.title)}</h3>${desc?`<p class="text-body-small text-muted-foreground tests-tile-desc" title="${esc(desc)}">${esc(desc)}</p>`:''}</div>
-     <div class="tests-tile-tags"><span class="badge badge-secondary">Grade ${esc(test.grade)}</span><span class="badge badge-secondary">${esc(test.subject)}</span>${test.standard?`<span class="badge badge-outline">${esc(test.standard)}</span>`:''}</div>
-     <div class="tests-tile-facts text-body-small"><span>${icon('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/>')}${count} ${count===1?'item':'items'}</span><span title="Estimated at about 2 minutes per item">${icon('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')}<span class="sr-only">Estimated </span>~${count*2} min</span></div>
-     ${ev&&ev.fit!=='none'?`<div class="tests-tile-fit"><p class="text-body-small font-semibold">${esc(fitText(ev))}${ev.gradeMatch?'':', written for Grade '+esc(test.grade)}</p>${ev.gap?`<p class="text-body-small text-muted-foreground">${esc(ev.gap)}</p>`:''}${followUp&&test.dok?`<p class="text-body-small text-muted-foreground">DOK ${esc(test.dok)}${Number(test.dok)===followUp.dok?', the difficulty this follow-up needs':''}</p>`:''}</div>`:''}
-     <button type="button" class="btn btn-outline tests-tile-action" data-eval-test="${id}" aria-expanded="${evalId===test.id}" aria-controls="cap-tests-eval">Preview test</button>
-    </div></article></li>`;
-   }
+   function tile(test,ev){return window.capTestsIntent.tile({...test,banked:!!test.mine,readOnly:!test.mine,lifecycle:test.lifecycle||'Ready'},{ev,forcePreview:true});}
    function evaluation(test){
     const ev=evaluate(test),qs=test.questions,marks=qs.reduce((n,q)=>n+Number(q.marks||1),0);
     const tone=ev&&{strong:'alert-success',usable:'alert-success'}[ev.fit]||'alert-warning';
@@ -872,6 +863,17 @@
     const next=scope();
     onSubmit({...next,...(test.mine?{sourceTest:test.sourceTest}:{libraryForm:test.id}),intentMode:mode,intent:savedIntent,...(followUp?{followUp:followMeta()}:{}),assessmentSettings:readSettings(),description:description.value.trim(),resource:resource.value.trim(),notes:notes.value.trim()});
    };
+   function openBooklet(test){
+    const host=make('<section class="al-library tests-detail-page tf-page library-booklet cap-setup-booklet"><header class="tf-hero tests-detail-header"><h1 class="text-heading font-semibold tests-detail-title"></h1><div class="tests-detail-actions"><button type="button" class="btn btn-outline" data-follow-add>Add items</button><button type="button" class="btn" data-follow-use>Use test</button></div></header><div class="reviewgrid" hidden><aside><section><textarea id="instructions"></textarea><input id="timeLimit"><label><input id="reviewed" type="checkbox"></label></section></aside></div></section>');
+    const selected=structuredClone(test.sourceTest||test);selected.id=test.id;selected.questions=structuredClone(test.questions);
+    const previewModel={title:test.title,active:selected.id,tests:[selected],settings:{...(selected.assessmentSettings||{})}};
+    modal.append(host);modal.classList.add('cap-setup-booklet-open');
+    window.capReferenceDetails(host,{model:()=>previewModel,active:m=>m.tests[0],save:()=>{},esc,node:make,libraryPreview:true});
+    const back=host.querySelector('.tf-hero a');back.href='#';back.addEventListener('click',event=>{event.preventDefault();host.remove();modal.classList.remove('cap-setup-booklet-open');grid.querySelector('[data-eval-test="'+CSS.escape(test.id)+'"]')?.focus();});
+    host.querySelector('[data-follow-add]').onclick=()=>chooseTest(test.id,'add');
+    host.querySelector('[data-follow-use]').onclick=()=>chooseTest(test.id,'use');
+    host.querySelector('h1').tabIndex=-1;host.querySelector('h1').focus();
+   }
    const setTestSource=value=>{
     testSource=value;evalId=null;
     testsCard.querySelectorAll('[data-tests-source]').forEach(tab=>{const on=tab.dataset.testsSource===value;tab.setAttribute('aria-selected',String(on));tab.tabIndex=on?0:-1;});
@@ -893,8 +895,8 @@
    testsCard.addEventListener('click',event=>{
     const button=event.target.closest('button');if(!button)return;
     if(button.dataset.testsSource)return setTestSource(button.dataset.testsSource);
-    if(button.hasAttribute('data-create-own'))return openOwn(!(ownOpen&&button.closest('.cap-setup-tests-head')));
-    if(button.dataset.evalTest){evalId=button.dataset.evalTest;draw();return find('#cap-tests-eval [data-eval-close]')?.focus();}
+    if(button.hasAttribute('data-create-own'))return openOwn(!(ownOpen&&button.closest('.al-source-toolbar')));
+    if(button.dataset.evalTest){const test=all().find(t=>t.id===button.dataset.evalTest);if(test)openBooklet(test);return;}
     if(button.hasAttribute('data-eval-close')){const id=evalId;evalId=null;draw();return grid.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus();}
     if(button.dataset.intentUse)return chooseTest(button.dataset.intentUse,'use');
     if(button.dataset.intentAdd)return chooseTest(button.dataset.intentAdd,'add');

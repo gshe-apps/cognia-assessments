@@ -21,7 +21,7 @@
       localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:details.title,active:id,tests:[test],settings:assessmentSettings,origin:'builder'}));
       localStorage.removeItem('cogniaDeliverySessions');
       sessionStorage.setItem('capCreateConfirmed:'+id,signature({...test,title:details.title}));
-      location.href=details.intentMode==='use'?'CAP-T06-Review.dc.html?stage=details':page;
+      location.href=details.intentMode==='use'?(details.followUp?'CAP-T08-AudienceDelivery.dc.html':'CAP-T06-Review.dc.html?stage=details'):page;
       return;
     }
     if(details.libraryForm){
@@ -69,9 +69,12 @@
     };
     main.className='main ws-frame cap-create-main';
     main.replaceChildren();
+    const returnTo=params.get('returnTo');
+    const resultsBack=returnTo&&/^CAP-T13-Results\.dc\.html(?:[?#]|$)/.test(returnTo)?returnTo:'CAP-T13-Results.dc.html'+(followUp?.cls?'?class='+encodeURIComponent(followUp.cls):'');
     const setup=window.capAssessmentSetup.create({
       host:main,initial:values,showAssessmentTitle:true,allowLibrary:true,asPage:true,showIntent:!resuming,followUp:resuming?null:followUp,
       onSubmit:submit,
+      onBack:params.has('followup')?()=>location.assign(resultsBack):undefined,
       onClose:()=>location.assign(params.get('from')==='overview'?'CAP-T01-Overview.dc.html':'CAP-T03-Assessments.dc.html')
     });
     // 30 Nov: arriving from the Create assessment modal with a title goes straight to Test details.

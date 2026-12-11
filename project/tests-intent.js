@@ -37,8 +37,7 @@
   // the context fields one click away, and a question when the grade or topic is missing.
   function intentHtml() {
     const i = intent(), e = E(), value = state.draft ?? i?.text ?? '';
-    const examples = !i && !value ? `<div class="ib-examples" role="group" aria-label="Examples">${Object.entries({ready:'Check whether my learners are ready to move on from ', gaps:'Identify learning gaps in ', understand:'Check whether my learners understand ', solve:'Assess how my learners apply what they know about '})
-      .map(([k, text]) => `<button type="button" class="btn btn-ghost btn-sm" data-intent-example="${esc(text)}">${esc(e.purposes[k].testExample)}</button>`).join('')}</div>` : '';
+    const examples = '';
     // 9 Dec: under the intent, how it was read; or, when the topic or grade is missing, a suggested full intent to use.
     // Subject and grade live in Filters (Find tests sets them), so there are no detail fields here.
     let below = '';
@@ -47,56 +46,67 @@
       below = i.goal && i.grade ? i.text === e.objective(i) ? '' : `<p class="text-body-small text-muted-foreground">Read as: ${esc(e.objective(i))}</p>` : s ? e.suggestHtml(s, esc) : '';
     }
     return `<section class="tests-intent-bar" aria-labelledby="tests-intent-title"><form class="tests-intent-form" id="tests-intent-form" novalidate>
-      <label class="text-body-base font-semibold" id="tests-intent-title" for="tests-intent-text">Your assessment intent</label>
-      <div class="tests-intent-row"><input class="input input-md" type="text" id="tests-intent-text" placeholder="${esc(e.placeholder)}" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(value)}">
-        ${i || value ? `<span class="tooltip-wrap"><button type="button" class="btn btn-ghost btn-icon" data-intent-clear aria-label="Clear intent">${icons.close}</button><span class="tooltip" role="tooltip">Clear intent</span></span>` : ''}
-        <button type="submit" class="btn">Find tests${svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>')}</button></div>
-      ${state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish, or pick an example.</p>' : ''}
+      <label class="text-body-base font-semibold" id="tests-intent-title" for="tests-intent-text">What would you like to assess?</label>
+      <div class="tests-intent-row"><div class="ib-intent-input-wrap"><input class="input input-md" type="text" id="tests-intent-text" placeholder="${esc(e.placeholder)}" autocomplete="off" aria-invalid="${state.askError}" aria-describedby="tests-intent-error" value="${esc(value)}">
+        <span class="tooltip-wrap" ${value?'':'hidden'}><button type="button" class="btn btn-ghost btn-icon" data-intent-clear aria-label="Clear intent">${icons.close}</button><span class="tooltip" role="tooltip">Clear intent</span></span></div>
+        <button type="submit" class="btn btn-lg">Find tests</button></div>
+      ${state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish.</p>' : ''}
       ${examples}${below}
     </form></section>`;
   }
 
   // Test cards: one premium card for every list (library, My tests and matches), so the library reads as one product.
   const folder = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
+  function suitability(p) {
+    const e=p.ev, full=e.covered.length===e.rows.length&&!e.limited.length;
+    const ready=full&&p.stdStatus==='covered'&&p.dokFit==='covered'&&e.gradeMatch;
+    const reasons=[!e.gradeMatch?'Different grade':null,p.stdStatus!=='covered'?'Standard differs':null,p.dokFit!=='covered'?'Review cognitive demand':null,e.missing.length?'Missing focus areas':e.limited.length?'Limited evidence':null].filter(Boolean);
+    return {ready,reasons,label:ready?'Ready to use':'Review before use'};
+  }
   function tile(f, opts) {
-    const qs = (f.questions || f.items || []).length, ev = opts.ev, minutes = qs * 2;
-    const desc = ev ? ev.measures : (opts.description || f.description || '');
-    const action = ev ? `<button type="button" class="btn btn-outline tests-tile-action" data-eval-test="${esc(f.id)}" aria-expanded="${state.evalId === f.id}" aria-controls="tests-eval">Preview test</button>`
-      : `<a class="btn btn-outline tests-tile-action" href="${esc(opts.href)}" data-al-select="${esc(f.id)}">Preview test</a>`;
-    const fit = ev ? {strong:'Covers every focus area', usable:'Covers every focus area, some lightly', partial:'Covers ' + ev.covered.length + ' of ' + ev.rows.length + ' focus areas'}[ev.fit] : '';
-    return `<li><article class="card tests-tile${state.evalId === f.id ? ' card-selected' : ''}" aria-labelledby="tests-tile-${esc(f.id)}"><div class="card-content tests-tile-body">
-      <span class="tests-tile-icon text-muted-foreground">${svg(folder)}</span>
-      <div class="tests-tile-copy"><h3 class="text-body-base font-semibold" id="tests-tile-${esc(f.id)}">${esc(f.title)}</h3>${desc ? `<p class="text-body-small text-muted-foreground tests-tile-desc" title="${esc(desc)}">${esc(desc)}</p>` : ''}</div>
-      <div class="tests-tile-tags"><span class="badge badge-secondary">Grade ${esc(f.grade)}</span><span class="badge badge-secondary">${esc(f.subject)}</span>${f.demo ? '<span class="badge badge-outline">Demonstration</span>' : ''}</div>
-      <div class="tests-tile-facts text-body-small"><span>${svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h6"/>')}${qs} ${qs === 1 ? 'item' : 'items'}</span>${qs ? `<span title="Estimated at about 2 minutes per item">${svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>')}<span class="sr-only">Estimated </span>~${minutes} min</span>` : ''}</div>
-      ${ev ? `<div class="tests-tile-fit"><p class="text-body-small font-semibold">${esc(fit)}</p>${ev.gap ? `<p class="text-body-small text-muted-foreground">${esc(ev.gap)}</p>` : ''}</div>` : ''}
-      ${action}
+    const questions=f.questions||f.items||[], qs=questions.length, ev=opts.ev;
+    const eye=svg('<circle cx="12" cy="12" r="3"/><path d="M2.1 12a10.8 10.8 0 0 1 19.8 0 10.8 10.8 0 0 1-19.8 0Z"/>');
+    const layers=svg('<path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/>');
+    const target=svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>');
+    const pencil=svg('<path d="m16 3 5 5-12 12-6 1 1-6Z"/><path d="m14 5 5 5"/>');
+    const levels=[...new Set(questions.map(q=>Number(q.dok||E().qDok(q))))].filter(x=>x>=1&&x<=4).sort((a,b)=>a-b);
+    const dok=levels.length?'DOK '+(levels.length>1&&levels.every((x,k)=>x===levels[0]+k)?levels[0]+'–'+levels.at(-1):levels.join(', ')):'DOK not recorded';
+    const matched=ev?Math.min(qs,new Set(ev.rows.flatMap(r=>r.items||[])).size):0;
+    const matchPct=qs?Math.round(100*matched/qs):0;
+    const lifecycle=f.lifecycle||'Ready', draft=lifecycle==='Draft'&&!f.readOnly, editDraft=draft&&!opts.forcePreview, subject=({Mathematics:'Math',English:'ELA'}[f.subject]||f.subject||'');
+    const info='<div class="cap-test-card-facts'+(ev?' is-match':'')+'"><span>'+layers+' '+qs+' '+(qs===1?'item':'items')+'</span><span class="separator" aria-hidden="true"></span><span>'+target+' '+esc(dok)+'</span></div>';
+    return `<li><article class="card${state.evalId===f.id?' card-selected':''}" aria-labelledby="tests-tile-${esc(f.id)}"><div class="card-content cap-test-compact${ev?' cap-test-intent-card':''}">
+      <div class="cap-test-card-top"><span class="text-body-small text-muted-foreground">${f.banked?(f.readOnly?'Saved test (read-only)':'Created by me'):'Cognia (read-only)'}</span><span class="badge badge-${draft?'warning':'success'}"><span class="cap-test-status-dot" aria-hidden="true"></span>${esc(lifecycle)}</span></div>
+      <div class="cap-test-card-title"><h3 class="text-subheading font-semibold" id="tests-tile-${esc(f.id)}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground">${['Grade '+f.grade,subject,f.standard].filter(Boolean).map(esc).join(', ')}</p></div>
+      ${ev?`<div class="cap-test-match-detail" data-match-tone="${matchPct>=80?'success':matchPct>=50?'warning':'destructive'}"><div class="cap-test-match-head"><strong>${matchPct}%</strong><span class="text-body-base text-muted-foreground">intent match</span></div><div class="cap-test-segments" role="img" aria-label="${matchPct}% of items match your intent">${Array.from({length:qs},(_,k)=>'<span class="'+(k<matched?'is-match':'')+'"></span>').join('')}</div><p class="text-body-small text-muted-foreground">${matched} of ${qs} items match</p></div><div class="separator"></div>${info}`:` ${info}`}
+      <button type="button" class="btn btn-ghost bg-secondary" ${editDraft?'data-use-banked':'data-eval-test'}="${esc(f.id)}" aria-label="${editDraft?'Continue editing':'Preview'} ${esc(f.title)}">${editDraft?pencil:eye} ${editDraft?'Continue editing':'Preview test'}</button>
     </div></article></li>`;
   }
 
   // 3 and 4: recommended tests, the overall match summary and the evaluation panel.
   function recommended(list) {
     const i = intent(), r = E().rankTests(i, list);
-    const summary = r.anyStrong ? '' : `<div class="alert ${r.matches.length ? 'alert-warning' : 'alert-info'}" role="status">${icons.warn}<div class="alert-title">${r.matches.length ? 'No existing test covers your full objective' : 'No test on this topic yet'}</div><div class="alert-description ib-alert-body"><p class="text-body-small">${esc(r.summary)}</p><div class="ib-inline-actions">${r.matches.length ? `<button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(r.matches[0].test.id)}">Adapt the closest test</button>` : ''}<a class="btn btn-outline btn-sm" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find items</a><button type="button" class="btn btn-outline btn-sm" data-create-test data-intent-create>Create a new test</button><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Refine your intent</button></div></div></div>`;
+    const summary = r.matches.some(ev=>suitability(E().profile(i,ev.test)).ready) ? '' : `<div class="alert ${r.matches.length ? 'alert-warning' : 'alert-info'}" role="status">${icons.warn}<div class="alert-title">${r.matches.length ? 'Review suitability before choosing a test' : 'No test on this topic yet'}</div><div class="alert-description ib-alert-body"><p class="text-body-small">${esc(r.matches.length?"Focus coverage alone does not confirm suitability. Check the standard, evidence and required thinking.":r.summary)}</p><div class="ib-inline-actions">${r.matches.length ? `<button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(r.matches[0].test.id)}">Adapt the closest test</button>` : ''}<a class="btn btn-outline btn-sm" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find items</a><button type="button" class="btn btn-outline btn-sm" data-create-test data-intent-create>Create a new test</button><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Refine your intent</button></div></div></div>`;
     const cards = r.matches.map(ev => card(ev)).join('');
     return {summary, cards, count:r.matches.length, empty:!r.matches.length};
   }
   function card(ev) { return tile(ev.test, {ev}); }
   function evaluation(list) {
     const f = state.evalId && list.find(t => t.id === state.evalId);
-    if (!f || !complete()) return '';
-    const ev = E().evaluateTest(intent(), f), tone = {strong:'alert-success', usable:'alert-success', partial:'alert-warning', none:'alert-warning'}[ev.fit];
+    if (!f) return '';
+    if (!complete() || f.banked) return `<section class="card tests-eval" id="tests-eval"><div class="card-content ib-intent-content"><div class="ib-summary-head"><h2 class="text-body-base font-semibold" id="tests-eval-title">${esc(f.title)}</h2><button class="btn btn-ghost btn-icon" data-eval-close aria-label="Close test preview">${icons.close}</button></div><p class="text-body-small text-muted-foreground">Grade ${esc(f.grade)} &nbsp; ${esc(f.subject)}</p><p class="text-body-small">${esc(f.description||'')}</p><dl class="ib-preview-details"><div><dt>Standard</dt><dd>${esc(f.standard||'Not recorded')}</dd></div><div><dt>Difficulty</dt><dd>DOK ${esc(f.dok||'Not recorded')}</dd></div><div><dt>Items</dt><dd>${(f.questions||f.items||[]).length}</dd></div></dl><h3 class="text-body-base font-semibold">Items</h3><div class="item-group item-group-divided">${(f.questions||f.items||[]).map((q,k)=>`<div class="item text-body-small">${k+1}. ${esc(q.stem||q.prompt||q.question||q.title||'Item')}</div>`).join('')}</div><div class="ib-preview-actions"><a class="btn" href="${esc(ctx.testUrl(f.id))}">Open full test</a></div></div></section>`;
+    const p=E().profile(intent(),f), ev=p.ev, fit=suitability(p), tone=fit.ready?'alert-success':'alert-warning';
     const status = r => r.status === 'covered' ? 'Covered by ' + r.n + ' items' : r.status === 'limited' ? 'Limited evidence, 1 item' : 'Not covered';
     return `<section class="card tests-eval" id="tests-eval" aria-labelledby="tests-eval-title"><div class="card-content ib-intent-content">
-      <div class="ib-summary-head"><div class="ib-summary-copy"><p class="text-body-small text-muted-foreground">Test evaluation</p><h2 class="text-body-base font-semibold" id="tests-eval-title">${esc(f.title)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-eval-close aria-label="Close test evaluation">${icons.close}</button></div>
-      <div class="alert ${tone}">${ev.fit === 'partial' || ev.fit === 'none' ? icons.warn : icons.ok}<div class="alert-title">${esc(ev.verdict[0])}</div><div class="alert-description">${esc(ev.verdict[1])}</div></div>
+      <div class="ib-summary-head"><div class="ib-summary-copy"><p class="text-body-small text-muted-foreground">Test preview</p><h2 class="text-body-base font-semibold" id="tests-eval-title">${esc(f.title)}</h2></div><button type="button" class="btn btn-ghost btn-icon" data-eval-close aria-label="Close test evaluation">${icons.close}</button></div>
+      <div class="alert ${tone}">${fit.ready?icons.ok:icons.warn}<div class="alert-title">${fit.label}</div><div class="alert-description">${esc(fit.ready?'Focus, standard, evidence and cognitive demand match your intent.':fit.reasons.join('; ')+'.')}</div></div>
       <div class="ib-summary-copy"><h3 class="text-body-small font-semibold">What it measures</h3><p class="text-body-small">${esc(ev.measures)}</p></div>
       <div class="ib-summary-copy"><h3 class="text-body-small font-semibold">Why it’s relevant</h3><p class="text-body-small">${esc(ev.why)}</p></div>
       ${E().coverageHtml(E().profile(intent(), f), esc, {covered:icons.covered, limited:icons.limited, none:icons.none})}
       ${ev.gap ? `<div class="ib-summary-copy"><h3 class="text-body-small font-semibold">What it may miss</h3><p class="text-body-small">${esc(ev.gap)}</p></div>` : ''}
       <dl class="ib-preview-details"><div><dt class="text-body-small text-muted-foreground">Grade and subject</dt><dd class="text-body-small">Grade ${esc(f.grade)} ${esc(f.subject)}</dd></div><div><dt class="text-body-small text-muted-foreground">Items and points</dt><dd class="text-body-small">${ev.questions} items, ${ev.marks} points</dd></div><div><dt class="text-body-small text-muted-foreground">Evidence it gives</dt><dd class="text-body-small">${esc(ev.formats)}</dd></div><div><dt class="text-body-small text-muted-foreground">Difficulty</dt><dd class="text-body-small">${esc(ev.difficulty || 'Not recorded')}</dd></div><div><dt class="text-body-small text-muted-foreground">Standard</dt><dd class="text-body-small">${esc(f.standard)} ${esc(E().stdTitles[f.standard] || '')}</dd></div><div><dt class="text-body-small text-muted-foreground">Duration</dt><dd class="text-body-small">Not recorded</dd></div></dl>
       <p class="text-body-small text-muted-foreground">Coverage is matched from each item’s wording and format. It shows what the test asks about, not how well it measures it.${f.demo ? ' This is a demonstration test.' : ''}</p>
-      <div class="ib-preview-actions"><a class="btn btn-ghost" href="${esc(ctx.testUrl(f.id))}">View items</a><a class="btn btn-ghost" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find more items</a><button type="button" class="btn btn-outline" data-adapt-test="${esc(f.id)}">Adapt test</button><button type="button" class="btn" data-start-form="${esc(f.id)}" data-intent-use="${esc(f.id)}">Use test</button></div>
+      <div class="ib-preview-actions"><a class="btn btn-ghost" href="${esc(ctx.testUrl(f.id))}">View items</a><a class="btn btn-ghost" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find more items</a><button class="btn btn-outline" data-save-preview-test="${esc(f.id)}">Save for later</button><button type="button" class="btn" data-start-form="${esc(f.id)}" data-intent-use="${esc(f.id)}">Use test</button></div>
     </div></section>`;
   }
 
@@ -119,7 +129,12 @@
       ctx.useRecommended(); ctx.rerender();
       setTimeout(() => { state.loading = false; ctx.rerender(); }, 450);
     });
-    root.addEventListener('input', e => { if (e.target.id === 'tests-intent-text') state.draft = e.target.value; });
+    root.addEventListener('input', e => { if (e.target.id === 'tests-intent-text') { state.draft = e.target.value; const clear=e.target.parentElement.querySelector('.tooltip-wrap'); if(clear) clear.hidden=!state.draft; const submit=e.target.form.querySelector('button[type=submit]'); if(submit) submit.className='btn btn-lg'; } });
+    const overviewQuery = new URLSearchParams(location.search).get('intent');
+    if (overviewQuery && !state.overviewQueryHandled) {
+      state.overviewQueryHandled = true;
+      queueMicrotask(() => { const field = document.getElementById('tests-intent-text'); if (field) { field.value = overviewQuery; field.form.requestSubmit(); } });
+    }
     root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
@@ -130,7 +145,7 @@
       if (t.hasAttribute('data-intent-edit')) { state.editing = false; state.adjust = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-cancel')) { Object.assign(state, {editing:false, draft:null, askError:false}); ctx.rerender(); return; }
       if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null, dismissed:false}); ctx.applyFilters?.(null); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
-      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); state.evalId = t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
+      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); state.evalId = state.evalId === t.dataset.evalTest ? null : t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
       if (t.hasAttribute('data-eval-close')) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); return; }
       if (t.hasAttribute('data-find-items')) { handoff('find-items'); return; }
       if (t.hasAttribute('data-intent-create')) { handoff('create'); return; }

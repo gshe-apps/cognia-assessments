@@ -33,7 +33,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
  hero.querySelector(':scope>div>p')?.remove();
- const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent=libraryPreview?active(model()).title:'Review test details';const back=node('<a class="btn btn-ghost btn-icon '+(libraryPreview?'':'book-mobile-only')+'" href="'+(libraryPreview?'CAP-T21-AssessmentLibrary.dc.html':'CAP-T05-Questions.dc.html')+'" aria-label="'+(libraryPreview?'Back to tests':'Back to items')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);}
+ const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent=libraryPreview?active(model()).title:'Review test details';const back=node('<a class="btn btn-ghost btn-icon '+(libraryPreview?'':'book-mobile-only')+'" href="'+(libraryPreview?'CAP-T21-AssessmentLibrary.dc.html':'CAP-T05-Questions.dc.html')+'" aria-label="'+(libraryPreview?'Back to tests':'Back to items')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);heroTitle.after(node('<span class="badge badge-destructive booklet-work-in-progress">In progress</span>'));}
  const previewId=new URLSearchParams(location.search).get('previewTest'),previewOnly=!!previewId||libraryPreview;
  const m=previewOnly?structuredClone(model()):model();
  if(previewId){m.tests=m.tests.filter(test=>test.id===previewId);m.active=previewId;page.classList.add('booklet-modal-preview');document.documentElement.classList.add('booklet-preview-document');}
@@ -44,7 +44,7 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
  instructions.remove();
 
  /* Header actions sit left of Save as draft (teacher-flow-upgrade.js appends that button to the hero). */
- const tools=node('<div class="ad-hero-actions" role="group" aria-label="Assessment actions"><button type="button" class="btn ghost btn-ghost btn-lg rj-bank-reuse" data-bank title="Save this assessment for reuse">Bank for reuse</button></div>');
+ const tools=node('<div class="ad-hero-actions" role="group" aria-label="Assessment actions"><button type="button" class="btn ghost btn-ghost btn-lg rj-bank-reuse" data-bank title="Save this test as ready">Save as ready</button></div>');
  hero.append(tools);
  /* 20 Nov: Add another test is an outline button at the far right of the header. (Save as draft moved to the
     floating bar on 23 Nov, see teacher-flow-upgrade.js.) */
@@ -491,10 +491,10 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
    }});
  }
 
- /* Bank for reuse: the button itself becomes a green "Assessment banked" with a check. No status line under it. */
+ /* Save as ready: the button itself becomes a green "Test ready" with a check. No status line under it. */
  const bankButton=tools.querySelector('[data-bank]'),checkIcon=svg('<path d="M20 6 9 17l-5-5"/>');
- const paintBanked=()=>{bankButton.disabled=false;bankButton.dataset.banked='1';bankButton.classList.add('ad-banked');bankButton.title='Click to remove it from your banked assessments';bankButton.innerHTML=checkIcon+'Assessment banked';document.getElementById('ef-bank-status')?.remove()};
- const paintUnbanked=()=>{bankButton.disabled=false;delete bankButton.dataset.banked;bankButton.classList.remove('ad-banked');bankButton.title='Save this assessment for reuse';bankButton.textContent='Bank for reuse';document.getElementById('ef-bank-status')?.remove()};
+ const paintBanked=()=>{bankButton.disabled=false;bankButton.dataset.banked='1';bankButton.classList.add('ad-banked');bankButton.title='Click to remove Ready status';bankButton.innerHTML=checkIcon+'Test ready';document.getElementById('ef-bank-status')?.remove()};
+ const paintUnbanked=()=>{bankButton.disabled=false;delete bankButton.dataset.banked;bankButton.classList.remove('ad-banked');bankButton.title='Save this test as ready';bankButton.textContent='Save as ready';document.getElementById('ef-bank-status')?.remove()};
  const bankedId=()=>'assessment-'+m.tests.map(x=>x.id).join('-')+'-banked';
  try{if(JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]').some(e=>e.id===bankedId()))paintBanked()}catch{}
  bankButton.addEventListener('click',e=>{if(bankButton.dataset.banked){e.stopPropagation();try{const archive=JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1')||'[]');localStorage.setItem('cogniaAssessmentArchiveV1',JSON.stringify(archive.filter(x=>x.id!==bankedId())));const work=JSON.parse(localStorage.getItem('cogniaAssessmentWork')||'{}');delete work.banked;localStorage.setItem('cogniaAssessmentWork',JSON.stringify(work))}catch{}paintUnbanked();return}host.rjPersist?.();setTimeout(()=>{if(!e.defaultPrevented)paintBanked()})});

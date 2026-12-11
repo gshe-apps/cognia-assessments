@@ -299,7 +299,7 @@
    }
 
    // 1 Dec: the Items search is a plain text search (no bank dropdown); banks are chosen in the Filters pop-up.
-   const search=element(`<div class="search search-md ib-item-search" role="search">${icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />').replace('<svg','<svg class="search-icon"')}<input class="input search-input" type="search" id="ib-item-search" placeholder="Search items" aria-label="Search items" autocomplete="off"></div>`);
+   const search=element(`<div class="search search-md ib-item-search" role="search">${icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />').replace('<svg','<svg class="search-icon"')}<input class="input search-input" type="search" id="ib-item-search" placeholder="Search by keyword or standard" aria-label="Search items" autocomplete="off"></div>`);
    const searchInput=search.querySelector('input');
    searchInput.addEventListener('input',()=>instance.setState({ibQ:searchInput.value,ibSel:null,ibPage:0}));
    const dropdown={field:search,selection:document.createComment(''),refresh(){if(searchInput.value!==(instance.state?.ibQ||''))searchInput.value=instance.state?.ibQ||'';}};
@@ -409,24 +409,21 @@
     dropdown.refresh();
     syncItemTabs();
     const layout=document.querySelector('.ib-table-layout'),isOpen=layout?.classList.contains('ib-preview-open');
-    if(previousLayout&&wasOpen!==isOpen&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&window.innerWidth>800){
-     const timing={duration:200,easing:'ease'};
-     previewAnimations.push(layout.animate([{gridTemplateColumns:previousColumns,columnGap:previousGap},{gridTemplateColumns:getComputedStyle(layout).gridTemplateColumns,columnGap:getComputedStyle(layout).columnGap}],timing));
-     if(isOpen){const preview=layout.querySelector('#ib-preview-panel');previewAnimations.push(preview.animate([{transform:'translateX(32px)',opacity:0},{transform:'translateX(0)',opacity:1}],timing));}
-     else if(outgoing&&previousRect){
-      outgoing.removeAttribute('id');outgoing.querySelectorAll('[id]').forEach(node=>node.removeAttribute('id'));outgoing.setAttribute('aria-hidden','true');outgoing.inert=true;
-      outgoing.classList.remove('ib-slide-preview');Object.assign(outgoing.style,{position:'fixed',top:previousRect.top+'px',left:previousRect.left+'px',width:previousRect.width+'px',height:previousRect.height+'px',margin:'0',paddingTop:'16px',zIndex:'10',pointerEvents:'none'});
-      document.querySelector('.item-bank-page').append(outgoing);departingPreview=outgoing;
-      const animation=outgoing.animate([{transform:'translateX(0)',opacity:1},{transform:'translateX(32px)',opacity:0}],timing);previewAnimations.push(animation);animation.finished.then(()=>outgoing.remove(),()=>outgoing.remove());
-     }
-    }
-    if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
+    if(isOpen&&!wasOpen)requestAnimationFrame(()=>document.querySelector('#ib-preview-panel [aria-label="Close item preview"]')?.focus({preventScroll:true}));
+    if(wasOpen&&!isOpen)requestAnimationFrame(()=>document.querySelector('[data-preview-item="'+instance.state?.ibSel+'"]')?.focus({preventScroll:true}));
+    document.body.classList.toggle('ib-drawer-active',!!isOpen);
+        if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
     if(active.matches('[data-select-item]'))document.querySelector('[data-select-item="'+active.dataset.selectItem+'"]')?.focus({preventScroll:true});
     if(active.matches(tabSelector))document.getElementById(active.id)?.focus({preventScroll:true});
    };
    window.capSelectItemSource=source=>{selected.clear();selected.add(source==='mine'?'mine-items':'cognia-all-math');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}instance.setState({ibSource:source,ibBanks:[...selected],ibSel:null,ibQ:'',ibF:{},ibMs:null});};
    document.addEventListener('keydown',event=>{const tab=event.target.closest('[data-item-source]');if(!tab||!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();const source=event.key==='Home'?'library':event.key==='End'?'mine':tab.dataset.itemSource==='mine'?'library':'mine';window.capSelectItemSource(source);document.querySelector('[data-item-source="'+source+'"]')?.focus();});
-   instance.setState({ibBanks:[...selected],ibSource:initialSource,ibPreviewOpen:sourceQuery.get('preview')==='1'});
+   document.addEventListener('keydown',event=>{
+    const panel=document.querySelector('#ib-preview-panel[role="dialog"]');if(!panel)return;
+    if(event.key==='Escape'){event.preventDefault();instance.setState({ibPreviewOpen:false});return;}
+    if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(!first)return;if(event.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){event.preventDefault();first.focus();}}
+   });
+   instance.setState({ibBanks:[...selected],ibSource:initialSource,ibQ:sourceQuery.get('search')||'',ibPreviewOpen:sourceQuery.get('preview')==='1'});
    const bankQuestion=item=>({...item,id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject});
    function newAssessmentWithItem(selection){
     const items=Array.isArray(selection)?selection:[selection],groups=new Map();

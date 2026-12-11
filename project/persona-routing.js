@@ -31,6 +31,11 @@
    const now = active();
    // Remember an admin persona found from the page, so Home opens as the same administrator.
    if (!fixed && (now === 'district' || now === 'school' || now === 'educator') && stored() !== now) save(now);
+   if (now && !/CAP-T01-|CAP-T13-/.test(file)) {
+     const brand=document.querySelector(".hubbrand, .shell-brand, .brand");
+     if(brand && !brand.querySelector("[data-current-role]")) {const label=document.createElement("span");label.className="badge badge-secondary";label.dataset.currentRole="";label.textContent="Viewing as "+NAMES[now];brand.append(label);}
+     document.querySelectorAll(".acctplan").forEach(panel=>{if(!panel.querySelector("[data-role-info]")){panel.replaceChildren();const info=document.createElement("p");info.className="text-body-small";info.dataset.roleInfo="";info.textContent=now==="educator"?"Browse items, build tests and schedule assessments.":"Manage your "+NAMES[now].toLowerCase()+" workspace.";panel.append(info);}});
+   }
    for (const link of document.querySelectorAll('.roleopt')) {
      const title = link.querySelector('strong');
      if (!link.dataset.persona && title) { const p = BY_TITLE[title.textContent.trim().toLowerCase()]; if (p) link.dataset.persona = p; }

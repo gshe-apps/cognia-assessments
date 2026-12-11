@@ -250,41 +250,34 @@
  // ---------- Learner performance ----------
  function learnerView(M, name) {
   const l = M.learners.find(x => x.name === name);
-  if (!l) return `${back(url(), 'Back to ' + M.title)}<p class="text-body-small">This learner has no result on this assessment.</p>`;
-  const g = STATUS[params.get('insight')] ? params.get('insight') : l.group;
-  const sk = g === 'extend' ? M.target : (M.skill(params.get('skill')) && l.by[params.get('skill')].status === g ? M.skill(params.get('skill')) : M.skills.find(x => l.by[x.key].status === g) || M.target);
-  const first = l.name.split(' ')[0], st = key => l.by[key].status;
-  const groupList = g === 'extend' ? M.proficient : M.inSkill(g, sk.key), others = groupList.filter(x => x.name !== l.name).length;
-  const shown = list => list.map(x => lower(x.name)).join(' and ');
-  const prof = M.skills.filter(x => st(x.key) === 'extend'), gaps = M.skills.filter(x => st(x.key) === 'support'), missing = M.skills.filter(x => st(x.key) === 'evidence');
-  const isUc = M.uc && M.uc.learners.includes(l);
-  const story = g === 'support' ? `${first} ${prof.length ? 'demonstrated ' + shown(prof) : 'has not yet demonstrated the skills assessed'} but struggles with ${gapOf(M, sk)}.`
-   : g === 'evidence' ? `${first} has too few scored responses on ${lower(sk.name)} to judge. ${l.unscored ? plural(l.unscored, 'response') + ' still to be scored.' : ''}`
-   : `${first} demonstrated proficiency on ${shown(prof)}.`;
-  const t = l.by[M.target.key];
-  const rows = M.skills.map(x => `<tr><td><span class="font-semibold">${esc(x.std)}</span><br><span class="text-muted-foreground">${esc(x.name)}</span></td><td>${l.by[x.key].max ? `${l.by[x.key].pts} of ${l.by[x.key].max} points` : 'No scored responses'} · ${l.by[x.key].scoredItems} of ${x.idx.length} items scored</td><td>${badge(st(x.key))}</td></tr>`).join('');
-  const marks = M.items.map(i => ({...i, mark:l.scored[i.k] ? `${l.row[i.k]} of ${i.marks}` : 'Not scored', show:!l.scored[i.k] ? '' : l.row[i.k] < i.marks ? i.pattern : ''}));
-  const list = (label, arr) => `<div><dt class="text-body-small font-semibold">${label}</dt><dd class="text-body-small">${arr.length ? esc(arr.map(x => `${x.name} (${x.std})`).join(', ')) : 'None'}</dd></div>`;
-  return `${back(url({insight:g, skill:g === 'extend' ? null : sk.key}), 'Back to class performance')}
-   <header class="ri-title"><h1 class="text-heading font-semibold">Learner performance: ${esc(l.name)}</h1><p class="text-body-small text-muted-foreground">${esc(M.cls)} · ${esc(M.subject)} · ${esc(M.title)}</p></header>
-   <div class="ri-tiles">${tile('Assessment score', l.pct + '%', `${l.points} of ${l.scoredMax} scored points`)}${tile('Target Standard', t.pct == null ? '—' : t.pct + '%', esc(M.target.std + ', ' + lower(M.target.name)))}${tile('Evidence', plural(M.items.length - l.unscored, 'item') + ' scored', l.unscored ? plural(l.unscored, 'response') + ' not scored yet' : 'Scoring complete')}</div>
-   <section class="card" aria-labelledby="ri-lgap-title"><div class="card-content ri-section">
-    <span>${badge(g)}${isUc ? ' ' + ucBadge : ''}</span>
-    <h2 class="text-body-base font-semibold" id="ri-lgap-title">${esc(g === 'extend' ? 'Proficiency demonstrated' : sk.name)}</h2>
-    <p class="text-body-small">${esc(story)}</p>
-    ${isUc ? `<p class="text-body-small">${esc(first)} scored full marks on a Test that was ${pctList(M.mix.dok)}. Further evidence may show whether ${esc(first)} can apply this to more complex problems.</p>` : ''}
-    ${others > 0 && g !== 'extend' ? `<p class="text-body-small font-semibold">${others} other learner${others === 1 ? ' shares' : 's share'} this ${g === 'support' ? 'gap' : 'need'}. Use one targeted follow-up for the group.</p>` : ''}
-    <div class="ri-actions">${g === 'extend' && !isUc ? '' : `<button type="button" class="btn" data-ri-follow="${g}" data-ri-skill="${esc(sk.key)}"${isUc ? ' data-ri-uc="1"' : ''}>${g === 'extend' ? 'Explore enrichment for the group' : others > 0 ? (g === 'support' ? 'Create follow-up' : 'Assess understanding') + ' for the group' : g === 'support' ? 'Create follow-up' : 'Assess understanding'}</button>`}${g === 'extend' && !isUc ? '' : `<button type="button" class="btn btn-outline" data-ri-follow="${g}" data-ri-skill="${esc(sk.key)}" data-ri-only="${esc(l.name)}">Just for ${esc(first)}</button>`}<a class="btn btn-outline" href="${esc(url({insight:g, skill:g === 'extend' ? null : sk.key}))}">View group</a></div>
-   </div></section>
-   <section class="card" aria-labelledby="ri-lsum-title"><div class="card-content ri-section"><h2 class="text-body-base font-semibold" id="ri-lsum-title">Performance by Standard</h2>
-    <dl class="ri-tiles">${list('Proficiency demonstrated', prof)}${list('Gaps', gaps)}${list('Insufficient evidence', missing)}</dl>
-    <div class="table-wrap"><table class="table"><caption class="sr-only">Performance by Standard</caption><thead><tr><th>Standard and skill</th><th>Evidence</th><th>Status</th></tr></thead><tbody>${rows}</tbody></table></div>
-   </div></section>
-   <section class="card" aria-labelledby="ri-litems-title"><div class="card-content ri-section"><h2 class="text-body-base font-semibold" id="ri-litems-title">Item evidence</h2>
-    ${itemTable(M, marks, {std:true, markCol:true, caption:'Marks on each item'})}
-   </div></section>${note(M)}`;
+  if (!l) return `<p class="text-body-small">This learner has no result on this assessment.</p>`;
+  const events = [...(cal().resultEvents || []), ...(cal().historyEvents || []), M.e];
+  const history = [...new Map(events.map(e => [e.id,e])).values()].map(model).filter(x => x && x.cls === M.cls && x.subject === M.subject && x.learners.some(y => y.name === name)).sort((a,b) => a.e.date - b.e.date);
+  const by = new Map();
+  history.forEach(h => { const learner=h.learners.find(y=>y.name===name); h.standards.forEach(code => {
+   const items=h.items.filter(i=>i.std===code), scored=items.filter(i=>learner.scored[i.k]), max=scored.reduce((n,i)=>n+i.marks,0), pts=scored.reduce((n,i)=>n+learner.row[i.k],0);
+   if (!by.has(code)) by.set(code,[]); by.get(code).push({h,learner,items,pct:max?Math.round(pts/max*100):null});
+  }); });
+  const stds=[...by.entries()].map(([code,rows])=>({code,rows,label:rows[rows.length-1].h.title}));
+  const selected=stds.find(x=>x.code===params.get('standard')) || stds.find(x=>x.code===M.target.std) || stds[0];
+  const focus= M.skill(params.get('skill')) || M.skills.find(x=>x.std===selected?.code && l.by[x.key].status==='support') || M.skills.find(x=>x.std===selected?.code && l.by[x.key].status==='evidence') || M.skills.find(x=>x.std===selected?.code) || M.target;
+  const g=l.by[focus.key].status, group=M.inSkill(g,focus.key);
+  const colors=['accent-400','success','chart-3','accent-300'];
+  const W=720,H=200,left=40,right=62,top=12,bottom=28,plot=W-left-right,ph=H-top-bottom, rows=16, cols=54, cw=plot/cols,ch=ph/rows;
+  const dates=[...new Set(history.map(h=>h.e.date.getTime()))], x=h=>left+plot*(dates.indexOf(h.e.date.getTime())+.5)/Math.max(1,dates.length);
+  const blocks=Array.from({length:cols},(_,i)=>Array.from({length:rows},(_,j)=>`<rect class="rh-block" x="${left+i*cw}" y="${top+j*ch}" width="${cw-2}" height="${ch-2}" rx="1"/>`).join('')).join('');
+  const labels=[0,50,100].map(v=>`<text class="rh-perf-axis" x="33" y="${top+ph*(1-v/100)+4}" text-anchor="end">${v}%</text>`).join('');
+  const marks=stds.map((st,i)=>{const pts=st.rows.filter(r=>r.pct!=null), last=pts.at(-1); return `<g data-learner-series="${i}" class="rh-growth-line is-${colors[i%colors.length]}">${pts.map(r=>`<g><title>${esc(r.h.title)}: ${r.pct}%</title>${Array.from({length:4},(_,j)=>`<rect class="rh-growth-tag" x="${x(r.h)+(j-2)*cw}" y="${top+ph*(1-r.pct/100)-ch/2}" width="${cw-2}" height="${ch-2}" rx="1"/>`).join('')}</g>`).join('')}${last?`<text class="rh-perf-axis" x="${Math.min(W-35,x(last.h)+2*cw)}" y="${top+ph*(1-last.pct/100)-5}">${last.pct}%</text>`:''}</g>`;}).join('');
+  const axis=history.filter((h,i)=>i===0 || i===history.length-1 || (i%Math.ceil(history.length/4)===0)).map(h=>`<text class="rh-perf-axis" x="${x(h)}" y="${H-5}" text-anchor="middle">${h.e.date.toLocaleDateString('en-US',{month:'short'})}</text>`).join('');
+  const portrait=Array.from(name).reduce((n,c)=>n+c.charCodeAt(0),0)%10;
+  const needRows=M.skills.slice().sort((a,b)=>['support','evidence','extend'].indexOf(l.by[a.key].status)-['support','evidence','extend'].indexOf(l.by[b.key].status));
+  return `<header class="ri-learner-head"><div class="results-hub-person"><span class="avatar avatar-lg rh-portrait"><img src="assets/avatars/learner-portraits-atlas.png" alt="" width="1983" height="793" style="--portrait-column:${portrait%5};--portrait-row:${Math.floor(portrait/5)}"></span><div class="ri-title"><h1 class="text-heading font-semibold">${esc(name)}</h1><p class="text-body-small text-muted-foreground">${esc(M.cls)}, ${esc(M.subject)}</p></div></div><a class="btn btn-outline" href="${esc(url({insight:g,skill:focus.key}))}">View class evidence</a></header>
+   <div class="ri-columns ri-learner-grid"><section class="card ri-learner-chart"><div class="card-content ri-section"><h2 class="text-heading font-semibold">Progress by Standard</h2><div class="rh-growth-controls">${stds.map((st,i)=>`<label class="rh-growth-std"><input type="checkbox" class="checkbox" data-learner-series-toggle="${i}" checked><span class="rh-growth-key is-${colors[i%colors.length]}"></span><span class="text-body-small">${esc(st.label)}</span></label>`).join('')}</div><svg class="rh-growth-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Learner scores by Standard over time">${blocks}${labels}${marks}${axis}</svg></div></section>
+   <section class="card"><div class="card-content ri-section"><h2 class="text-heading font-semibold">Learning needs</h2><p class="text-body-small text-muted-foreground">Prioritised for this learner</p><div class="item-group item-group-divided">${needRows.map(sk=>`<a class="btn btn-ghost ri-need-row ${sk.key===focus.key?'card-selected':''}" href="${esc(url({learner:name,standard:sk.std,skill:sk.key}))}"><span class="item-media-icon" aria-hidden="true">${l.by[sk.key].status==='support'?'↓':l.by[sk.key].status==='evidence'?'?':'✓'}</span><span class="ri-title"><span class="text-body-base font-semibold">${esc(sk.name)}</span><span class="text-body-small">${esc(l.by[sk.key].status==='support'?gapOf(M,sk):l.by[sk.key].status==='evidence'?'Too few scored responses.':'Proficiency demonstrated.')}</span></span>${badge(l.by[sk.key].status)}</a>`).join('')}</div></div></section>
+   <section class="ri-section"><h2 class="text-heading font-semibold">Selected Standard evidence</h2><div class="ri-standard-control"><select class="select select-md" aria-label="Selected Standard" data-learner-standard>${stds.map(st=>`<option value="${esc(resultsUrl(st.rows.at(-1).h,{learner:name,standard:st.code}))}" ${st===selected?'selected':''}>${esc(st.label)}</option>`).join('')}</select><span class="text-body-small text-muted-foreground">${selected?.rows.length || 0} assessments</span></div><div class="table-wrap"><table class="table"><thead><tr><th>Assessment</th><th>Date</th><th>Score</th><th>Response pattern</th><th></th></tr></thead><tbody>${(selected?.rows||[]).map(r=>`<tr><td>${esc(r.h.title)}</td><td>${esc(r.h.date)}</td><td>${r.pct==null?'Not scored':r.pct+'%'}</td><td><div class="ri-response-pattern">${r.items.map(i=>`<span class="badge badge-${!r.learner.scored[i.k]?'secondary':r.learner.row[i.k]===i.marks?'success':r.learner.row[i.k]>0?'warning':'destructive'}" title="${esc(i.name)}: ${!r.learner.scored[i.k]?'Not scored':r.learner.row[i.k]+' of '+i.marks}">${!r.learner.scored[i.k]?'?':r.learner.row[i.k]===i.marks?'✓':r.learner.row[i.k]>0?'~':'×'}</span>`).join('')}</div></td><td><a class="btn btn-ghost btn-sm" href="${esc(resultsUrl(r.h,{learner:name,standard:selected.code,responses:'1'}))}#ri-item-responses">View responses →</a></td></tr>`).join('')}</tbody></table></div><p class="text-body-small text-muted-foreground">✓ Full marks, ~ Partial marks, × Incorrect, ? Not scored. Missing evidence does not indicate low proficiency.</p></section>
+   <section class="card"><div class="card-content ri-section"><h2 class="text-heading font-semibold">Recommended next step</h2><p>${g==='support'?`Reassess ${esc(gapOf(M,focus))} after targeted instruction.`:g==='evidence'?`Collect more evidence on ${esc(focus.name)}.`:'Continue instruction or assess deeper reasoning if appropriate.'}</p><div><button type="button" class="btn" data-ri-follow="${g}" data-ri-skill="${esc(focus.key)}" data-ri-only="${esc(name)}">${g==='support'?'Create follow-up':g==='evidence'?'Assess understanding':'Explore enrichment'}</button></div><a class="btn btn-ghost" href="${esc(url({insight:g,skill:focus.key}))}">View ${group.length} learners with ${g==='support'?'shared gap':'similar evidence'} →</a></div></section></div>
+   ${params.get('responses')==='1'?`<section class="card"><div class="card-content ri-section"><h2 id="ri-item-responses" class="text-heading font-semibold">Item responses</h2>${itemTable(M,M.items.map(i=>({...i,mark:l.scored[i.k]?`${l.row[i.k]} of ${i.marks}`:'Not scored',show:l.scored[i.k]&&l.row[i.k]<i.marks?i.pattern:''})),{std:true,markCol:true,caption:'Marks on each item'})}</div></section>`:''}`;
  }
-
  // ---------- Findings (shared with the Results overview) ----------
  // What scored evidence shows for a set of learners. Findings can overlap; each lists only its own learners.
  const resultsUrl = (M, extra) => 'CAP-T13-Results.dc.html?' + new URLSearchParams({calendarEvent:M.e.id, ...extra}).toString();
@@ -344,6 +337,10 @@
   if (!M) return;
   apply(page);
  }
+ document.addEventListener('change', event => {
+  if(event.target.matches('[data-learner-standard]')) { location.assign(event.target.value); return; }; const t=event.target.closest('[data-learner-series-toggle]');
+  if(t) document.querySelectorAll('[data-learner-series="'+t.dataset.learnerSeriesToggle+'"]').forEach(g=>g.style.display=t.checked?'':'none');
+ });
  document.addEventListener('click', event => {
   const t = event.target.closest('[data-ri-tab]');
   if (t) { tab = t.dataset.riTab; const q = new URLSearchParams(location.search); tab === 'summary' ? q.delete('rtab') : q.set('rtab', tab); history.replaceState(history.state, '', '?' + q.toString());

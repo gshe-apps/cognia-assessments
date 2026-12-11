@@ -42,8 +42,8 @@
     // Subject and grade live in Filters (Find tests sets them), so there are no detail fields here.
     let below = '';
     if (i && !state.editing) {
-      const s = !state.dismissed && e.suggest(i, pool());
-      below = i.goal && i.grade ? i.text === e.objective(i) ? '' : `<p class="text-body-small text-muted-foreground">Read as: ${esc(e.objective(i))}</p>` : s ? e.suggestHtml(s, esc) : '';
+      const s = !state.dismissed && !i.baseline && e.suggest(i, pool());
+      below = i.baseline ? '<p class="text-body-small text-muted-foreground">Browse Grade ' + esc(i.grade || i.askedGrade) + ' mathematics tests to find a suitable starting point.</p>' : i.goal && i.grade ? i.text === e.objective(i) ? '' : `<p class="text-body-small text-muted-foreground">Read as: ${esc(e.objective(i))}</p>` : s ? e.suggestHtml(s, esc) : '';
     }
     return `<section class="tests-intent-bar" aria-labelledby="tests-intent-title"><form class="tests-intent-form" id="tests-intent-form" novalidate>
       <label class="text-body-base font-semibold" id="tests-intent-title" for="tests-intent-text">What would you like to assess?</label>
@@ -123,16 +123,24 @@
       if (e.target.id !== 'tests-intent-form') return; e.preventDefault();
       const text = (document.getElementById('tests-intent-text')?.value || '').trim();
       if (!text) { state.askError = true; ctx.rerender(); focusIntent(); return; }
-      write(Object.assign({goal:'', grade:'', subject:''}, E().interpret(text, pool())));
-      ctx.applyFilters?.(intent());
+      const overviewGrade = state.overviewGrade;
+      state.overviewGrade = null;
+      const hasGrade = /grade\s*\d{1,2}|\d{1,2}(?:st|nd|rd|th)[ -]grade/i.test(text);
+      const parsed = E().interpret(overviewGrade && !hasGrade ? 'Grade ' + overviewGrade + ' ' + text : text, pool());
+      const isBaseline = /^grade\s*\d{1,2} mathematics baseline$/i.test(text);
+      write(Object.assign({goal:'', grade:'', subject:''}, parsed, {text, baseline:isBaseline}));
+      ctx.applyFilters?.(intent(), overviewGrade ? (parsed.grade || parsed.askedGrade || overviewGrade) : isBaseline ? (parsed.grade || parsed.askedGrade) : '');
       Object.assign(state, {editing:false, draft:null, askError:false, loading:true, evalId:null, dismissed:false});
       ctx.useRecommended(); ctx.rerender();
       setTimeout(() => { state.loading = false; ctx.rerender(); }, 450);
     });
     root.addEventListener('input', e => { if (e.target.id === 'tests-intent-text') { state.draft = e.target.value; const clear=e.target.parentElement.querySelector('.tooltip-wrap'); if(clear) clear.hidden=!state.draft; const submit=e.target.form.querySelector('button[type=submit]'); if(submit) submit.className='btn btn-lg'; } });
-    const overviewQuery = new URLSearchParams(location.search).get('intent');
+    const overviewParams = new URLSearchParams(location.search);
+    const overviewQuery = overviewParams.get('intent');
     if (overviewQuery && !state.overviewQueryHandled) {
       state.overviewQueryHandled = true;
+      const grade = overviewParams.get('grade');
+      state.overviewGrade = /^[4-8]$/.test(grade || '') ? grade : null;
       queueMicrotask(() => { const field = document.getElementById('tests-intent-text'); if (field) { field.value = overviewQuery; field.form.requestSubmit(); } });
     }
     root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
@@ -145,7 +153,7 @@
       if (t.hasAttribute('data-intent-edit')) { state.editing = false; state.adjust = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-cancel')) { Object.assign(state, {editing:false, draft:null, askError:false}); ctx.rerender(); return; }
       if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null, dismissed:false}); ctx.applyFilters?.(null); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
-      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); state.evalId = state.evalId === t.dataset.evalTest ? null : t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
+      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); if(t.closest('#form-results')) { location.href=ctx.testUrl(t.dataset.evalTest); return; } state.evalId = state.evalId === t.dataset.evalTest ? null : t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
       if (t.hasAttribute('data-eval-close')) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); return; }
       if (t.hasAttribute('data-find-items')) { handoff('find-items'); return; }
       if (t.hasAttribute('data-intent-create')) { handoff('create'); return; }

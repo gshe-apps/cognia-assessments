@@ -10123,3 +10123,128 @@ body.ib-drawer-active{overflow:hidden}
 .first-number-line{max-width:300px;margin-inline:auto}
 .first-insight-icon{position:relative}
 .first-insight-row:not(:last-child)::before{top:calc(50% + 18px);height:calc(100% - 36px)}
+
+/* First-use Overview: grade-aware suggested assessment intent. */
+.overview-onboarding .ob-8.overview-intent-row{display:flex;gap:var(--space-3);padding:0;min-height:0;background:transparent;align-items:stretch;flex-wrap:nowrap}
+.overview-intent-field{display:flex;align-items:center;gap:var(--space-2);flex:1;min-width:0;padding:0 var(--space-2);border-radius:var(--radius-xl);background:var(--card)}
+.overview-intent-field:focus-within{outline:2px solid var(--ring);outline-offset:2px}
+.overview-intent-grade-wrap{display:flex;flex:none;align-items:center;gap:var(--space-2)}
+.overview-intent-grade-wrap::after{content:"";height:24px;width:1px;background:var(--border)}
+.overview-intent-field .overview-intent-grade{width:auto;min-width:100px;height:40px;min-height:40px;border:0;box-shadow:none;border-radius:var(--rounded-full);padding-inline:var(--space-3) var(--space-8);background-color:transparent;font-size:var(--text-body-small);font-weight:600}
+.overview-onboarding .overview-intent-field .input{flex:1;min-width:0;width:0;background:transparent;border:0;box-shadow:none;padding-inline:0;font-size:var(--text-body-small)}
+.overview-intent-field .input:focus-visible{outline:none}
+.overview-intent-field .ob-9{width:20px;height:20px;opacity:.8}
+.overview-intent-clear{width:40px;height:40px;min-height:40px;flex:none}
+.overview-intent-clear svg,.overview-restore svg{width:16px;height:16px}
+.overview-onboarding .overview-intent-row>button{height:40px;min-height:40px;flex:none}
+.overview-intent-help{min-height:32px;width:100%;display:flex;align-items:center;justify-content:center;text-align:center}
+.overview-intent-help p{margin:0}
+.overview-intent-help .overview-restore{gap:var(--space-1);min-height:32px;height:auto;padding:var(--space-1) var(--space-2);color:var(--muted-foreground);font-size:var(--text-body-small);font-weight:400;background:transparent;box-shadow:none;text-decoration:none}.overview-intent-help .overview-restore:hover{background:transparent;color:var(--foreground);text-decoration:none}
+.overview-intent-field [hidden],.overview-intent-help [hidden]{display:none}
+.overview-onboarding .overview-browse-links{justify-content:center;width:100%;margin-top:0}
+.overview-onboarding{--guide-action-color:var(--accent-300)}
+.overview-onboarding .first-guide-link{color:var(--guide-action-color)}
+.overview-onboarding .first-class-row:not(:last-child){border-bottom:1px solid color-mix(in srgb,var(--border) 68%,transparent)}
+@media(max-width:640px){.overview-onboarding .ob-8.overview-intent-row{flex-wrap:wrap}.overview-intent-field{flex-basis:100%}.overview-onboarding .overview-intent-row>button{width:100%}.overview-intent-field .overview-intent-grade{min-width:0}.overview-intent-field .ob-9{display:none}}
+
+/* Assessments: compact calendar and assignment cards, scoped to the catalogue. */
+.assessments-workspace:has(.cap-assessment-split){gap:var(--space-4)}
+.assessments-workspace .assessments-source-toolbar{gap:var(--space-3);align-items:center}
+.assessments-workspace .assessment-source-switcher .tab{height:var(--space-8);padding-inline:var(--space-3);white-space:nowrap}
+.assessment-filter-fields{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.assessment-filter-fields .field{margin:0;min-width:0}
+.assessment-filter-fields .select{min-width:112px;max-width:200px}
+.assessments-workspace .cap-assessment-split{grid-template-columns:minmax(280px,320px) minmax(0,1fr);gap:var(--space-4);margin:0;align-items:start}
+.assessments-workspace .assessment-mini-calendar{padding:0;border:0;border-radius:var(--radius-xl);background:var(--card);box-shadow:none;min-width:0}
+.assessment-calendar-content{display:grid;gap:var(--space-3);padding:var(--space-4)}
+.assessment-calendar-heading,.assessment-calendar-nav{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.assessment-calendar-nav .row{gap:var(--space-1)}
+.assessment-calendar-nav .btn{height:var(--space-8);min-height:var(--space-8);width:var(--space-8);padding:0}
+.assessment-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--space-1)}
+.assessment-calendar-weekday{text-align:center;color:var(--muted-foreground);font-size:var(--text-body-small);padding-block:var(--space-1)}
+.assessments-workspace .assessment-calendar-day{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:var(--space-1);min-width:0;min-height:var(--space-10);height:var(--space-10);padding:var(--space-1);font-size:var(--text-body-small);font-weight:400;border-radius:var(--radius);background:transparent}
+.assessments-workspace .assessment-calendar-day:hover{background:var(--secondary)}
+.assessments-workspace .assessment-calendar-day[aria-pressed="true"]{background:var(--primary);color:var(--primary-foreground);font-weight:600}
+.assessment-date-indicators{display:flex;justify-content:center;gap:var(--space-1);height:var(--space-1)}
+.assessment-date-dot{display:inline-block;width:var(--space-2);height:var(--space-2);border-radius:var(--rounded-full);flex:none}
+.assessment-date-indicators .assessment-date-dot{width:var(--space-1);height:var(--space-1)}
+.assessment-date-dot.is-scheduled{background:var(--info)}
+.assessment-date-dot.is-completed{background:var(--success)}
+.assessment-calendar-day[aria-pressed="true"] .assessment-date-dot{background:var(--primary-foreground)}
+.assessment-calendar-legend{display:flex;flex-wrap:wrap;gap:var(--space-4);color:var(--muted-foreground);font-size:var(--text-body-small)}
+.assessment-calendar-legend span{display:flex;gap:var(--space-2);align-items:center}
+.assessment-list-heading{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:var(--space-8)}
+.assessments-workspace .assessments-panel-content{gap:var(--space-2)}
+.assessment-compact-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:var(--space-3)}
+.assessments-workspace .assessment-compact-card{display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-4);min-width:0;border:0;background:var(--card);border-radius:var(--radius-xl);color:var(--foreground);text-decoration:none;box-shadow:none;transition:transform 200ms,box-shadow 200ms,background-color 200ms}
+.assessments-workspace .assessment-compact-card:hover,.assessments-workspace .assessment-compact-card:focus-visible{box-shadow:var(--shadow-md);transform:translateY(calc(-1 * var(--space-1)));background:var(--card)}
+.assessment-compact-top,.assessment-compact-footer{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.assessment-compact-top .badge{flex:none}
+.assessment-compact-card h3{font-size:var(--text-body-base);line-height:1.5;overflow-wrap:anywhere}
+.assessment-compact-context{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
+.assessment-compact-context span,.assessment-compact-footer span{display:inline-flex;align-items:center;gap:var(--space-1)}
+.assessment-compact-context svg,.assessment-compact-footer svg{width:var(--space-4);height:var(--space-4);color:var(--muted-foreground);flex:none}
+.assessment-compact-standards{display:flex;gap:var(--space-1);flex-wrap:wrap}
+.assessment-compact-footer{margin-top:auto;padding-top:var(--space-2);flex-wrap:wrap}
+.assessment-compact-action{font-size:var(--text-body-small);font-weight:600;color:var(--foreground)}
+.assessment-compact-action svg{color:inherit}
+.assessments-workspace #assessment-empty{padding:var(--space-6);min-height:0}
+@media(max-width:900px){.assessments-workspace .cap-assessment-split{grid-template-columns:minmax(256px,280px) minmax(0,1fr)}}
+@media(max-width:760px){.assessments-workspace .cap-assessment-split{grid-template-columns:1fr}.assessment-filter-fields .select{max-width:100%}.assessments-workspace .assessments-source-toolbar>.popover-wrap{margin-inline-start:0}}
+@media(prefers-reduced-motion:reduce){.assessments-workspace .assessment-compact-card:is(:hover,:focus-visible){transition:none;transform:none}}
+/* New educator: baseline coverage in My classes, preserving the surrounding overview cards. */
+.overview-onboarding .first-class-card{gap:var(--space-3);border:0}
+.first-class-coverage{display:grid;gap:var(--space-3)}
+.first-class-card .first-card-summary{min-height:0;gap:var(--space-3);align-items:baseline}
+.first-class-card .first-card-summary strong{font-size:var(--text-heading);font-weight:600;line-height:1;letter-spacing:-.04em}
+.first-class-card .first-card-summary span{font-size:var(--text-body-small);font-weight:600;color:var(--muted-foreground)}
+.first-class-coverage-track{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:var(--space-1)}
+.first-class-coverage-track>span{height:var(--space-2);background:var(--secondary);border-radius:var(--radius)}
+.first-class-card .first-class-list{flex:0 1 auto;border-block:0}
+.overview-onboarding .first-class-card .first-class-row{display:flex;flex:1 0 auto;flex-wrap:nowrap;gap:var(--space-3);align-items:center;min-height:var(--space-12);padding:var(--space-1) 0;text-decoration:none;color:var(--foreground)}
+.overview-onboarding .first-class-card .first-class-row:hover{background:var(--background)}
+.first-class-card .first-class-row>strong{min-width:0;flex:1;font-size:var(--text-body-base);font-weight:600}
+.first-class-card .first-avatars{gap:0;isolation:isolate}
+.first-class-card .first-avatars img,.first-class-card .first-avatars>span{width:var(--space-8);height:var(--space-8);margin-inline-end:0;border:1px solid var(--card)}
+.first-class-card .first-avatars img+img,.first-class-card .first-avatars>span{margin-inline-start:calc(-1 * var(--space-3))}.first-class-card .first-avatars>span{position:relative;border:1px solid var(--border);background:var(--card);color:var(--foreground)}
+.first-class-arrow{width:var(--space-4);height:var(--space-4);flex:none;margin-inline-start:auto}
+.first-class-card .first-class-note{margin:0;color:var(--muted-foreground);line-height:1.5}
+@container(max-width:280px){.first-class-card .first-avatars img,.first-class-card .first-avatars>span{width:var(--space-6);height:var(--space-6)}.overview-onboarding .first-class-card .first-class-row{gap:var(--space-2)}.first-class-card .first-card-summary span{font-size:var(--text-body-small)}}
+.overview-onboarding .first-overview-cards{margin-block-start:calc(-1 * var(--space-2))}
+
+.assessments-page-heading .assessment-wip-badge{display:inline-flex;align-items:center;gap:var(--space-1)} 
+.assessment-wip-dot{width:var(--space-2);height:var(--space-2);border-radius:var(--rounded-full);background:var(--destructive);flex:none}
+/* Overview: suggested baseline test and skill coverage. */
+.overview-onboarding .first-recommendation-card,.overview-onboarding .first-skills-card{border:0}
+.first-recommendation-body,.first-skills-body{display:grid;gap:var(--space-3)}
+.first-suggested{justify-self:start;background:color-mix(in srgb,var(--accent-100) 55%,var(--card));color:var(--foreground);font-size:var(--text-body-small);font-weight:600;padding:var(--space-1) var(--space-2);border-radius:var(--radius)}
+.first-recommendation-body h3{font-size:var(--text-body-base);font-weight:600;margin:0;line-height:1.3}
+.first-test-metrics{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+.first-test-metrics>div{display:flex;align-items:baseline;gap:var(--space-2)}
+.first-test-metrics>div+div{padding-left:var(--space-4)}
+.first-test-metrics strong,.first-skills-body .first-card-summary strong{font-size:var(--text-heading);line-height:1;font-weight:600;letter-spacing:-.04em}
+.first-test-metrics span,.first-skills-body .first-card-summary span{color:var(--muted-foreground);font-size:var(--text-body-small)}
+.first-recommendation-body p,.first-skills-body p{margin:0;line-height:1.5}
+.overview-onboarding .first-recommendation-card .first-card-action{background:var(--primary);color:var(--primary-foreground)}
+.first-recommendation-card .first-card-action img{filter:brightness(0) invert(1)}
+.first-skills-body .first-card-summary{min-height:0;align-items:baseline}
+.first-skills-track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:var(--space-1)}
+.first-skills-track span{height:var(--space-3);border-radius:var(--radius)}
+.skill-0{background:var(--info)}.skill-1{background:var(--accent-400)}.skill-2{background:var(--success)}
+.first-skills-list{display:grid}
+.first-skills-list>div{display:flex;align-items:center;gap:var(--space-2);padding-block:var(--space-2);font-size:var(--text-body-small)}
+.first-skills-list>div:last-child{padding-bottom:0}
+.first-skills-list strong{font-weight:600;flex:1}
+.first-skills-list>div>span:last-child{color:var(--muted-foreground);white-space:nowrap}
+.first-skill-dot{height:var(--space-3);width:var(--space-3);border-radius:var(--rounded-full);flex:none}
+
+.first-recommendation-body{display:flex;flex-direction:column;flex:1;justify-content:space-evenly;gap:var(--space-4)}
+.first-recommendation-body .first-suggested{align-self:flex-start}
+.first-recommendation-body .first-alternatives{align-self:center;color:var(--foreground);background:color-mix(in srgb,var(--info) 10%,var(--card));border:0;transition:background-color 200ms ease}
+.first-recommendation-body .first-alternatives svg{color:var(--info)}
+.first-recommendation-body .first-alternatives:is(:hover,:focus-visible){background:color-mix(in srgb,var(--info) 17%,var(--card));text-decoration:underline}
+.first-skills-track{gap:var(--space-0-5,2px)}
+.first-skills-track span{height:var(--space-4);border-radius:var(--radius-sm)}
+.first-skills-track span:nth-child(4n+1):not(:first-child){margin-left:var(--space-1)}
+.first-skills-body .skill-1{background:var(--accent-300)}
+.first-skills-body .skill-2{background:color-mix(in srgb,var(--success) 55%,var(--info))}

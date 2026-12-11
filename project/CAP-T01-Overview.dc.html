@@ -47,21 +47,32 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
           <label class="text-subheading font-semibold" data-node-id="853:1156" for="overview-intent">
             What would you like to assess?
           </label>
-          <div class="ob-8" data-node-id="853:1157" data-name="Search input and action">
-            <div class="ob-9" data-node-id="853:1158" data-name="Search icon">
-              <img alt="" class="ob-10" src="assets/overview-onboarding/imgSearchIcon.svg">
+          <div class="ob-8 overview-intent-row" data-node-id="853:1157" data-name="Search input and action">
+            <div class="overview-intent-field">
+              <div class="overview-intent-grade-wrap">
+                <select class="select select-md overview-intent-grade" id="overview-intent-grade" name="grade" aria-label="Grade">
+                  <option value="4">Grade 4</option><option value="5">Grade 5</option><option value="6" selected>Grade 6</option><option value="7">Grade 7</option><option value="8">Grade 8</option>
+                </select>
+              </div>
+              <div class="ob-9" data-node-id="853:1158" data-name="Search icon">
+                <img alt="" class="ob-10" src="assets/overview-onboarding/imgSearchIcon.svg">
+              </div>
+              <input class="input" data-node-id="853:1161" id="overview-intent" name="intent" value="Grade 6 mathematics baseline" placeholder="e.g. Compare fractions on a number line" required autocomplete="off">
+              <button type="button" class="btn btn-ghost btn-icon overview-intent-clear" data-overview-clear aria-label="Clear assessment intent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
             </div>
-            <input class="input" data-node-id="853:1161" id="overview-intent" name="intent" placeholder="e.g. Compare fractions on a number line" required autocomplete="off">
             <button class="btn" data-node-id="853:1162" data-name="Find tests" type="submit">Find tests</button>
           </div>
-          <div class="overview-browse-links"><button type="button" class="btn btn-ghost first-guide-link text-body-base" data-node-id="853:1192" aria-haspopup="dialog" aria-controls="professional-learning"><span class="first-guide-cap" aria-hidden="true"></span><span>Guides &amp; professional learning</span><span class="first-guide-arrow" aria-hidden="true"></span></button></div>
+          <div class="overview-intent-help">
+            <button type="button" class="btn btn-ghost btn-sm overview-restore" data-overview-restore hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-2"/></svg>Restore suggested baseline</button>
+          </div>
 </form>
 </div>
 <section class="first-overview-cards" aria-label="Your overview">
-<article class="card first-overview-card first-class-card"><header class="first-card-head"><span class="first-card-icon first-blue"><img alt="" class="" src="assets/overview-first-use/people.svg"></span><h2 class="text-subheading font-semibold">My classes</h2></header><div class="first-card-summary"><strong>84</strong><span>learners across 3 classes</span></div><div class="first-card-list"><div class="first-class-row"><strong>Grade 6A</strong><span class="first-avatars" aria-label="28 learners"><img alt="" class="" src="assets/overview-first-use/portrait1.png"><img alt="" class="" src="assets/overview-first-use/portrait2.png"><span>+26</span></span><span class="badge badge-secondary">Not assessed</span></div><div class="first-class-row"><strong>Grade 6B</strong><span class="first-avatars" aria-label="28 learners"><img alt="" class="" src="assets/overview-first-use/portrait3.png"><img alt="" class="" src="assets/overview-first-use/portrait4.png"><span>+26</span></span><span class="badge badge-secondary">Not assessed</span></div><div class="first-class-row"><strong>Grade 6C</strong><span class="first-avatars" aria-label="28 learners"><img alt="" class="" src="assets/overview-first-use/portrait5.png"><img alt="" class="" src="assets/overview-first-use/portrait6.png"><span>+26</span></span><span class="badge badge-secondary">Not assessed</span></div></div><a class="btn btn-ghost bg-secondary first-card-action" href="CAP-T13-Results.dc.html?tab=learners">Explore classes <img alt="" class="" src="assets/overview-first-use/arrowDark.svg"></a></article>
-<article class="card first-overview-card"><header class="first-card-head"><span class="first-card-icon first-purple"><img alt="" class="" src="assets/overview-first-use/clipboard.svg"></span><h2 class="text-subheading font-semibold">Assessments</h2></header><div class="first-learning-goal"><h3>Example learning goal</h3><p>Can my learners compare fractions on a number line?</p><svg class="first-number-line" viewBox="0 0 300 48" role="img" aria-label="Number line from zero to one, with points at one quarter and three quarters"><g fill="none" stroke="currentColor" stroke-width="1.5"><path d="M10 14h280M10 5v18M150 5v18M290 5v18"/></g><g><circle cx="80" cy="14" r="14" class="first-number-halo"/><circle cx="220" cy="14" r="14" class="first-number-halo"/><circle cx="80" cy="14" r="6" class="first-number-point"/><circle cx="220" cy="14" r="6" class="first-number-point"/></g><g class="first-number-label" text-anchor="middle"><text x="10" y="40">0</text><text x="150" y="40">½</text><text x="290" y="40">1</text></g></svg></div><div class="first-goal-options"><div class="first-goal-links"><a class="btn btn-ghost btn-sm" href="CAP-T21-AssessmentLibrary.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg>Ready-made tests</a><a class="btn btn-ghost btn-sm" href="CAP-T12-QuestionLibrary.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 10 5-10 5L2 7Z"/><path d="m2 12 10 5 10-5M2 17l10 5 10-5"/></svg>Individual items</a></div></div><a class="btn btn-ghost bg-secondary first-card-action" href="CAP-T21-AssessmentLibrary.dc.html">Find a suitable test <img alt="" class="" src="assets/overview-first-use/arrowDark.svg"></a></article>
-<article class="card first-overview-card"><header class="first-card-head"><span class="first-card-icon first-green"><img alt="" class="" src="assets/overview-first-use/trend.svg"></span><h2 class="text-subheading font-semibold">Learning insights</h2></header><div class="first-insight-title font-semibold">Example insight</div><div class="first-card-list"><div class="first-insight-row"><span class="first-insight-icon first-insight-learners" aria-hidden="true"></span><span class="first-insight-copy"><strong>Who needs support?</strong><span>6 learners in a sample class.</span></span></div><div class="first-insight-row"><span class="first-insight-icon first-insight-practice" aria-hidden="true"></span><span class="first-insight-copy"><strong>What needs practice?</strong><span>Placing fractions on a number line.</span></span></div><div class="first-insight-row"><span class="first-insight-icon first-insight-layers" aria-hidden="true"></span><span class="first-insight-copy"><strong>What could I teach next?</strong><span>Use ½ as a reference point.</span></span></div></div><button type="button" class="btn btn-ghost bg-secondary first-card-action" data-learning-evidence aria-controls="professional-learning">See how results guide instruction <img alt="" src="assets/overview-first-use/arrowDark.svg"></button></article>
+<article class="card first-overview-card first-class-card"><header class="first-card-head"><span class="first-card-icon first-blue"><img alt="" src="assets/overview-first-use/people.svg"></span><h2 class="text-subheading font-semibold">My classes</h2></header><div class="first-class-coverage"><div class="first-card-summary"><strong>0%</strong><span>baseline coverage</span></div><div class="first-class-coverage-track" role="progressbar" aria-label="Baseline coverage" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div></div><div class="first-card-list first-class-list"><a class="first-class-row" href="CAP-T13-Results.dc.html?class=Grade+6A" aria-label="Explore Grade 6A, 28 learners"><span class="first-avatars" aria-hidden="true"><img alt="" src="assets/overview-first-use/portrait1.png"><img alt="" src="assets/overview-first-use/portrait2.png"><span>+26</span></span><strong>Grade 6A</strong><svg class="first-class-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a class="first-class-row" href="CAP-T13-Results.dc.html?class=Grade+6B" aria-label="Explore Grade 6B, 28 learners"><span class="first-avatars" aria-hidden="true"><img alt="" src="assets/overview-first-use/portrait3.png"><img alt="" src="assets/overview-first-use/portrait4.png"><span>+26</span></span><strong>Grade 6B</strong><svg class="first-class-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a><a class="first-class-row" href="CAP-T13-Results.dc.html?class=Grade+6C" aria-label="Explore Grade 6C, 28 learners"><span class="first-avatars" aria-hidden="true"><img alt="" src="assets/overview-first-use/portrait5.png"><img alt="" src="assets/overview-first-use/portrait6.png"><span>+26</span></span><strong>Grade 6C</strong><svg class="first-class-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></div><p class="first-class-note text-body-small text-muted-foreground">Select a class to tailor the recommendation.</p><a class="btn btn-ghost bg-secondary first-card-action" href="CAP-T13-Results.dc.html">Choose classes <img alt="" src="assets/overview-first-use/arrowDark.svg"></a></article>
+<article class="card first-overview-card first-recommendation-card"><header class="first-card-head"><span class="first-card-icon first-purple"><img alt="" src="assets/overview-first-use/clipboard.svg"></span><h2 class="text-subheading font-semibold">Assessments</h2></header><div class="first-recommendation-body"><span class="first-suggested">Suggested for Grade 6</span><h3>Math readiness check</h3><div class="first-test-metrics"><div><strong>12</strong><span>items</span></div><div><strong>20</strong><span>min</span></div></div><p class="text-body-small text-muted-foreground">Check fraction skills before introducing ratios.</p><a class="btn btn-ghost btn-sm bg-secondary first-alternatives" href="CAP-T21-AssessmentLibrary.dc.html?grade=6&amp;intent=Grade+6+fractions+and+ratios"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h18l-4-4M21 17H3l4 4"/></svg>View alternatives</a></div><a class="btn first-card-action" href="CAP-T21-AssessmentLibrary.dc.html?test=math-readiness-check">Review test <img alt="" src="assets/overview-first-use/arrowDark.svg"></a></article>
+<article class="card first-overview-card first-skills-card"><header class="first-card-head"><span class="first-card-icon first-green"><img alt="" src="assets/overview-first-use/trend.svg"></span><h2 class="text-subheading font-semibold">Learning insights</h2></header><div class="first-skills-body"><div class="first-card-summary"><strong>3</strong><span>skills assessed by this test</span></div><div class="first-skills-track" aria-label="12 items, four per skill"><span class="skill-0"></span><span class="skill-0"></span><span class="skill-0"></span><span class="skill-0"></span><span class="skill-1"></span><span class="skill-1"></span><span class="skill-1"></span><span class="skill-1"></span><span class="skill-2"></span><span class="skill-2"></span><span class="skill-2"></span><span class="skill-2"></span></div><div class="first-skills-list"><div><span class="first-skill-dot skill-0"></span><strong>Equivalent fractions</strong><span>4 items</span></div><div><span class="first-skill-dot skill-1"></span><strong>Fraction operations</strong><span>4 items</span></div><div><span class="first-skill-dot skill-2"></span><strong>Ratio reasoning</strong><span>4 items</span></div></div><p class="text-body-small text-muted-foreground">Each correct answer earns 1 point. Results show a score out of 4 for each skill.</p></div><button type="button" class="btn btn-ghost bg-secondary first-card-action" data-learning-evidence aria-controls="professional-learning">View scoring guide <img alt="" src="assets/overview-first-use/arrowDark.svg"></button></article>
 </section>
+<div class="overview-browse-links"><button type="button" class="btn btn-ghost first-guide-link text-body-base" data-node-id="853:1192" aria-haspopup="dialog" aria-controls="professional-learning"><span class="first-guide-cap" aria-hidden="true"></span><span>Guides &amp; professional learning</span><span class="first-guide-arrow" aria-hidden="true"></span></button></div>
     </div></main><footer class="hubfoot shell-footer"><div class="hubfootin"><p class="hubcopy">© 2026 Cognia, Inc. All rights reserved.</p><nav class="hubfootnav" aria-label="Footer"><button type="button" class="hublang" aria-haspopup="listbox" aria-label="Language: English">English<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6" /></svg></button><a href="#">Help &amp; Support</a><a href="https://www.cognia.org">cognia.org</a></nav></div></footer></div>
 </div>
 </x-dc>
@@ -158,6 +169,51 @@ class Component extends DCLogic {
   <footer class="learning-footer"><a class="btn btn-ghost learning-more" href="https://www.cognia.org/professional-learning/" target="_blank" rel="noopener noreferrer">More resources <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a><a class="btn" href="CAP-T04-Setup.dc.html">Set up an assessment <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></footer>
 </dialog>
 <script>
+
+(() => {
+  const form = () => document.querySelector('.overview-onboarding .ob-6');
+  const controls = () => {
+    const root = form();
+    if (!root) return null;
+    const grade = root.querySelector('#overview-intent-grade');
+    const input = root.querySelector('#overview-intent');
+    return {root, grade, input, clear: root.querySelector('[data-overview-clear]'), restore: root.querySelector('[data-overview-restore]')};
+  };
+  const baseline = grade => 'Grade ' + grade + ' mathematics baseline';
+  const refresh = c => {
+    const isBaseline = c.input.value.trim() === baseline(c.grade.value);
+    c.clear.hidden = !c.input.value;
+    c.restore.hidden = isBaseline;
+  };
+  let priorGrade = '6';
+  document.addEventListener('input', e => {
+    const c = controls();
+    if (c && e.target === c.input) refresh(c);
+  });
+  document.addEventListener('change', e => {
+    const c = controls();
+    if (!c || e.target !== c.grade) return;
+    if (c.input.value.trim() === baseline(priorGrade)) c.input.value = baseline(c.grade.value);
+    priorGrade = c.grade.value;
+    refresh(c);
+  });
+  document.addEventListener('click', e => {
+    const c = controls();
+    if (!c) return;
+    const clear = e.target.closest('[data-overview-clear]');
+    const restore = e.target.closest('[data-overview-restore]');
+    if (!clear && !restore) return;
+    c.input.value = clear ? '' : baseline(c.grade.value);
+    refresh(c);
+    c.input.focus();
+    if (restore) c.input.setSelectionRange(c.input.value.length,c.input.value.length);
+  });
+  window.addEventListener('pageshow', () => {
+    const c = controls();
+    if (c) {priorGrade = c.grade.value; refresh(c);}
+  });
+})();
+
 (() => {
   const sheet = document.getElementById('professional-learning');
   const tabs = [...sheet.querySelectorAll('[role=tab]')];

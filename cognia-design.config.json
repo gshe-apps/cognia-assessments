@@ -68,8 +68,7 @@
   "lineExempt": [
     ".od-timetable-marker",
     ".listline",
-    ".os-envchart",
-    ".first-class-row"
+    ".os-envchart"
   ],
   "iconSelectors": [
     ".appic",

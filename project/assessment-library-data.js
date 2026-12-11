@@ -610,26 +610,3 @@ window.cogniaFractionsTests=source=>{
   why('er2','Explain how you can check that x = 4 is the solution to 5x − 2 = 18.'),
   why('er3','A learner says 3x + 2 = 3(x + 2). Is she right? Explain.')]});
 })();
-
-/* Suggested Grade 6 baseline: four one-point items per skill. */
-(()=>{
- const groups=[
- ['Equivalent fractions','4.NF.A.1',[
- ['Which fraction equals 1/2?',['2/4','1/4','3/4','2/3']],
- ['Which fraction equals 3/4?',['6/8','3/8','4/6','7/8']],
- ['Complete: 2/3 = ?/12.',['8','6','4','10']],
- ['Which pair is equivalent?',['4/6 and 2/3','1/3 and 1/4','2/5 and 3/5','3/8 and 3/4']]]],
- ['Fraction operations','5.NF.A.1',[
- ['What is 1/2 + 1/4?',['3/4','2/6','1/6','1/4']],
- ['What is 3/4 − 1/2?',['1/4','2/2','1/2','3/2']],
- ['What is 2/3 + 1/6?',['5/6','3/9','1/2','4/6']],
- ['What is 5/6 − 1/3?',['1/2','4/3','4/6','2/3']]]],
- ['Ratio reasoning','6.RP.A.1',[
- ['There are 2 red and 3 blue counters. What is the ratio of red to blue?',['2:3','3:2','2:5','5:3']],
- ['Which ratio is equivalent to 2:3?',['4:6','2:6','3:4','6:4']],
- ['Three notebooks cost $6. What does one cost?',['$2','$3','$6','$9']],
- ['For every 2 cups of juice, use 3 cups of water. How much water for 4 cups of juice?',['6 cups','4 cups','5 cups','8 cups']]]]
- ];
- const questions=groups.flatMap(([skill,standard,prompts],g)=>prompts.map(([stem,options],i)=>{const correct=(g+i)%4;const shuffled=[...options];[shuffled[0],shuffled[correct]]=[shuffled[correct],shuffled[0]];return {id:'readiness-'+g+'-'+i,skill,standard,tier:'basic',type:'Multiple choice',stem,options:shuffled,correct,marks:1,origin:'cognia'};}));
- window.cogniaAssessmentForms.push({id:'math-readiness-check',title:'Math readiness check',grade:'6',subject:'Mathematics',standard:'6.RP.A.1',page:'CAP-T05-Questions.dc.html',topicIcon:'pie',description:'Check fraction skills before introducing ratios.',duration:20,questions,items:questions});
-})();

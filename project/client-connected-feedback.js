@@ -427,11 +427,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   const TI=window.capTestsIntent&&window.capItemIntent?window.capTestsIntent:null;
   if(TI){
    if(libState.source==='recommended')libState.source='library';
-   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
+   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},applyFilters:i=>{libState.grade='';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
   }
   root.innerHTML=`
    <header class="al-page-heading tests-page-heading">
-    <div class="tests-heading-title ib-page-title"><h1 class="text-heading font-semibold">Tests</h1></div> <button class="btn btn-ghost" type="button" data-create-test><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create test</button></header>
+    <div class="tests-heading-title ib-page-title"><h1 class="text-heading font-semibold">Tests</h1></div> <button class="btn btn-ghost" type="button" data-create-test>${newTestIcon} Create test</button></header>
    ${TI?TI.intentHtml():''}
    <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><div class="tests-toolbar-end">
      <div class="search search-md" role="search">
@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const chipIcons={cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'};
   // 30 Nov: a test opens on its own page (?test=<id>): back arrow, title, description and tags, Use test on the right;
   // facts underneath, then the item card with Previous and Next inside it.
-  const testUrl=id=>{const q=new URLSearchParams(location.search);q.delete('test');if(libState.source==='banked')q.set('view','mine');else q.delete('view');if(id)q.set('test',id);const s=q.toString();return location.pathname+(s?'?'+s:'');};
+  const testUrl=id=>{const q=new URLSearchParams(location.search);q.delete('test');if(id)q.set('test',id);const s=q.toString();return location.pathname+(s?'?'+s:'');};
   function openPreview(form){
    const saved=read('capSavedTestsV1',[]);
    root.className='al-library tests-detail-page tf-page library-booklet';
@@ -489,7 +489,6 @@ document.addEventListener('DOMContentLoaded',()=>{
    const performance=form.performance||insight;
    window.capReferenceDetails(root,{model:()=>libraryModel,active:m=>m.tests[0],save:()=>{},esc:escape,node,libraryPreview:true,insights:insight||performance?{skills:form.skills||insight?.skills,average:performance?.average,classes:performance?.classes}:null});
    
-   const backToTests=root.querySelector('[aria-label="Back to tests"]');if(backToTests)backToTests.href=testUrl(null);
    document.title='Teacher · '+form.title;
   }
   function draw(){

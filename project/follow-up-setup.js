@@ -15,10 +15,10 @@
   const title = params.get('title') || 'Follow-up: Fractions on a number line';
   const subject = /english|ela/i.test(params.get('subject') || record.subject || '') ? 'English language arts' : 'Mathematics';
   const grade = String(params.get('grade') || record.grade || '6');
-  const intent = 'Check whether learners can accurately place and compare fractions on a number line after targeted support.';
+  const intent = record.text || 'Check whether learners can accurately place and compare fractions on a number line after targeted support.';
   const learners = Array.isArray(record.learners) && record.learners.length ? record.learners : Array.from({ length: 15 });
   const cls = record.cls || 'Grade ' + grade + 'A';
-  const covers = ['Locate fractions on a number line', 'Use equivalent fractions to identify positions', 'Explain placement and compare fractions'];
+  const covers = record.covers || ['Locate fractions on a number line', 'Use equivalent fractions to identify positions', 'Explain placement and compare fractions'];
   const returnTo = params.get('returnTo') || 'CAP-T13-Results.dc.html';
   const faces = [1, 2, 3, 4, 5].slice(0, Math.min(5, learners.length)).map(n => `<img src="assets/overview-first-use/portrait${n}.png" alt="">`).join('');
   const more = learners.length > 5 ? `<span class="fu-more">+${learners.length - 5}</span>` : '';
@@ -37,11 +37,7 @@
      </div></section>
      <div class="fu-side">
       <section class="card fu-result" aria-labelledby="fu-result-title"><div class="card-content fu-card-body">
-       <div class="fu-card-head"><h2 class="text-body-base font-semibold" id="fu-result-title">Based on results</h2><span class="badge badge-destructive">Persistent gap</span></div>
-       <p class="text-body-small text-muted-foreground">Repeated incorrect placement across two assessments.</p>
-       <p class="fu-trend font-semibold">41% <span aria-label="to">→</span> 29%</p>
-       <div class="fu-track" aria-hidden="true"><span class="fu-point fu-point-start"><i></i><small>41%</small></span><span class="fu-point fu-point-end"><i></i><small>29%</small></span></div>
-       <a class="btn btn-outline fu-center" href="${esc(returnTo)}">Review evidence</a>
+       <div class="fu-card-head"><h2 class="text-body-base font-semibold" id="fu-result-title">Based on results</h2></div><p class="text-body-small">${esc(record.sourceTitle||cls)}</p><p>${esc(record.question||record.text||intent)}</p><p class="text-body-small text-muted-foreground">${learners.length} selected students · Review their responses before choosing the next task.</p><a class="btn btn-outline fu-center" href="${esc(returnTo)}">Review evidence</a>
       </div></section>
       <section class="card fu-learners" aria-labelledby="fu-learners-title"><div class="card-content fu-card-body">
        <h2 class="text-body-base font-semibold" id="fu-learners-title">Selected learners</h2>
@@ -68,7 +64,7 @@
     section.querySelector('[data-fu-continue]').addEventListener('click', () => {
       const name = section.querySelector('#fu-name').value.trim() || title, text = section.querySelector('#fu-intent').value.trim();
       const gradeValue = section.querySelector('#fu-grade').value.replace('Grade ', ''), subjectValue = section.querySelector('#fu-subject').value;
-      try { localStorage.setItem(KEY, JSON.stringify({ ...record, text: text || record.text, grade: gradeValue, subject: subjectValue })); } catch {}
+      try { localStorage.setItem(KEY, JSON.stringify({ ...record, text: text || record.text, grade: gradeValue, subject: subjectValue, covers: covers.filter((_,i)=>section.querySelector(`#fu-cover-${i}`).checked) })); } catch {}
       const next = new URLSearchParams(location.search);
       next.set('title', name); next.set('grade', gradeValue); next.set('subject', subjectValue); next.set('plan', 'done');
       location.assign('CAP-T04-Setup.dc.html?' + next.toString());

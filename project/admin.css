@@ -3063,3 +3063,25 @@ svg:is(:has(> path[d="M12 16v-4"]), :has(> line[x1="12"][y1="16"][y2="12"])) { s
 
 /* 19 Nov: a row of metadata badges replaces dot and pipe separators (plugin Global rules). Layout only. */
 .cap-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+
+.ev-report{display:flex;flex-direction:column;gap:var(--space-4);width:100%;min-width:0;max-width:100%;color:var(--foreground);padding-bottom:var(--space-16);text-align:left}
+.ev-report :is(h1,h2,h3,p){margin:0}
+.ev-report :is(h2,h3,summary){font-size:var(--text-body-base);font-weight:600}
+.ev-report summary{cursor:pointer}
+.ev-report .card,.ev-stats{display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-6);border:0;border-radius:var(--radius);background:var(--card);box-shadow:none;min-width:0}
+.ev-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.ev-actions h1{margin-right:auto}
+.ev-actions label.field{display:grid;gap:var(--space-2);min-width:0}
+.ev-actions .select{width:auto;max-width:100%}
+.ev-stats,.ev-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--space-4)}
+.ev-split{grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
+.ev-stats>div{display:grid;gap:var(--space-2)}
+.ev-bar{display:grid;grid-template-columns:var(--space-12) 1fr var(--space-8);align-items:center;gap:var(--space-3)}
+.ev-bar .progress-indicator{background:var(--accent-300)}
+.ev-scroll{overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
+.ev-report table{width:100%;border-collapse:collapse;font-size:var(--text-body-small)}
+.ev-report :is(th,td){padding:var(--space-3);text-align:start;border-bottom:1px solid var(--border)}
+.ev-report th{background:var(--muted);font-weight:600}
+.ev-report .btn{white-space:normal}
+html[data-results-user="new"] .rr-main:has(.results-first-use) .ev-report{display:none}
+main:has(>.ev-report){overflow:auto;display:block;min-width:0}

@@ -440,7 +440,7 @@
   let showTestDetails=false;
   let ownOpen=false,savedIntent=null,drawTests=null;
   // The link a follow-up keeps to its source assessment, so Results can later compare before and after.
-  const followMeta=()=>followUp&&{sourceId:followUp.sourceId,sourceTitle:followUp.sourceTitle,sourcePct:followUp.sourcePct,cls:followUp.cls,learners:followUp.learners,cause:followUp.cause,standard:followUp.standard};
+  const followMeta=()=>followUp&&{sourceId:followUp.sourceId,sourceTitle:followUp.sourceTitle,sourcePct:followUp.sourcePct,cls:followUp.cls,learners:followUp.learners,cause:followUp.cause,standard:followUp.standard,covers:followUp.covers,text:followUp.text};
   const sourceTabs=[...modal.querySelectorAll('[data-setup-source]')];
   const submitButton=find('[data-submit-setup]');
   function renderEntryStage(){
@@ -759,7 +759,7 @@
     if(!valid&&!invalid)invalid=input;
    }
    if(invalid){invalid.focus();return}
-   onSubmit({...next,duration:savedDuration,description:description.value.trim(),resource:resource.value.trim(),notes:notes.value.trim(),...(testNameField.hidden?{}:{testName:testName.value.trim()}),...(showSettings?{assessmentSettings:readSettings()}:{}),...(savedIntent?{intent:savedIntent}:{}),...(followUp?{followUp:followMeta()}:{}),alabamaContract});
+   onSubmit({...next,duration:savedDuration,description:description.value.trim(),resource:resource.value.trim(),notes:notes.value.trim(),...(testNameField.hidden?{}:{testName:testName.value.trim()}),...(showSettings?{assessmentSettings:readSettings()}:{}),...(showIntent?{intent:(document.getElementById('ct-intent')?((document.getElementById('ct-intent').value.trim())?{text:document.getElementById('ct-intent').value.trim()}:null):savedIntent)}:{}),...(followUp?{followUp:followMeta()}:{}),alabamaContract});
    if(!asPage)modal.close();
   };
   const intentCard=find('[data-entry-intent]'),testsCard=find('[data-entry-tests]');

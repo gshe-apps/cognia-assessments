@@ -30,7 +30,7 @@
     }
     const id='test-'+Date.now();
     const page=itemPage(details);
-    const test={id,...details,title:details.testName||'New test',page,state:{chosen:[],written:{},edits:{}},questions:[]};
+    const test={id,...details,title:details.testName||'New test',page,state:{chosen:[],written:{},edits:{}},questions:[],recommendationPending:document.documentElement.dataset.createTest==='1'&&details.pathway!==libraryPath};
     const model={title:details.title,active:id,tests:[test],settings:assessmentSettings,origin:'builder'};
     window.capPreserveAssessment?.();
     localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify(model));
@@ -46,7 +46,7 @@
     const main=document.querySelector('main');
     if(!main)return;
     let current;try{current=JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))}catch{}
-    const resuming=params.has('resume')&&current?.tests?.length;
+    const resuming=params.has('resume')&&current?.tests?.length,fromItems=params.get('from')==='items';
     const activeTest=resuming?(current.tests.find(test=>test.id===current.active)||current.tests[0]):null;
     // 9 Dec: the subject and grade chosen when the assessment was named carry into Test setup.
     const scoped={...initialSetup,...(params.get('subject')?{subject:params.get('subject')}:{}),...(params.get('grade')?{grade:params.get('grade')}:{})};
@@ -62,6 +62,7 @@
       const test=saved.tests.find(test=>test.id===saved.active)||saved.tests[0];
       const {title,testName,assessmentSettings,...scope}=details;
       Object.assign(test,scope,{title:testName||test.title,page:window.capAssessmentSetup.itemPage(details)});
+      if(fromItems){const text=document.getElementById('ct-intent')?.value.trim()||'';const prior=saved.intent||{};test.intent=text?(text===prior.text?prior:{text}):null;saved.intent=test.intent;}
       saved.title=title;saved.settings={...saved.settings,...assessmentSettings};
       localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify(saved));
       sessionStorage.setItem('capCreateConfirmed:'+test.id,window.capAssessmentSetup.signature({...details,title:saved.tests.indexOf(test)>0?test.title:title}));
@@ -75,7 +76,7 @@
       host:main,initial:values,showAssessmentTitle:true,allowLibrary:true,asPage:true,showIntent:!resuming,followUp:resuming?null:followUp,
       onSubmit:submit,
       onBack:params.has('followup')?()=>location.assign(resultsBack):undefined,
-      onClose:()=>location.assign(params.get('from')==='overview'?'CAP-T01-Overview.dc.html':'CAP-T03-Assessments.dc.html')
+      onClose:()=>location.assign(fromItems?'CAP-T12-QuestionLibrary.dc.html?restoreSelection=1':params.get('from')==='overview'?'CAP-T01-Overview.dc.html':'CAP-T03-Assessments.dc.html')
     });
     // 30 Nov: arriving from the Create assessment modal with a title goes straight to Test details.
     const entryTitle=resuming?current.title:params.get('title')||'';

@@ -427,7 +427,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const TI=window.capTestsIntent&&window.capItemIntent?window.capTestsIntent:null;
   if(TI){
    if(libState.source==='recommended')libState.source='library';
-   TI.setContext({forms,testUrl:id=>testUrl(id),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
+   TI.setContext({forms,testUrl:(id,withIntent)=>testUrl(id,withIntent),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
   }
   root.innerHTML=`
    <header class="al-page-heading tests-page-heading">
@@ -462,7 +462,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const chipIcons={cap:'<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>',grid:'<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'};
   // 30 Nov: a test opens on its own page (?test=<id>): back arrow, title, description and tags, Use test on the right;
   // facts underneath, then the item card with Previous and Next inside it.
-  const testUrl=id=>{const q=new URLSearchParams(location.search);q.delete('test');if(libState.source==='banked')q.set('view','mine');else q.delete('view');if(id)q.set('test',id);const s=q.toString();return location.pathname+(s?'?'+s:'');};
+  const testUrl=(id,withIntent=false)=>{const q=new URLSearchParams(location.search);q.delete('test');q.delete('intent');if(id&&withIntent)q.set('intent','1');if(libState.source==='banked')q.set('view','mine');else q.delete('view');if(id)q.set('test',id);const s=q.toString();return location.pathname+(s?'?'+s:'');};
   function openPreview(form){
    const saved=read('capSavedTestsV1',[]);
    root.className='al-library tests-detail-page tf-page library-booklet';
@@ -483,6 +483,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const seed=document.createElement('div');seed.className='reviewgrid';seed.hidden=true;
    seed.innerHTML='<aside><section><textarea id="instructions"></textarea><input id="timeLimit"><label><input id="reviewed" type="checkbox"></label></section></aside>';root.append(seed);
    const test=structuredClone(form.sourceTest||form);test.id=form.id;test.questions=structuredClone(form.questions||[]);test.description=test.description||descriptionOf(form);
+   if(new URLSearchParams(location.search).get('intent')==='1'&&window.capTestsIntent?.complete())test.intent=structuredClone(window.capTestsIntent.intent());
    const libraryModel={title:form.title,active:test.id,tests:[test],settings:{...(test.assessmentSettings||{})}};
    const node=markup=>{const template=document.createElement('template');template.innerHTML=markup.trim();return template.content.firstElementChild;};
    const insight={fractions:{skills:'Expressions, equations and variables',average:78,classes:1240},algebra:{skills:'Expressions, equations and variables',average:74,classes:860},reading:{skills:'Evidence, inference and main idea',average:81,classes:1020},shapes:{skills:'Shapes, angles, lines and symmetry',average:84,classes:690}}[form.libraryForm||form.id];
@@ -512,7 +513,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     &&(!libState.standard||form.standard===libState.standard)&&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format))&&(!libState.access||libState.access===((form.banked&&!form.readOnly)?'editable':'readonly')))
     .sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
    if(countEl)countEl.textContent=matches.length+(matches.length===1?' test found':' tests found');
-   $('#form-results').innerHTML=matches.length?matches.map(form=>TI?TI.tile(form,{href:testUrl(form.id),description:descriptionOf(form),ev:TI.complete()?window.capItemIntent.evaluateTest(TI.intent(),form):null}):'').join(''):`
+   $('#form-results').innerHTML=matches.length?matches.map(form=>TI?TI.tile(form,{href:testUrl(form.id,TI.complete()),description:descriptionOf(form),ev:TI.complete()?window.capItemIntent.evaluateTest(TI.intent(),form):null}):'').join(''):`
     <li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media">${searchIcon}</span>
      <p class="empty-title">${libState.source==='library'&&['Science','Social Studies'].includes(area)?area+' tests coming soon':libState.source==='banked'&&!bankedTests.length?'No saved tests yet':'No tests match'}</p><p>${libState.source==='banked'&&!bankedTests.length?'Your saved tests will appear here.':'Try a different search or clear your filters.'}</p>
      <button type="button" class="btn btn-outline" data-clear-library>Clear filters</button>

@@ -633,3 +633,28 @@ window.cogniaFractionsTests=source=>{
  const questions=groups.flatMap(([skill,standard,prompts],g)=>prompts.map(([stem,options],i)=>{const correct=(g+i)%4;const shuffled=[...options];[shuffled[0],shuffled[correct]]=[shuffled[correct],shuffled[0]];return {id:'readiness-'+g+'-'+i,skill,standard,tier:'basic',type:'Multiple choice',stem,options:shuffled,correct,marks:1,origin:'cognia'};}));
  window.cogniaAssessmentForms.push({id:'math-readiness-check',title:'Math readiness check',grade:'6',subject:'Mathematics',standard:'6.RP.A.1',page:'CAP-T05-Questions.dc.html',topicIcon:'pie',description:'Check fraction skills before introducing ratios.',duration:20,questions,items:questions});
 })();
+
+/* Grade 6 subject-specific sample recommendations used by the overview. */
+(()=>{
+ const add=(id,title,subject,standard,description,duration,items)=>{
+  if(window.cogniaAssessmentForms.some(form=>form.id===id))return;
+  const questions=items.map(([stem,options,correct],i)=>({id:id+'-'+(i+1),standard,skill:standard,tier:'basic',type:'Multiple choice',stem,options,correct,marks:1,origin:'cognia'}));
+  window.cogniaAssessmentForms.push({id,title,grade:'6',subject,standard,description,duration,page:subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',topicIcon:subject==='English'?'bookText':'layers',questions,items:questions,demo:true});
+ };
+ add('science-heat-energy','Heat and energy transfer','Science','Energy transfer','Explore how learners explain the movement of heat between objects.',10,[
+ ['Why does a metal spoon become warm in hot tea?',['Heat moves from the tea into the spoon.','Cold moves from the spoon into the tea.','The spoon creates heat.','Heat only moves through air.'],0],
+ ['What happens when an ice cube is added to warm water?',['Energy moves from the water into the ice.','Cold moves from the ice into the water.','No energy moves.','The ice heats the water.'],0],
+ ['Which material is usually the better conductor of heat?',['Wood','Metal','Wool','Plastic'],1],
+ ['What happens to particles as a solid is heated?',['They generally vibrate faster.','They stop moving.','They disappear.','They become cold.'],0],
+ ['Which action reduces heat transfer from a warm cup?',['Wrap the cup in an insulating sleeve.','Stir faster.','Use a thin metal handle.','Remove the lid.'],0],
+ ['Two objects touch, one at 40 degrees and one at 20 degrees. Which way does energy transfer?',['From the cooler object to the warmer one.','From the warmer object to the cooler one.','Both stay at the original temperature.','Neither transfers energy.'],1]
+ ]);
+ add('ela-reading-evidence','Reading for evidence','English','Citing text evidence','See how learners use details from a passage to support a claim.',15,[
+ ['Ava checked the gate twice. She waited by the window, still wearing her coat. Which detail supports the claim that Ava was eager to leave?',['She waited by the window, still wearing her coat.','Ava wanted to leave.','The gate was blue.','There is no evidence.'],0],
+ ['A garden can cool the playground and provide a place to watch insects. What is the main idea?',['Gardens offer several benefits.','Insects are cold.','Playgrounds are always hot.','Gardens need no care.'],0],
+ ['Luca put his wet shoes beside the umbrella. What can you infer?',['It was likely raining.','It was snowing indoors.','He bought new shoes.','The umbrella was broken.'],0],
+ ['Mina reread the instructions before trying the experiment. Which claim is best supported?',['She dislikes science.','She wants to follow the procedure carefully.','She has already finished.','She is reading fiction.'],1],
+ ['A passage describes how trees provide shade and homes for animals. Which summary fits?',['Trees help people and wildlife.','All trees grow quickly.','Animals do not need trees.','Shade is the only benefit.'],0],
+ ['Which answer best supports the claim that a character is helpful?',['She is helpful.','She has a red bag.','She carried a classmate’s books when they fell.','She walked home.'],2]
+ ]);
+})();

@@ -423,15 +423,16 @@
     if(event.key==='Escape'){event.preventDefault();instance.setState({ibPreviewOpen:false});return;}
     if(event.key==='Tab'){const controls=[...panel.querySelectorAll('button:not([disabled]),a[href],input:not([disabled]),textarea:not([disabled]),select:not([disabled]),[tabindex="0"]')].filter(el=>el.getClientRects().length);const first=controls[0],last=controls.at(-1);if(!first)return;if(event.shiftKey&&(document.activeElement===first||!panel.contains(document.activeElement))){event.preventDefault();last.focus();}else if(!event.shiftKey&&(document.activeElement===last||!panel.contains(document.activeElement))){event.preventDefault();first.focus();}}
    });
-   instance.setState({ibBanks:[...selected],ibSource:initialSource,ibQ:sourceQuery.get('search')||'',ibPreviewOpen:sourceQuery.get('preview')==='1'});
+   let recoveredSelection=[];if(sourceQuery.get('restoreSelection')==='1'){try{recoveredSelection=JSON.parse(sessionStorage.getItem('capItemBuildSelectionV1')||'{}').ids||[];}catch{}}
+   instance.setState({ibBanks:[...selected],ibSource:initialSource,ibQ:sourceQuery.get('search')||'',ibPreviewOpen:sourceQuery.get('preview')==='1',...(recoveredSelection.length?{ibBulkIds:recoveredSelection}:{})});
    const bankQuestion=item=>({...item,id:'bank-'+item.id,stem:item.stem,type:({'Text':'Text entry','True/False':'Multiple choice','Multi-select':'Multiple choice'}[item.type]||item.type),displayType:item.type,options:item.opts||[],correct:item.correct?.length===1?item.correct[0]:item.correct,standard:item.std,marks:Number(item.req?.match(/worth (\d+) points?/)?.[1]||1),sampleAnswer:item.sample||item.rationale,grade:item.grade,subject:item.subject});
    function newAssessmentWithItem(selection){
     const items=Array.isArray(selection)?selection:[selection],groups=new Map();
     for(const item of items){const subject=/ela|english/i.test(item.subject||'')?'English':'Mathematics',group=String(item.grade||'5')+':'+subject;if(!groups.has(group))groups.set(group,{grade:String(item.grade||'5'),subject,items:[]});groups.get(group).items.push(item);}
     const tests=[...groups.values()].map((group,index)=>{const questions=group.items.map(bankQuestion),id='test-'+Date.now()+'-'+index;return {id,title:'New test'+(groups.size>1?' '+(index+1):''),grade:group.grade,subject:group.subject,standard:group.items[0].std||'',page:group.subject==='English'?'CAP-T05-Reading.dc.html':'CAP-T05-Questions.dc.html',questions,state:{chosen:questions.map(q=>q.id),written:Object.fromEntries(questions.map(q=>[q.id,q])),edits:{}}};});
-    if(!tests.length)return;window.capPreserveAssessment?.();
+    if(!tests.length)return;window.capPreserveAssessment?.();try{sessionStorage.setItem('capItemBuildSelectionV1',JSON.stringify({ids:items.map(item=>item.id),source:instance.state?.ibSource||'library'}));}catch{}
     try{localStorage.setItem('cogniaAssessmentTestsV1',JSON.stringify({title:'New classroom assessment',active:tests[0].id,origin:'builder',tests,intent:window.capItemIntentContext||null}));localStorage.removeItem('cogniaDeliverySessions');}catch{instance.setState({ibBulkNotice:'Couldn’t start the assessment. Please try again.'});return;}
-    location.href='CAP-T04-Setup.dc.html';
+    location.href='CAP-T04-Setup.dc.html?create=scratch&resume=1&own=1&from=items';
    }
    function editableItemTargets(){
     const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))||fallback;}catch{return fallback;}};

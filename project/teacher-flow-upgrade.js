@@ -165,7 +165,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    });
    const back=bar.querySelector('button[data-tf-back]')||[...bar.querySelectorAll('a:not(.solid)')].find(a=>a.dataset.tfBack||/^back\b/i.test(a.textContent.trim()));
    const title=document.querySelector('.tf-hero h1,.confirm-heading h1');
-   if(back&&title){
+   if(back&&title&&!document.querySelector('.rc-page')){
     back.hidden=true;
     let row=title.closest('.tf-step-heading');
     if(!row){row=document.createElement('div');row.className='tf-step-heading';title.before(row);row.append(title);}

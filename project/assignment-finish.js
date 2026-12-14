@@ -56,12 +56,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   d={recipients,sessions:[{name:'Session 1',opens:date+'T'+time(event.start),due:date+'T'+time(event.end)}]};
  }
  const tests=m.tests||[],t=tests.find(t=>t.id===m.active)||tests[0]||{},qs=tests.flatMap(t=>t.questions||[]),marks=qs.reduce((n,q)=>n+Number(q.marks||1),0),sessions=d.sessions||[],students=d.recipients?.length||0,settings=m.settings||{};
- const classLabel=delivery=>(delivery.classIds?.length?delivery.classIds:[delivery.classId]).map(id=>id==='5b'?'Grade 5B':'Grade 5A').join(', ');
+ const record=read('capFollowUpV1',null),followMeta=tests.find(test=>test.followUp)?.followUp,followUp=followMeta?{...(record?.sourceId===followMeta.sourceId?record:{}),...followMeta}:d.followUpAt&&d.followUpAt===record?.createdAt?record:null;
+ const classLabel=delivery=>(delivery.classIds?.length?delivery.classIds:[delivery.classId]).map(id=>id==='fu'?followUp?.cls||'Follow-up learners':id==='5b'?'Grade 5B':'Grade 5A').join(', ');
  const className=event?.classLabel||classLabel(d);
  const svg=(path)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>',icons={file:svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />'),users:svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" />'),calendar:svg('<path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" />'),clock:svg('<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />'),check:svg('<path d="M20 6 9 17l-5-5" />'),circle:svg('<circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" />'),pen:svg('<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />'),bookmark:svg('<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" />'),mail:svg('<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" />'),chart:svg('<path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />')};
  const dates=value=>{if(!value)return 'Not set';const date=new Date(value.slice(0,10)+'T12:00:00');return Number.isNaN(date.getTime())?'Not set':new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(date)};
  const questionRows=()=>qs.map((q,i)=>`<div class="af-question-row"><span>${i+1}</span><p>${esc(q.stem)}</p><span class="af-question-type badge badge-secondary">${esc(q.displayType||({'Text entry':'Short answer','Extended text':'Extended response'}[q.type]||q.type))}</span><span class="badge badge-secondary">${q.marks||1} ${(q.marks||1)===1?'point':'points'}</span></div>`).join('')||'<p class="af-muted">No questions have been added.</p>';
- const studentName=id=>{const names={'5a':['Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis'],'5b':['Finn Adams','Grace Chen','Hannah Davis','Isaac Evans']};const [c,i]=String(id).split(':');return names[c]?.[i]||id};
+ const studentName=id=>{const names={'5a':['Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis'],'5b':['Finn Adams','Grace Chen','Hannah Davis','Isaac Evans'],fu:followUp?.learners||[]};const [c,i]=String(id).split(':');const learner=names[c]?.[i];return typeof learner==='string'?learner:learner?.name||id};
  const audience=()=>`<div class="af-audience-grid"><div>${icons.users}<span><small>Class</small><b>${className}</b></span></div><div>${icons.users}<span><small>Students</small><b>${students} students</b></span></div>${sessions.map((s,i)=>`<div>${icons.calendar}<span><small>${sessions.length===1?'Session':'Session '+(i+1)}</small><b>${s.noLimit?'Any time':dates(s.opens)}</b></span></div><div>${icons.clock}<span><small>${sessions.length===1?'Time':'Time '+(i+1)}</small><b>${s.noLimit?'No time limit':esc(s.opens?.slice(11,16))+'–'+esc(s.due?.slice(11,16))}</b></span></div>${d.allocationVersion===1?`<div><span><small>Assigned to ${esc(s.name)}</small><b>${(s.recipients||[]).length} students</b><span>${(s.recipients||[]).map(id=>esc(studentName(id))).join(', ')}</span></span></div>`:''}`).join('')}</div>`;
  const studentCount=count=>count+' student'+(count===1?'':'s');
  const page=document.querySelector('main>.page');if(!page)return;page.classList.add('af-page');document.body.classList.add('af-body');
@@ -75,10 +76,52 @@ document.addEventListener('DOMContentLoaded',()=>{
  const grid=page.querySelector('.reviewgrid'),error=page.querySelector('#confirmError');
  const count=(n,word)=>n+' '+word+(n===1?'':'s');
  const pointsOf=test=>(test.questions||[]).reduce((n,q)=>n+Number(q.marks||1),0);
+ const isDraft=!event&&new URLSearchParams(location.search).get('view')!=='assigned';
+ const renderReview=()=>{
+  page.classList.add('rc-page');grid.className='rc-summary card';
+  const edit=(label,href)=>`<a class="btn btn-ghost btn-icon rc-icon-action" href="${href}" aria-label="${label}" title="${label}">${icons.pen}</a>`;
+  const idsFor=s=>d.allocationVersion===1?s.recipients||[]:d.recipients||[];
+  const recipients=[...new Set(sessions.flatMap(idsFor))];
+  const classOf=id=>({fu:followUp?.cls||'Follow-up learners','5a':'Grade 5A','5b':'Grade 5B'}[String(id).split(':')[0]]||'Learners');
+  const grade=String(t.grade||'').replace(/^Grade\s+/i,'');
+  const warn=svg('<path d="M10.3 3.9 2.1 18a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/>');
+  const eye=svg('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>');
+  const hourglass=svg('<path d="M6 2h12M6 22h12M6 2v4c0 3 3 4 6 6-3 2-6 3-6 6v4M18 2v4c0 3-3 4-6 6 3 2 6 3 6 6v4"/>');
+  const layers=svg('<path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>');
+  const arrowLeft=svg('<path d="m12 19-7-7 7-7M19 12H5"/>');
+  const engine=window.capItemIntent;
+  const coverage=test=>{
+   const items=test.questions||[],meta=test.followUp||followUp;
+   if(meta && /number line|6\.NS\.C\.6/i.test([test.title,meta.text,meta.standard].join(' '))){
+    const areas=Array.isArray(meta.covers)?meta.covers:['Locate fractions on a number line','Use equivalent fractions to identify positions','Compare fraction positions'];
+    return areas.map(area=>{const pattern=/equivalent/i.test(area)?/equivalent|denominator|same point|rewrite/i:/compare|explain/i.test(area)?/compare|same point|further|order|which fraction|greater|less|larger|explain/i:/number line|mark|point|land|along|position|place/i;const n=items.filter(q=>pattern.test(q.stem||'')).length;return {area,status:n>=2?'covered':n?'limited':'none'};});
+   }
+   if(engine&&test.intent?.goal)return engine.evaluateTest({...test.intent,grade:test.grade,subject:test.subject},test).rows||[];
+   return [];
+  };
+  const testCards=tests.map(test=>{
+   const items=test.questions||[],rows=coverage(test),alignment=rows.length?Math.round(rows.reduce((sum,r)=>sum+(r.status==='covered'?1:r.status==='limited'?.5:0),0)/rows.length*100):null;
+   const duration=parseFloat(test.details?.duration||test.duration)||Math.max(1,Math.round(items.length*.75));
+   const levels=[...new Set(items.map(q=>Number(q.dok)||engine?.qDok(q)||1))].sort();
+   return `<article class="rc-panel"><h3 class="text-body-base font-semibold">${esc(test.title||'Untitled test')}</h3><p class="rc-meta">${count(items.length,'item')} · ~${duration} min</p><div class="rc-alignment ${alignment===100?'rc-complete':''}"><strong>${alignment===null?'Not evaluated':alignment+'%'}</strong><span>Focus alignment</span></div><div class="progress rc-progress" role="progressbar" aria-label="Focus alignment" aria-valuemin="0" aria-valuemax="100" ${alignment===null?'aria-valuetext="Not evaluated"':`aria-valuenow="${alignment}"`}><div class="progress-indicator" style="width:${alignment||0}%"></div></div><h4 class="text-body-base font-semibold">Intent coverage</h4><ul class="rc-coverage">${rows.length?rows.map(r=>`<li class="rc-${r.status}">${r.status==='covered'?icons.circle:warn}<span>${esc(r.area)}</span>${r.status==='covered'?'':`<small>${r.status==='limited'?'Limited':'Not covered'}</small>`}</li>`).join(''):'<li class="rc-meta">No assessment intent was recorded.</li>'}</ul><div class="rc-dok"><strong>${levels.length?'DOK '+levels.join(', '):'DOK not set'}</strong>${levels.length===1&&levels[0]===1?`<span class="rc-warning">${warn} DOK 1 only · reasoning not assessed</span>`:levels.length?'<span class="rc-meta">'+(levels.includes(3)?'Includes reasoning':'Depth of knowledge')+'</span>':''}</div></article>`;
+  }).join('');
+  const timeLabel=v=>{const date=new Date(v);return v&&!Number.isNaN(date.getTime())?date.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'Not set'};
+  const portrait=(id,index)=>{const i=String(id).startsWith('5b:')?6+Number(String(id).split(':')[1]):Number(String(id).split(':')[1]);const n=Number.isFinite(i)?i%10:index%10;return `<span class="avatar confirm-portrait" title="${esc(studentName(id))}"><img src="assets/avatars/learner-portraits-atlas.png" alt="${esc(studentName(id))}" style="--portrait-column:${n%5};--portrait-row:${Math.floor(n/5)}"></span>`};
+  const sessionCards=sessions.map((s,i)=>{
+   const ids=idsFor(s),date=new Date(s.opens||''),valid=!Number.isNaN(date.getTime()),part=options=>valid?date.toLocaleDateString('en-US',options):'Not set',minutes=Math.round((new Date(s.due)-date)/60000),classes=[...new Set(ids.map(classOf))];
+   const sessionTime=s.noLimit?'Any time':`${timeLabel(s.opens)} – ${timeLabel(s.due)}`;
+   return `<article class="rc-panel rc-session"><h3 class="text-body-base font-semibold">${esc(s.name||'Session '+(i+1))}</h3><div class="rc-session-top"><div class="rc-date"><span>${s.noLimit?'ANY':part({month:'short'}).toUpperCase()}</span><strong>${s.noLimit?'time':part({day:'numeric'})}</strong><small>${s.noLimit?'':part({weekday:'short'})}</small></div><div class="rc-session-facts"><div>${icons.clock}<span>${esc(sessionTime)}</span></div><div>${hourglass}<span>${s.noLimit?'No time limit':minutes>0?minutes+'-minute session':'Duration not set'}</span></div><div>${layers}<span>${count(Number(s.attempts||d.attempts||1),'attempt')}</span></div></div></div><div class="rc-learner-section"><h4 class="text-body-base font-semibold">Assigned learners</h4><p class="rc-class">${icons.users}${esc(classes.join(', '))}${classes.length?' · ':''}${count(ids.length,'learner')}</p><div class="rc-learner-row"><div class="rc-avatars">${ids.slice(0,5).map(portrait).join('')}${ids.length>5?`<span class="avatar rc-avatar-extra">+${ids.length-5}</span>`:''}</div><button type="button" class="btn btn-ghost btn-icon rc-icon-action" data-rc-learners="${i}" aria-label="View learners" title="View learners">${eye}</button></div></div><div class="rc-instructions"><h4 class="text-body-base font-semibold">Instructions</h4><p class="rc-meta">${esc(s.instructions||d.instructions||'No additional instructions')}</p></div></article>`;
+  }).join('');
+  const recommended=followUp?.learners?.length||0,selectedRecommended=recipients.filter(id=>String(id).startsWith('fu:')).length;
+  const complete=recommended?selectedRecommended>=recommended:recipients.length>0;
+  grid.innerHTML=`<header class="rc-header"><div>${followUp?'<span class="badge badge-info rc-follow-badge">Follow-up Assessment</span>':''}<h2 class="text-heading font-semibold">${esc(m.title||t.title||'Your assessment')}</h2><p class="rc-meta">${[grade?'Grade '+grade:'',t.subject].filter(Boolean).map(esc).join(' · ')}</p></div><div class="rc-header-actions"></div></header><div class="rc-columns"><section><div class="rc-section-heading"><h2 class="text-body-base font-semibold">Included Tests</h2>${edit('Edit Tests','CAP-T06-Review.dc.html?stage=details')}</div><div class="rc-panels">${testCards||'<p>No tests have been added.</p>'}</div></section><section><div class="rc-section-heading"><h2 class="text-body-base font-semibold">Sessions &amp; learners</h2>${edit('Edit sessions','CAP-T08-AudienceDelivery.dc.html')}</div><div class="rc-panels">${sessionCards||'<p>No sessions have been added.</p>'}</div></section></div>${complete?'' : `<div class="rc-alert rc-alert-warning">${warn}<span>${recommended?selectedRecommended+' of '+recommended+' recommended learners are assigned.':'No learners have been assigned.'}</span></div>`}<div data-af-error></div>`;
+  grid.querySelectorAll('[data-rc-learners]').forEach(button=>button.onclick=()=>{const s=sessions[Number(button.dataset.rcLearners)],ids=idsFor(s);const dialog=document.createElement('dialog');dialog.className='dialog rc-learner-dialog';dialog.innerHTML=`<div class="dialog-header"><h2 class="dialog-title">Assigned learners</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close">${svg('<path d="m18 6-12 12M6 6l12 12"/>')}</button><p class="dialog-description">${esc(s.name||'Session')} · ${count(ids.length,'learner')}</p></div><div class="dialog-body">${ids.map((id,i)=>`<div class="rc-dialog-learner">${portrait(id,i)}<div><strong>${esc(studentName(id))}</strong><p class="rc-meta">${esc(classOf(id))}</p></div></div>`).join('')||'<p>No learners assigned.</p>'}</div>`;document.body.append(dialog);dialog.querySelector('.dialog-close').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove());dialog.showModal()});
+  const bar=page.querySelector('.actionbar');if(bar&&!bar.querySelector('.rc-footer-count')){const back=bar.querySelector('a:not(.solid)');back?.insertAdjacentHTML('afterend',`<span class="rc-footer-count">${count(tests.length,'test')} · ${count(sessions.length,'session')} · ${count(recipients.length,'learner')}</span>`);}
+ };
  let selectedConfirmTest=0;
  const render=()=>{
   page.classList.add('confirm-summary');
-  document.title='Confirm assessment';
+  document.title=isDraft?'Review & confirm':'Confirm assessment';
   const layers=svg('<path d="m12 3 10 5-10 5L2 8Z"/><path d="m2 12 10 5 10-5M2 16l10 5 10-5"/>');
   const trophy=svg('<path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0zM7 5H4v3a4 4 0 0 0 4 4M17 5h3v3a4 4 0 0 1-4 4"/>');
   const hero=page.querySelector('.tf-hero');
@@ -86,9 +129,9 @@ document.addEventListener('DOMContentLoaded',()=>{
    const title=hero.querySelector('h1'),row=hero.querySelector('.af-title-row');
    hero.querySelectorAll('.confirm-back,.af-title-row a').forEach(button=>button.remove());
    if(row&&title){row.before(title);row.remove();}
-   hero.className='confirm-heading';title?.classList.add('text-heading','font-semibold');hero.querySelector('p')?.remove();if(title&&!hero.querySelector('.confirm-work-in-progress'))title.insertAdjacentHTML('afterend','<span class="badge badge-destructive confirm-work-in-progress">In progress</span>');
+   hero.className='confirm-heading';title?.classList.add('text-heading','font-semibold');hero.querySelector('p')?.remove();if(isDraft&&title){title.textContent='Review & confirm';hero.querySelector('.confirm-work-in-progress')?.remove();}else if(title&&!hero.querySelector('.confirm-work-in-progress'))title.insertAdjacentHTML('afterend','<span class="badge badge-destructive confirm-work-in-progress">In progress</span>');
   }
-  window.capRenderAssessmentSummary(grid,{model:m,delivery:d,studentName,icons,esc,svg,count,pointsOf,selectedTest:selectedConfirmTest,onSelect:index=>selectedConfirmTest=index});
+  if(isDraft)renderReview();else window.capRenderAssessmentSummary(grid,{model:m,delivery:d,studentName,icons,esc,svg,count,pointsOf,selectedTest:selectedConfirmTest,onSelect:index=>selectedConfirmTest=index});
   if(error)grid.querySelector('[data-af-error]').append(error);
  };
 
@@ -98,7 +141,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(backLink){backLink.href='CAP-T01-Overview.dc.html';backLink.setAttribute('aria-label','Back to Overview');}
   return;
  }
- const bar=page.querySelector('.actionbar'),back=bar.querySelector('a:not(.solid)'),cta=bar.querySelector('a.solid');back.textContent='Back';back.href='CAP-T08-AudienceDelivery.dc.html';cta.innerHTML='Assign assessment '+svg('<path d="M5 12h14m-6-7 7 7-7 7"/>');page.querySelectorAll(':scope>.assessment-test-list,:scope>.tf-test-disclosure').forEach(e=>e.hidden=true);
+ const bar=page.querySelector('.actionbar'),back=bar.querySelector('a:not(.solid)'),cta=bar.querySelector('a.solid');back.href='CAP-T08-AudienceDelivery.dc.html';if(isDraft){back.hidden=false;back.className='btn btn-ghost btn-icon rc-icon-action rc-title-back';back.removeAttribute('data-tf-back');back.setAttribute('aria-label','Back to sessions and learners');back.title='Back';back.innerHTML=svg('<path d="m12 19-7-7 7-7M19 12H5"/>');const title=page.querySelector('.confirm-heading h1');if(title){title.parentElement.classList.add('rc-title-row');title.before(back);}cta.textContent='Assign assessment';cta.classList.add('rc-assign-cta');page.querySelector('.rc-header-actions')?.append(cta);}else{back.textContent='Back';cta.innerHTML='Assign assessment '+svg('<path d="M5 12h14m-6-7 7 7-7 7"/>');}page.querySelectorAll(':scope>.assessment-test-list,:scope>.tf-test-disclosure').forEach(e=>e.hidden=true);
  }
 
  function renderSuccess(container, modal){

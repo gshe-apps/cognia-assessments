@@ -381,6 +381,29 @@
    });
   }
   window.capFilterBuilderQuestions?.();
+  // Find matching items: populate a brand-new test once, using actual bank items.
+  // Honour the selected standard and bank/grade scope, and never restore cleared items.
+  if(ready&&t.recommendationPending){
+   const chosen=inst.state.chosen||[];
+   if(!chosen.length){
+    const rows=new Map([...library.querySelectorAll('.question-card[data-bank-id]')].map(row=>[row.dataset.bankId,row]));
+    const standard=settings.standard||'';
+    const candidates=(inst.renderVals().bank||[]).filter(item=>{
+     const row=rows.get(item.id);
+     return row&&!item.locked&&(!standard||item.standard===standard)&&
+      (!window.capBuilderBankMatch||window.capBuilderBankMatch(row));
+    }).sort((a,b)=>Number(b.bank==='cognia')-Number(a.bank==='cognia'));
+    const names=new Set(),ids=[];
+    for(const item of candidates){
+     const key=String(item.stem||'').trim().toLowerCase();
+     if(!key||names.has(key))continue;
+     names.add(key);ids.push(item.id);
+     if(ids.length===3)break;
+    }
+    if(ids.length){inst.setState({chosen:ids});inst.update();}
+   }
+   window.capUpdateAssessmentScope?.({recommendationPending:false},'');
+  }
   /* Return to the dedicated test details page, retaining this assessment and its items. */
   const back=make('<button class="btn btn-ghost btn-lg uc-items-back" type="button" data-tf-back="1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>Back</button>');
   page.querySelector('.tf-bottom .tf-original-actions')?.before(make('<p class="uc-review-status sr-only" role="status" hidden></p>'));

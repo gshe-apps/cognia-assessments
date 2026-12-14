@@ -69,11 +69,7 @@
     attrs:d.open.restoreWork ? `data-restore-work="${esc(d.open.restoreWork)}"` : `data-overview-sample-review="${esc(d.open.overviewSampleReview)}"`})),
    more:{href:'CAP-T03-Assessments.dc.html?view=drafts', label:'View all'}});
 
-  // 5. Learners to support: below benchmark this week, the class furthest below first.
-  const snap = window.capResultsSnapshot?.();
-  if (snap && snap.below) list.push({id:'support', ic:'users', title:'Support learners', count:snap.below,
-   rows:[row({href:'CAP-T13-Results.dc.html?tab=learners&status=below', title:`${snap.below} learners below benchmark`,
-    sub:`${snap.lowestClass.name} is furthest below`, end:`<span class="badge badge-destructive">${snap.lowestClass.pct}%</span>`})]});
+  if(window.capResultsSnapshot?.()) list.push({id:'support',ic:'users',title:'Review responses',count:1,rows:[row({href:'CAP-T13-Results.dc.html?question=0',title:'Fractions on a number line',sub:'Inspect sample responses to item 1',end:''})]});
   return list;
  }
 

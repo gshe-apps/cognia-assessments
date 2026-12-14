@@ -16,6 +16,9 @@
       { id: '5a', name: 'Grade 5A', students: ['Aiden Brooks', 'Amara Singh', 'Ben Clarke', 'Chloe Martin', 'Daniel Kim', 'Emma Lewis'] },
       { id: '5b', name: 'Grade 5B', students: ['Finn Adams', 'Grace Chen', 'Hannah Davis', 'Isaac Evans'] },
     ];
+    // 14 Dec: in the Results follow-up flow, the follow-up's learners come first as their own class, all preselected.
+    const followUp = (() => { try { return sessionStorage.getItem('capFollowUpFlowV1') === '1' ? JSON.parse(localStorage.getItem('capFollowUpV1') || 'null') : null; } catch { return null; } })();
+    if (followUp?.learners?.length) classes.unshift({ id: 'fu', name: followUp.cls || 'Follow-up learners', students: followUp.learners });
     // Profile photos for some learners, as on the Classes screen; everyone else shows initials.
     const photos = { 'Aiden Brooks': 'learner-jack-alfredo.png', 'Chloe Martin': 'learner-maria-gonzalez.png', 'Emma Lewis': 'learner-kathrine-benedict.png' };
     const students = classes.flatMap((c) => c.students.map((name, i) => ({ id: c.id + ':' + i, name, classId: c.id, support: c.id === '5a' && [1, 4].includes(i) })));
@@ -27,10 +30,11 @@
 
     let data;
     try { data = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (followUp?.learners?.length && data?.followUpAt !== followUp.createdAt) data = null;
     if (!data || !Array.isArray(data.sessions) || !data.sessions.length || data.allocationVersion !== 1) {
-      const firstClass = students.filter((s) => s.classId === '5a').map((s) => s.id);
+      const startClass = followUp?.learners?.length ? 'fu' : '5a', firstClass = students.filter((s) => s.classId === startClass).map((s) => s.id);
       data = {
-        allocationVersion: 1, classId: '5a', classIds: ['5a'], recipients: firstClass,
+        allocationVersion: 1, classId: startClass, classIds: [startClass], recipients: firstClass, followUpAt: followUp?.learners?.length ? followUp.createdAt : undefined,
         sessions: [{ id: 'session-1', name: 'Session 1', opens: today + 'T09:00', due: today + 'T15:00', customRecipients: true, recipients: firstClass }],
         attempts: '1', time: 'None', accommodations: false,
       };
@@ -55,7 +59,7 @@
     let pickerOpen=false;
     const pickerFolders=new Set();
     const settingsOpen = new Set();
-    const expandedClasses = new Set(['5a']);
+    const expandedClasses = new Set([classes[0].id]);
     const testSessions = (id = testId) => data.sessions.filter((s) => s.testId === id);
     const active = () => testSessions().find((s) => s.id === activeByTest[testId]) || testSessions()[0];
     const sessionOf = (id) => testSessions().find((s) => s.recipients.includes(id));
@@ -122,6 +126,7 @@
         <div class="assign-b-results">
           <div class="assign-b-class-list" data-list aria-label="Classes and learners"></div>
         </div>
+        <div data-fu-alert></div>
         <p class="alert alert-destructive" data-error role="alert" tabindex="-1" hidden></p>
         <p class="sr-only" role="status" aria-live="polite" data-live></p>
       </section>`;
@@ -193,7 +198,7 @@
         <button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-learner="${s.id}" aria-label="Remove ${esc(s.name)} from this session">${icon('trash')}</button>
       </li>`).join('');
       list.innerHTML=`<div class="assign-b-class-browser">
-        <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<span class="assign-b-class-tab-wrap"><button type="button" class="card assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}" aria-label="${esc(t.name)}, ${learnerCount(session.recipients.filter(id=>id.startsWith(t.id+':')).length)}" title="${esc(t.name)}">${esc(compactClassTabs?t.name.replace(/^Grade\s+/i,''):t.name)}<span class="badge badge-secondary">${session.recipients.filter(id=>id.startsWith(t.id+':')).length}</span></button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-class="${t.id}" aria-label="Remove ${esc(t.name)} from this session">${icon('x')}</button></span>`).join('')}</div><button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
+        <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<span class="assign-b-class-tab-wrap"><button type="button" class="card assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}" aria-label="${esc(t.name)}, ${learnerCount(session.recipients.filter(id=>id.startsWith(t.id+':')).length)}" title="${esc(t.name)}">${esc(compactClassTabs?t.name.replace(/^Grade\s+/i,''):t.name)}<span class="badge badge-secondary">${session.recipients.filter(id=>id.startsWith(t.id+':')).length}</span></button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-class="${t.id}" aria-label="Remove ${esc(t.name)} from this session">${icon('x')}</button></span>`).join('')}</div>${c.id==='fu'?'<span class="text-body-small text-muted-foreground assign-b-fu-note">Preselected from Results</span>':''}<button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
 
         <section class="card assign-b-class" id="assign-b-class-panel" role="tabpanel" tabindex="0" aria-labelledby="assign-b-tab-${c.id}"><div class="card-content">
           ${shown.length?`<div class="scroll-area assign-b-learner-scroll" tabindex="0" role="region" aria-label="Scroll ${esc(c.name)} learners"><ul class="assign-b-list" aria-label="${esc(c.name)} learners">${rows}</ul></div>`:'<div class="empty-state assign-b-empty-roster"><p class="empty-title">No matching learners</p><p>Try another learner or class name.</p></div>'}
@@ -226,7 +231,18 @@
     host.querySelector('[data-search]').addEventListener('click',openPicker);
     document.addEventListener('pointerdown',event=>{if(pickerOpen&&!event.target.closest('.assign-b-add-picker'))closePicker();});
 
-    function update() { save(); drawTests(); drawSessions(); drawLearners(); drawPicker(); }
+    function update() { save(); drawTests(); drawSessions(); drawLearners(); drawPicker(); drawFollowUp(); }
+
+    // 14 Dec: follow-up learners left out of every session; the page footer reads the counts from capFollowUpAssign.
+    function drawFollowUp() {
+      const slot = host.querySelector('[data-fu-alert]');
+      if (!slot || !followUp?.learners?.length) return;
+      const group = students.filter((x) => x.classId === 'fu'), missing = group.filter((x) => !testSessions().some((t) => t.recipients.includes(x.id)));
+      const names = missing.map((x) => x.name), who = names.length === 1 ? names[0] : names.length === 2 ? names.join(' and ') : names.slice(0, 2).join(', ') + ' and ' + (names.length - 2) + ' more';
+      slot.innerHTML = missing.length ? `<div class="alert alert-destructive assign-b-fu-alert" role="status">${icon('support')}<div class="alert-title">${missing.length === 1 ? '1 learner has' : missing.length + ' learners have'} no session</div><div class="alert-description">${esc(who)} will miss the follow-up unless assigned to a session.</div><div class="assign-b-fu-undo"><button type="button" class="btn btn-outline btn-sm" data-fu-undo>Undo removal</button></div></div>` : '';
+      window.capFollowUpAssign = { assigned: group.length - missing.length, total: group.length };
+      document.dispatchEvent(new CustomEvent('cap-follow-up-assign', { detail: window.capFollowUpAssign }));
+    }
 
     function setLearner(id, on) {
       const session = active();
@@ -277,6 +293,7 @@
       if(b.dataset.pickerAddClass){event.stopPropagation();const id=b.dataset.pickerAddClass;students.filter(s=>s.classId===id).forEach(s=>setLearner(s.id,true));classId=id;search='';host.querySelector('[data-search]').value='';update();host.querySelector('[data-search]').focus();return;}
       if(b.dataset.pickerAddLearner){event.stopPropagation();const learner=students.find(s=>s.id===b.dataset.pickerAddLearner);setLearner(learner.id,true);classId=learner.classId;search='';host.querySelector('[data-search]').value='';update();host.querySelector('[data-search]').focus();return;}
       if(b.dataset.classTab){classId=b.dataset.classTab;drawLearners();host.querySelector('[data-class-tab="'+classId+'"]').focus();return;}
+      if(b.hasAttribute('data-fu-undo')){students.filter((x)=>x.classId==='fu'&&!testSessions().some((t)=>t.recipients.includes(x.id))).forEach((x)=>setLearner(x.id,true));classId='fu';update();announce('Learners added back to this session');return;}
       if(b.dataset.removeLearner){const id=b.dataset.removeLearner;if(active().recipients.includes(id))setLearner(id,false);active().excludedRecipients=[...new Set([...(active().excludedRecipients||[]),id])];update();(host.querySelector('[data-class-tab="'+classId+'"]')||host.querySelector('[data-search]')).focus();return;}
       if (b.hasAttribute('data-add-session')) { addSession(); return; }
       if (b.dataset.test) {

@@ -579,3 +579,35 @@
    });
   });
 })();
+
+// 14 Dec: Item preview. "Review standard" opens details under the standard. A re-render of the open preview (e.g. Add to selection)
+// keeps the panel still: no slide-in replay, same scroll position, same open details.
+(()=>{
+ const root=document.documentElement,domains={OA:'Operations and algebraic thinking',NBT:'Number and operations in base ten',NF:'Number and operations: fractions',MD:'Measurement and data',G:'Geometry',EE:'Expressions and equations',RP:'Ratios and proportional relationships',NS:'The number system',SP:'Statistics and probability',RI:'Reading: informational text',RL:'Reading: literature',W:'Writing',L:'Language'};
+ let scroll=0,lastPanel=null;
+ const esc=v=>String(v??'').replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+ function fill(panel){
+  const button=panel.querySelector('[data-review-standard]'),more=panel.querySelector('#ip-std-more');if(!button||!more)return;
+  const std=button.dataset.reviewStandard,parts=std.split('.'),title=panel.querySelector('.ip-std-copy .text-body-small')?.textContent.replace(/^Does not match your intent: /,'')||'';
+  let count=0;try{count=(window.capItemBankData?.()||[]).filter(item=>item.std===std).length;}catch{}
+  more.innerHTML='<dl class="text-body-small"><dt class="text-muted-foreground">Description</dt><dd>'+esc(title||std)+'</dd><dt class="text-muted-foreground">Grade</dt><dd>'+esc(/^\d+$/.test(parts[0])?'Grade '+parts[0]:'—')+'</dd><dt class="text-muted-foreground">Domain</dt><dd>'+esc(domains[parts[1]]||parts[1]||'—')+'</dd><dt class="text-muted-foreground">Cluster</dt><dd>'+esc(parts.slice(0,3).join('.'))+'</dd><dt class="text-muted-foreground">In the item bank</dt><dd>'+count+(count===1?' item':' items')+' for this standard</dd></dl><button type="button" class="btn btn-outline btn-sm" data-std-show-items="'+esc(std)+'">Show items for this standard</button>';
+  const open=root.dataset.ipStdOpen===std;more.hidden=!open;button.setAttribute('aria-expanded',String(open));
+ }
+ function settle(){
+  const panel=document.getElementById('ib-preview-panel');
+  if(!panel){if(lastPanel){delete root.dataset.ipOpen;delete root.dataset.ipStdOpen;scroll=0;}lastPanel=null;return;}
+  if(panel===lastPanel)return;
+  if(root.dataset.ipOpen){panel.classList.add('ip-steady');const area=panel.querySelector('.ip-scroll');if(area)area.scrollTop=scroll;}
+  root.dataset.ipOpen='1';lastPanel=panel;fill(panel);
+  panel.querySelector('.ip-scroll')?.addEventListener('scroll',event=>{scroll=event.currentTarget.scrollTop;},{passive:true});
+ }
+ new MutationObserver(settle).observe(document.body,{childList:true,subtree:true});
+ document.addEventListener('click',event=>{
+  const toggle=event.target.closest('[data-review-standard]');
+  if(toggle){const std=toggle.dataset.reviewStandard;if(root.dataset.ipStdOpen===std)delete root.dataset.ipStdOpen;else root.dataset.ipStdOpen=std;const panel=document.getElementById('ib-preview-panel');if(panel)fill(panel);return;}
+  const show=event.target.closest('[data-std-show-items]');if(!show)return;
+  const select=document.getElementById('ib-visible-std'),std=show.dataset.stdShowItems;
+  if(select&&[...select.options].some(o=>(o.value||o.text)===std)){select.value=std;select.dispatchEvent(new Event('change',{bubbles:true}));}
+  document.querySelector('#ib-preview-panel [aria-label="Close item preview"]')?.click();
+ });
+})();

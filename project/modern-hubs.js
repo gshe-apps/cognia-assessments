@@ -39,7 +39,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const sep=document.createElement('span');sep.className='shell-sep';sep.setAttribute('aria-hidden','true');
   const wrap=document.createElement('span');wrap.className='shell-bell-wrap';
   wrap.innerHTML='<button type="button" class="btn btn-ghost btn-icon shell-bell" aria-label="Notifications" popovertarget="shell-notifications">'+bell+'</button><div class="popover shell-notifications" id="shell-notifications" popover aria-label="Notifications"><p class="text-body-base font-semibold">Notifications</p><p class="text-body-small text-muted-foreground">You’re all caught up.</p></div>';
-  apps.after(sep,wrap);
+  apps.before(wrap,sep); // 15 Dec: from the right: profile, apps, divider, bell, search.
  }}
  function decorate(){decorateBar();for(const dlg of document.querySelectorAll('.appdlg.split')){
  dlg.classList.add('modern-hubs');const hd=dlg.querySelector('.appdlghd');if(hd&&!hd.querySelector('.modern-hubs-brand')){const brand=document.createElement('div');brand.className='modern-hubs-brand';brand.innerHTML='<span>'+grid+'</span><b>Explore your Cognia workspaces</b>';hd.prepend(brand);const home=hd.querySelector('.apphome');if(home){home.classList.add('modern-go-home');home.innerHTML='Go to Home <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>';}}

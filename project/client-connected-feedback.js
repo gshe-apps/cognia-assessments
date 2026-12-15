@@ -373,7 +373,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   root.className='al-library tests-preview-library tests-discovery-page';
   /* A test opened from Tests keeps Tests as the current nav item. */
   if(libSingle){const markTests=()=>document.querySelectorAll('.hubnav a').forEach(link=>{const tests=link.getAttribute('href')==='CAP-T21-AssessmentLibrary.dc.html';link.classList.toggle('on',tests);if(tests)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});markTests();if(!window.capSingleNavWatch){window.capSingleNavWatch=new MutationObserver(()=>{const cur=document.querySelector('.hubnav a[aria-current="page"]');if(cur&&cur.getAttribute('href')!=='CAP-T21-AssessmentLibrary.dc.html')markTests();});window.capSingleNavWatch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','class']});}}
-  const area=libState.area||'Mathematics'; const personalEntries=archive().filter(entry=>entry.model?.tests?.length && entry.status!=='assigned' && entry.model.origin!=='library' && !(entry.status==='draft' && archive().some(saved=>saved.status==='banked'&&saved.id===entry.id+'-banked')));
+  const area=libState.area||''; const personalEntries=archive().filter(entry=>entry.model?.tests?.length && entry.status!=='assigned' && entry.model.origin!=='library' && !(entry.status==='draft' && archive().some(saved=>saved.status==='banked'&&saved.id===entry.id+'-banked')));
   const currentTests=model();
   if(currentTests&&currentTests.origin!=='library'&&!archive().some(e=>e.status==='assigned'&&e.id===modelId(currentTests))&&currentTests?.tests?.some(test=>!personalEntries.some(entry=>entry.model.tests.some(saved=>saved.id===test.id))))personalEntries.unshift({id:'current',title:currentTests.title,model:{...currentTests,tests:currentTests.tests.filter(test=>!personalEntries.some(entry=>entry.model.tests.some(saved=>saved.id===test.id)))}});
   const bankedTests=personalEntries.flatMap(entry=>(entry.model?.tests||[]).map((test,index)=>({...test,id:'banked-'+entry.id+'-'+index,banked:true,readOnly:entry.model.origin==='saved-library',lifecycle:entry.status==='banked'||entry.status==='ready'?'Ready':'Draft',sourceTest:test,assessmentTitle:entry.title,questions:test.questions||test.items||[]})));
@@ -398,7 +398,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const types=[...new Set(form.questions.map(formatOf))];
    return [...new Set([form.format,...types,...(types.length>1?['Mixed formats']:[])].filter(Boolean))];
   };
-  const areaTests=libState.source==='library'?allTests.filter(f=>!f.banked&&f.subject===area):bankedTests.filter(f=>f.subject===area);const grades=[...new Set(areaTests.map(form=>String(form.grade)))].sort((a,b)=>Number(a)-Number(b));
+  const areaTests=libState.source==='library'?allTests.filter(f=>!f.banked&&(!area||f.subject===area)):bankedTests.filter(f=>(!area||f.subject===area));const grades=[...new Set(areaTests.map(form=>String(form.grade)))].sort((a,b)=>Number(a)-Number(b));
   const subjects=[...new Set(allTests.map(form=>form.subject))].sort();
   const formats=[...new Set(areaTests.flatMap(formatsOf))].sort();
   const itemCount=count=>count+(count===1?' item':' items');
@@ -488,7 +488,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    const term=libState.term.trim().toLowerCase(),usage=read('cogniaLibraryUsageV1',{});
    const countEl=$('#tests-count'),matchHost=$('#tests-match-host'),evalHost=$('#tests-eval-host');
    if(TI&&libState.source==='library'&&TI.complete()){
-    const filtered=forms.filter(form=>form.subject===area&&(!term||(form.title+' '+form.standard).toLowerCase().includes(term))&&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)&&(!libState.standard||form.standard===libState.standard)&&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format))&&(!libState.access||libState.access===((form.banked&&!form.readOnly)?'editable':'readonly')));
+    const filtered=forms.filter(form=>(!area||form.subject===area)&&(!term||(form.title+' '+form.standard).toLowerCase().includes(term))&&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)&&(!libState.standard||form.standard===libState.standard)&&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format))&&(!libState.access||libState.access===((form.banked&&!form.readOnly)?'editable':'readonly')));
     if(TI.state.loading){$('#form-results').innerHTML='<li class="tests-card-empty" aria-busy="true"><p class="sr-only" role="status">Matching tests to your intent</p></li>'+[1,2,3].map(()=>'<li aria-hidden="true"><div class="card tests-tile"><div class="card-content tests-tile-body"><div class="skeleton ib-skeleton-title"></div><div class="skeleton ib-skeleton-line"></div><div class="skeleton ib-skeleton-line"></div></div></div></li>').join('');if(countEl)countEl.textContent='';if(matchHost)matchHost.innerHTML='';if(evalHost)evalHost.innerHTML='';return;}
     const rec=TI.recommended(filtered);
     if(countEl)countEl.textContent=rec.count+(rec.count===1?' test found':' tests found');
@@ -499,7 +499,12 @@ document.addEventListener('DOMContentLoaded',()=>{
     return;
    }
    if(matchHost)matchHost.innerHTML='';if(evalHost)evalHost.innerHTML=TI?TI.evaluation([...forms,...bankedTests]):'';$('#test-source-panel').classList.toggle('is-evaluating',!!evalHost?.innerHTML);
-   const matches=(libState.source==='banked'?bankedTests.filter(form=>form.subject===area):forms.filter(form=>form.subject===area)).filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))
+   if(libState.source==='library'&&!area&&!term&&!libState.grade&&!libState.subject&&!libState.standard&&!libState.dok&&!libState.format&&!libState.access&&!libState.showAll){
+    if(countEl)countEl.textContent='';
+    $('#form-results').innerHTML=`<li class="tests-card-empty"><div class="empty-state" role="status"><span class="empty-media" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 18h4"/><path d="M7 12h10"/><path d="M3 6h18"/></svg></span><p class="empty-title">Find the tests you need</p><p>Describe what you want to assess in the search bar, or choose a subject, grade, standard, DOK level or item type. Matching tests will show here.</p><button type="button" class="btn btn-ghost" data-my-class-tests>Show tests for your class, ${(()=>{let c='';try{c=sessionStorage.getItem('capOverviewStartingClassV1')||''}catch{}return /^Grade [4-7][A-K]$/.test(c)?c:'Grade 5A'})()}</button></div></li>`;
+    return;
+   }
+   const matches=(libState.source==='banked'?bankedTests.filter(form=>(!area||form.subject===area)):forms.filter(form=>(!area||form.subject===area))).filter(form=>(!term||(form.title+' '+form.standard).toLowerCase().includes(term))
     &&(!libState.grade||String(form.grade)===libState.grade)&&(!libState.subject||form.subject===libState.subject)
     &&(!libState.standard||form.standard===libState.standard)&&(!libState.dok||String(form.dok)===libState.dok)&&(!libState.format||formatsOf(form).includes(libState.format))&&(!libState.access||libState.access===((form.banked&&!form.readOnly)?'editable':'readonly')))
     .sort((a,b)=>(usage[b.id]||0)-(usage[a.id]||0));
@@ -513,7 +518,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(!TI)search.addEventListener('input',()=>{libState.term=search.value;draw();});
   fields.forEach(field=>field.addEventListener('change',()=>{libState[field.dataset.libraryFilter]=field.value;draw();}));
   root.onclick=event=>{
-   const areaButton=event.target.closest('[data-test-area]');if(areaButton){if(TI)TI.state.evalId=null;libState.area=areaButton.dataset.testArea;Object.assign(libState,{grade:'',subject:'',standard:'',dok:'',format:'',access:'',term:''});renderLibrary();return;}const source=event.target.closest('[data-test-source]');
+   const areaButton=event.target.closest('[data-test-area]');if(areaButton){if(TI)TI.state.evalId=null;libState.area=area===areaButton.dataset.testArea?'':areaButton.dataset.testArea;libState.showAll=false;Object.assign(libState,{grade:'',subject:'',standard:'',dok:'',format:'',access:'',term:''});renderLibrary();return;}const source=event.target.closest('[data-test-source]');
    if(source){if(TI)TI.state.evalId=null;libState.source=source.dataset.testSource;libState.sourcePicked=true;libState.preview=false;libState.selected=null;libState.term='';libState.grade='';libState.subject='';libState.dok='';libState.standard='';libState.format='';libState.access='';renderLibrary();root.querySelector('[data-test-source="'+libState.source+'"]').focus();return;}
    if(event.target.closest('[data-create-test]')){event.preventDefault();preserveCurrent();const id='test-'+Date.now();put('cogniaAssessmentTestsV1',{title:'New classroom assessment',active:id,origin:'builder',tests:[{id,title:'New test',grade:'5',subject:'Mathematics',standard:'5.NF.A.1',page:'CAP-T05-Questions.dc.html',state:{chosen:[],written:{},edits:{}},questions:[]}]});localStorage.removeItem('cogniaDeliverySessions');location.href='CAP-T04-Setup.dc.html?create=scratch&own=1&title=New+classroom+assessment&subject=Mathematics&grade=5';return;}
    const savePreview=event.target.closest('[data-save-preview-test]');if(savePreview){const form=forms.find(f=>f.id===savePreview.dataset.savePreviewTest);if(!form)return;const entries=archive(),id='saved-library-'+form.id;if(!entries.some(e=>e.id===id)){const test=structuredClone(form);entries.push({id,title:form.title,status:'banked',updatedAt:new Date().toISOString(),model:{title:form.title,origin:'saved-library',active:test.id,tests:[test]}});put('cogniaAssessmentArchiveV1',entries);}libState.source='banked';TI.state.evalId=null;renderLibrary();return;}
@@ -524,8 +529,9 @@ document.addEventListener('DOMContentLoaded',()=>{
     location.href=testUrl(pick.dataset.alSelect);
     return;
    }
+   if(event.target.closest('[data-my-class-tests]')){libState.grade=((()=>{let c='';try{c=sessionStorage.getItem('capOverviewStartingClassV1')||''}catch{}return /^Grade [4-7][A-K]$/.test(c)?c:'Grade 5A'})()).slice(6,7);fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]||'');draw();return;}
    if(event.target.closest('[data-clear-library]')){
-    Object.assign(libState,{term:'',grade:'',subject:'',dok:'',standard:'',format:'',access:''});
+    Object.assign(libState,{term:'',grade:'',subject:'',dok:'',standard:'',format:'',access:'',showAll:false});
     if(!TI||TI.mode()==='keywords')search.value='';
     fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]||'');
     search.focus();

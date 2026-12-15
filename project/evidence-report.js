@@ -84,6 +84,12 @@ const FORMS = {
  ]}
 };
 Object.values(FORMS).forEach(f => { f.max = sum(f.qs.map(q => q.pts)); f.stds = [...new Set(f.qs.map(q => q.std))].sort(); });
+/* Short item names for the Results views. */
+const ITEM_NAMES = {nl: ['Equal intervals', 'Equivalent points', 'Comparing fractions', 'Explaining the order'], cmp: ['Comparing fractions', 'Distance from 0', 'Comparing with one half'],
+ eq: ['Equal to one half', 'Equivalent eighths', 'Equal to two thirds', 'Not equal to one half'], dec: ['Decimals as fractions', 'Decimals on a number line', 'Comparing decimals'],
+ pr: ['Proportional tables', 'Scaling a recipe', 'Proportional graphs', 'Constant of proportionality']};
+Object.values(FORMS).forEach(f => f.qs.forEach((q, i) => { q.name = ITEM_NAMES[f.id]?.[i] || 'Item ' + (i + 1); }));
+FORMS.nl.qs[0].line = 4; FORMS.nl.qs[0].mark = .5;
 const SUGGEST = {
  ticks: {action:'Revisit equal distances: ask students to fold a paper strip into equal parts, then mark 1/2 and explain how they found it.', question:'A number line from 0 to 1 is split into six equal parts. Which mark shows 1/2? Explain how you know.', title:'Review equal parts on a number line'},
  far: {action:'Ask students to say where they started counting from, then place the same fraction again starting at 0.', question:'Start at 0. Which point is 1/4 of the way to 1?', title:'Review measuring from 0'},
@@ -164,9 +170,15 @@ function applyScores() {
    const v = saved[a.id + ':' + s.idx + ':' + qi];
    if (r.state === 'pending' && v != null) { r.state = 'scored'; r.score = v; r.text = a.form.qs[qi].samples[r.auto]; }
   });
-  if (s.status === 'aw' && s.resp.every(r => r.state !== 'pending')) s.status = 'sc';
+  if (s.status === 'aw' && s.resp.every(r => r.state !== 'pending')) { s.status = 'sc'; if (s.scoredAt == null && s.submittedAt != null) s.scoredAt = 840; }
  }));
 }
+/* Illustrative submission and scoring times on the assessment day (minutes after midnight). */
+ADMINS.forEach(a => { if (a.form.scheduled) return; a.timing = true; a.students.forEach(s => {
+ const r = rng(a.id + s.name + 'at');
+ s.submittedAt = s.status === 'sc' || s.status === 'aw' ? 480 + Math.floor(r() * 330) : null;
+ s.scoredAt = s.status === 'sc' ? Math.min(838, s.submittedAt + 10 + Math.floor(r() * 50)) : null;
+}); });
 applyScores();
 const total = s => sum(s.resp.map(r => r.score || 0));
 const STATUS = {ns:'Not started', ip:'In progress', aw:'Awaiting scoring', sc:'Fully scored'};
@@ -257,7 +269,7 @@ if (!MOUNT) return;
 
 /* ---------- view state ---------- */
 const TABS = ROLE === 'educator'
- ? [['summary','Summary'],['insights','Learning insights'],['students','Students'],['responses','Responses'],['items','Items'],['standards','Evidence by standard'],['history','Assessment history']]
+ ? [['summary','Summary'],['insights','Learning insights'],['students','Learners'],['responses','Responses'],['items','Items'],['standards','Evidence by standard'],['history','Assessment history']]
  : [['summary','Summary'],['participation','Participation'],['results','Observed results'],['standards','Evidence by standard'],['items','Items'],['subgroups','Subgroups'],['history','Assessment history'],['quality','Data quality']];
 const LEGACY_FORM = ['nl','cmp','eq'];
 const V = {
@@ -267,6 +279,7 @@ const V = {
  form: FORMS[params.get('form')] ? params.get('form') : LEGACY_FORM[Number(params.get('form'))] || 'nl',
  tab: params.get('tab') || (PAGE.startsWith('CAP-T16') ? 'insights' : /Subgroups/.test(PAGE) ? 'subgroups' : /Schools|Grades/.test(PAGE) ? 'participation' : params.has('history') ? 'history' : 'summary'),
  q: Math.max(0, Number(params.get('question') || params.get('item')) || 0), student: -1, sort: 'name', dir: 1, opt: params.get('option') ? Number(params.get('option')) : null, std: '',
+ overview: ROLE === 'educator' && !params.has('form') && !params.has('tab') && !params.has('history') && !PAGE.startsWith('CAP-T16'), measure: 'participation', month: null, subject: 'Mathematics',
  dim: 'el', threshold: 10, window: 'term', showDismissed: false
 };
 if (params.get('view') === 'learners') V.tab = 'students';
@@ -316,6 +329,365 @@ function contextCard(admins, st) {
   ${a.teacher && ROLE !== 'district' && V.cls !== 'all' ? `<p class="text-body-small text-muted-foreground">${esc(a.teacher)}, ${esc(a.rules)}</p>` : ''}</div></section>`;
 }
 
+/* ---------- educator Results (15 Dec 2026 direction) ----------
+   One header with class and assessment pickers, underline view tabs and a Summary built from the same
+   statistics as every other view: score distribution or scoring activity, scoring and completion,
+   one AI suggestion, learning insights, this assessment's follow-ups and evidence by standard. */
+const TOPIC = {
+ ticks: ['Equal intervals', 'Revisit equal intervals on a number line', 'fold a paper strip into equal parts and mark 1/2', 'ruler'],
+ far: ['Measuring from 0', 'Revisit measuring from 0', 'place the same fraction again, starting at 0', 'ruler'],
+ num: ['Equivalent fractions', 'Revisit equivalent fractions', 'use a fraction wall to find fractions that cover the same amount', 'layers'],
+ add: ['Equivalent fractions', 'Revisit equivalent fractions', 'compare 2/3 and 3/4 with fraction strips', 'layers'],
+ den: ['Comparing unit fractions', 'Revisit comparing unit fractions', 'compare unit fractions with fraction strips', 'layers'],
+ same: ['Comparing on one number line', 'Revisit comparing on one number line', 'place both fractions on one number line before comparing them', 'ruler'],
+ neg: ['Distance from 0', 'Revisit distance from 0', 'mark distances from 0, including negative values', 'ruler'],
+ numbig: ['Common denominators', 'Revisit comparing with common denominators', 'rewrite both fractions with a common denominator first', 'layers']
+};
+const FRAC = {'1/2':'½','1/3':'⅓','1/4':'¼','3/4':'¾','3/8':'⅜','2/3':'⅔','1/8':'⅛','5/8':'⅝'};
+const frac = t => String(t).replace(/\b\d\/\d\b/g, m => FRAC[m] || m);
+const learnerWords = t => String(t).replace(/Some students may be/g, 'Learners may be').replace(/\bstudents\b/g, 'learners').replace(/\bStudents\b/g, 'Learners').replace(/\bstudent\b/g, 'learner');
+const topicOf = i => TOPIC[i.tag] || [i.title, i.title, '', 'spark'];
+const SEEN = 'capEvSeenV1';
+const seen = () => store.get(SEEN, []);
+const II = {
+ bars: '<path d="M5 21v-6"/><path d="M12 21V3"/><path d="M19 21V9"/>',
+ trend: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7"/>',
+ chev: '<path d="m9 18 6-6-6-6"/>', down: '<path d="m6 9 6 6 6-6"/>', plus: '<path d="M5 12h14"/><path d="M12 5v14"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+ ruler: '<path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2"/><path d="m11.5 9.5 2-2"/><path d="m8.5 6.5 2-2"/><path d="m17.5 15.5 2-2"/>',
+ layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>'
+};
+const link = (label, ev, ico = I.arrow) => `<button type="button" class="ev-link text-body-small font-semibold" data-ev="${esc(ev)}">${label}${ico ? icon(ico) : ''}</button>`;
+const kpi = (label, value, sub = '') => `<div class="ev-kpi"><span class="text-body-small text-muted-foreground">${label}</span><span class="ev-kpi-value"><strong class="text-heading font-semibold">${value}</strong>${sub ? `<span class="text-body-small text-muted-foreground">${sub}</span>` : ''}</span></div>`;
+const hhmm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+/* Follow-ups created from this assessment (sample records), plus a draft saved in this browser. */
+const FOLLOW = {'Lincoln Middle School|Grade 6A|nl': [{title: 'Placing fractions', learners: 8, submitted: 5, scored: 3, state: 'assigned'}, {title: 'Comparing fractions', learners: 4, state: 'draft'}]};
+function followUpsFor(admin) {
+ if (!admin) return [];
+ const list = (FOLLOW[admin.school + '|' + admin.cls + '|' + admin.form.id] || []).map(f => ({...f}));
+ const saved = store.get('capFollowUpV1', null);
+ if (saved && saved.sourceId === admin.id && saved.learners?.length) list.unshift({title: saved.title || 'New follow-up', learners: saved.learners.length, state: 'draft'});
+ return list.map(f => ({...f, href: f.state === 'draft' ? 'CAP-T07-DraftSaved.dc.html?from=results' : 'CAP-T10-Scheduled.dc.html?from=results'}));
+}
+
+function eduShell(admins, cmp, st, form, forms, body) {
+ const pick = (key, label, opts, current) => `<div class="popover-wrap ev-pick"><button type="button" class="ev-pick-trigger text-body-base font-semibold" aria-haspopup="dialog" aria-expanded="false" aria-label="${esc(label)}: ${esc(current)}"><span class="ev-pick-text">${esc(current)}</span>${icon(II.down)}</button>
+  <div class="popover ev-pick-pop" role="dialog" aria-label="${esc(label)}" hidden><input class="input input-md" type="search" placeholder="Search" aria-label="Search ${esc(label.toLowerCase())}" data-pick-search>
+  <div class="ev-pick-list">${opts.map(([v, t, sub, on]) => `<button type="button" class="ev-pick-opt" data-ev="pick-${key}:${esc(v)}" data-pick-text="${esc((t + ' ' + sub).toLowerCase())}" aria-pressed="${on}"><span class="text-body-small font-semibold">${esc(t)}</span>${sub ? `<span class="text-body-small text-muted-foreground">${esc(sub)}</span>` : ''}</button>`).join('')}</div>
+  <p class="text-body-small text-muted-foreground" data-pick-none hidden>No matches</p></div></div>`;
+ const grades = ['4', '5', '6', '7'], cur = V.cls.slice(6, 7), letters = 'ABCDEFGHIJK'.split('');
+ const tick = icon('<path d="M20 6 9 17l-5-5"/>');
+ const classPick = () => `<div class="popover-wrap ev-pick ev-class-pick"><button type="button" class="btn btn-ghost btn-lg ov-class-trigger ev-class-trigger" aria-haspopup="dialog" aria-expanded="false" aria-label="Class: ${esc(V.cls)}"><span class="ev-pick-text">${esc(V.cls)}</span>${icon(II.down)}</button>
+  <div class="popover ov-class-pop" role="dialog" aria-label="Choose a class" hidden><div class="ev-grade-pills" role="group" aria-label="Grade">${grades.map(g => `<button type="button" class="btn btn-outline btn-sm ev-grade-pill" data-ev="pick-grade:${g}" aria-pressed="${g === cur}">Grade ${g}</button>`).join('')}</div>
+  ${grades.map(g => `<div class="ov-class-grid" role="group" aria-label="Classes in Grade ${g}" data-grade-grid="${g}" ${g === cur ? '' : 'hidden'}>${letters.map(l => 'Grade ' + g + l).map(c => `<button type="button" class="btn ov-class-tile text-body-base font-semibold" data-ev="pick-cls:${esc(c)}" aria-label="${esc(c)}" aria-pressed="${c === V.cls}">${tick}${esc(c.slice(6))}</button>`).join('')}</div>`).join('')}</div></div>`;
+ const ov = V.overview, chk = icon('<path d="M20 6 9 17l-5-5"/>');
+ const byMonth = {}; forms.forEach(f => { const k = f.iso.slice(0, 7); (byMonth[k] = byMonth[k] || []).push(f); });
+ const monthName = k => MONTHS[+k.slice(5, 7) - 1] + ' ' + k.slice(0, 4);
+ const formPick = () => `<div class="popover-wrap ev-pick ev-form-pick"><button type="button" class="ev-pick-trigger text-body-base font-semibold" aria-haspopup="dialog" aria-expanded="false" aria-label="Assessment: ${esc(ov ? 'Overview' : form.title)}"><span class="ev-pick-text">${esc(ov ? 'Overview' : form.title)}</span>${icon(II.down)}</button>
+  <div class="popover ev-pick-pop ev-form-pop" role="dialog" aria-label="Choose what to show" hidden><button type="button" class="ev-pick-opt ev-pick-optrow" data-ev="pick-form:overview" aria-pressed="${ov}"><span class="text-body-base font-semibold">Overview</span>${ov ? chk : ''}</button>
+  <input class="input input-md" type="search" placeholder="Find an assessment" aria-label="Find an assessment" data-pick-search>
+  <div class="ev-pick-list">${Object.keys(byMonth).sort().reverse().map(k => `<div class="ev-pick-group" data-pick-group><p class="text-body-small text-muted-foreground ev-pick-head">${monthName(k)}</p>${byMonth[k].map(f => `<button type="button" class="ev-pick-opt ev-pick-optrow" data-ev="pick-form:${esc(f.id)}" data-pick-text="${esc(f.title.toLowerCase())}" aria-pressed="${!ov && f.id === V.form}"><span class="text-body-base font-semibold">${esc(f.title)}${f.scheduled ? ' <span class="badge badge-secondary">Scheduled</span>' : ''}</span><span class="text-body-small text-muted-foreground">${esc(f.date.replace(/ \d{4}$/, ''))}</span></button>`).join('')}</div>`).join('') || '<p class="text-body-small text-muted-foreground">No assessments for this class yet.</p>'}</div>
+  <p class="text-body-small text-muted-foreground" data-pick-none hidden>No matches</p></div></div>`;
+ const tabs = ov ? TABS.filter(([k]) => ['summary', 'students', 'history'].includes(k)) : TABS;
+ return `<div class="ev-actions ev-head"><h1 class="text-heading font-semibold">Results</h1>${btn(icon(I.download) + 'Export CSV', 'csv', 'btn-ghost')}</div>
+ <div class="ev-scope" role="group" aria-label="Class and assessment">${classPick()}<span class="ev-vr" aria-hidden="true"></span>${formPick()}
+  ${ov ? '' : link('Assessment details', 'details', II.chev)}</div>
+ <div class="ev-tabs ev-tabline" role="group" aria-label="Report views">${tabs.map(([k, t]) => `<button type="button" class="ev-tabline-tab text-body-small" data-ev="tab:${k}" aria-pressed="${V.tab === k && V.student < 0}">${t}</button>`).join('')}</div>
+ <div class="ev-body" id="ev-body">${body}</div>
+ ${ov ? `<p class="text-body-small text-muted-foreground ev-foot ev-ov-foot">Participation and standards coverage describe how much work was assigned, submitted and assessed. They are not achievement scores and are not compared across assessments.</p>` : `<p class="text-body-small text-muted-foreground ev-foot">${form.qs.length} questions provide limited evidence. Consider these results alongside other classroom work, particularly for grading or placement decisions.</p>`}`;
+}
+
+const ticksOf = (top, step) => Array.from({length: top / step + 1}, (_, i) => i * step);
+function infoPop(st) {
+ const left = st.assigned - st.submitted;
+ const text = `Statistics use fully scored learners only. ${plural(st.aw, 'submission')} awaiting scoring and ${plural(left, 'learner')} who ${left === 1 ? 'has' : 'have'} not submitted are not counted, and never as zero.${st.unanswered ? ` ${plural(st.unanswered, 'unanswered item')} in submitted work earned no points and ${st.unanswered === 1 ? 'is' : 'are'} counted.` : ''}`;
+ return `<span class="popover-wrap ev-info"><button type="button" class="ev-info-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="How these figures are counted">${icon(I.info)}</button><span class="popover" role="dialog" aria-label="How these figures are counted" hidden><span class="text-body-small">${text}</span></span></span>`;
+}
+let ACT = null;
+function actHover(e) {
+ const area = e.target.closest('.ev-act-area'); if (!area || !ACT) return;
+ const r = area.getBoundingClientRect(), f = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width));
+ const t = Math.min(ACT.end, Math.round(ACT.t0 + f * (ACT.t1 - ACT.t0)));
+ const n1 = ACT.sub.filter(x => x <= t).length, n2 = ACT.sco.filter(x => x <= t).length;
+ const g = area.querySelector('.ev-act-guide'), tip = area.querySelector('.ev-act-tip'), x = (t - ACT.t0) / (ACT.t1 - ACT.t0) * 100;
+ g.hidden = tip.hidden = false; g.style.setProperty('--x', x + '%'); tip.style.setProperty('--x', x + '%');
+ tip.dataset.side = x > 60 ? 'left' : 'right';
+ tip.innerHTML = `<strong class="font-semibold">${hhmm(t)}</strong><span>Submitted ${n1} of ${ACT.assigned}</span><span>Fully scored ${n2} of ${ACT.assigned}</span>`;
+}
+function actLeave(e) { const area = e.target.closest?.('.ev-act-area'); if (area) area.querySelectorAll('.ev-act-guide, .ev-act-tip').forEach(n => { n.hidden = true; }); }
+/* Item responses: per item, how many fully scored learners answered correctly, earned partial credit,
+   answered incorrectly or left the item unanswered. */
+function itemCard(rows, st, form) {
+ const items = form.qs.map((q, qi) => ({q, qi, s: questionStats(rows, form, qi)}));
+ const hasPartial = items.some(x => x.s.partial), hasUn = items.some(x => x.s.unanswered);
+ const legend = [['ok', 'Correct'], ...(hasPartial ? [['part', 'Partial credit']] : []), ['bad', 'Incorrect'], ...(hasUn ? [['un', 'Unanswered']] : [])];
+ const meta = `<p class="ev-meta text-body-small text-muted-foreground"><span>${plural(st.scored, 'fully scored learner')}</span><span>${plural(form.qs.length, 'item')}</span><span class="ev-meta-info">${plural(form.max, 'possible point')}${infoPop(st)}</span></p>`;
+ const head = `<div class="ev-row ev-spread ev-ir-head"><h2 class="text-body-base font-semibold">Item responses</h2>${meta}</div>`;
+ if (!st.scored) return `<section class="card ev-card ev-ir" aria-label="Item responses"><div class="card-content ev-stack">${head}<p class="text-body-base">No fully scored learners yet. Item responses appear once submitted work is fully scored. Missing or unscored work is never counted as zero.</p></div></section>`;
+ const worst = items.reduce((a, b) => b.s.none > a.s.none ? b : a, items[0]), ties = items.filter(x => x.s.none === worst.s.none);
+ const tieText = ties.length === 1 ? `<span class="font-semibold">Item ${worst.qi + 1}</span> had the most incorrect answers (${worst.s.none} of ${worst.s.n}).` : `<span class="font-semibold">Items ${ties.slice(0, -1).map(x => x.qi + 1).join(', ')} and ${ties.at(-1).qi + 1}</span> each had ${worst.s.none} incorrect answers out of ${worst.s.n}.`;
+ const segs = s => [['ok', s.full, 'correct'], ['part', s.partial, 'partial credit'], ['bad', s.none, 'incorrect'], ['un', s.unanswered, 'unanswered']].filter(x => x[1] > 0);
+ return `<section class="card ev-card ev-ir" aria-label="Item responses"><div class="card-content ev-stack">${head}
+  <ul class="ev-ilegend" aria-label="Key">${legend.map(([k, l]) => `<li><span class="ev-iseg-key ev-iseg-${k}" aria-hidden="true"></span><span class="text-body-small">${l}</span></li>`).join('')}</ul>
+  <ul class="ev-items">${items.map(({q, qi, s}) => `<li><button type="button" class="ev-item-row" data-ev="item:${qi}" aria-label="${esc(`Item ${qi + 1}, ${q.name}: ` + segs(s).map(x => x[1] + ' ' + x[2]).join(', ') + '. Review this item.')}"><span class="ev-item-num text-body-small" aria-hidden="true">${qi + 1}</span><span class="ev-item-name text-body-small" aria-hidden="true">${esc(q.name)}</span><span class="ev-item-bar" aria-hidden="true">${segs(s).map(([k, n]) => `<span class="ev-iseg ev-iseg-${k} text-body-small font-semibold" style="flex-grow:${n}">${n}</span>`).join('')}</span></button></li>`).join('')}</ul>
+  <div class="ev-row ev-spread ev-item-foot">${worst.s.none ? `<p class="text-body-small">${tieText}</p><button type="button" class="btn btn-ghost ev-btn-grey" data-ev="item:${worst.qi}">Review item ${worst.qi + 1}${icon(I.arrow)}</button>` : '<p class="text-body-small">No item had incorrect answers.</p>'}</div>
+ </div></section>`;
+}
+/* Cumulative submitted and fully scored learners over the assessment day, as steps. */
+function stepChart(rows, st, admin) {
+ const sub = rows.filter(s => s.submittedAt != null).map(s => s.submittedAt).sort((a, b) => a - b);
+ const sco = rows.filter(s => s.status === 'sc' && s.scoredAt != null).map(s => s.scoredAt).sort((a, b) => a - b);
+ if (!admin || !admin.timing || !sub.length) { ACT = null; return '<p class="text-body-small text-muted-foreground">Scoring activity appears once learners submit work with recorded times.</p>'; }
+ const t0 = Math.floor(sub[0] / 60) * 60, end = Math.max(sub.at(-1), sco.at(-1) || 0), t1 = Math.max(t0 + 60, Math.ceil(end / 60) * 60);
+ const top = st.assigned, X = t => ((t - t0) / (t1 - t0) * 1000).toFixed(1), Y = n => (200 - n / top * 200).toFixed(1);
+ const step = list => 'M0 200 ' + list.map((t, i) => `L${X(t)} ${Y(i)} L${X(t)} ${Y(i + 1)}`).join(' ') + ` L${X(end)} ${Y(list.length)}`;
+ const ps = step(sub), pc = sco.length ? step(sco) : '';
+ ACT = {t0, t1, end, sub, sco, assigned: st.assigned};
+ const hours = []; for (let h = t0; h <= t1; h += 60) hours.push(h);
+ return `<div class="ev-act ev-act-sm" role="img" aria-label="${esc(`By ${hhmm(end)}, ${sub.length} of ${st.assigned} learners had submitted and ${sco.length} were fully scored.`)}">
+  <div class="ev-plot ev-act-plot">${[0, Math.round(top / 2), top].map(v => `<span class="ev-tick" style="--at:${v / top}"><span class="text-body-small text-muted-foreground">${v}</span></span>`).join('')}
+   <div class="ev-act-area"><svg class="graphic" viewBox="0 0 1000 200" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="ev-act-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent-100)" stop-opacity=".7"/><stop offset="1" stop-color="var(--accent-100)" stop-opacity=".25"/></linearGradient></defs>
+    <path class="ev-act-fill" d="${ps} L${X(end)} 200 Z"/><path class="ev-act-sub" d="${ps}" vector-effect="non-scaling-stroke"/>${pc ? `<path class="ev-act-scored" d="${pc}" vector-effect="non-scaling-stroke"/>` : ''}</svg>
+    ${sco.length ? `<span class="ev-act-dot ev-act-dot-scored" style="--x:${X(end) / 10}%;--y:${Y(sco.length) / 2}%"></span>` : ''}
+    <span class="ev-act-guide" hidden></span><span class="ev-act-tip text-body-small" hidden></span></div></div>
+  <div class="ev-act-x">${hours.map(h => `<span class="text-body-small text-muted-foreground" style="--x:${X(h) / 10}%">${hhmm(h)}</span>`).join('')}</div></div>`;
+}
+function scoringCard(rows, st, admin) {
+ const notSub = st.ns + st.ip;
+ const parts = [['sc', 'Fully scored', st.scored, 'tab:students'], ['aw', 'Awaiting scoring', st.aw, st.pending ? 'score-next' : 'tab:students'], ['ns', 'Not submitted', notSub, 'tab:students']];
+ let x = 0; const bar = parts.filter(p => p[2]).map(([k, , n]) => { const w = n / (st.assigned || 1) * 1000, seg = `<line class="ev-ov-seg ev-ov-seg-${k}" x1="${(x + 4).toFixed(1)}" y1="5" x2="${Math.max(x + 4, x + w - 4).toFixed(1)}" y2="5" vector-effect="non-scaling-stroke"/>`; x += w; return seg; }).join('');
+ return `<section class="card ev-card ev-sc-card" aria-labelledby="ev-sc-title"><div class="card-content">
+  <h2 class="sr-only" id="ev-sc-title">Scoring and completion</h2>
+  <div class="ev-sc-tabs" role="group" aria-label="Card view"><button type="button" class="ev-sc-tab text-body-base" data-ev="sc-tab:status" aria-pressed="${V.scTab !== 'activity'}">Scoring &amp; completion</button><button type="button" class="ev-sc-tab text-body-base" data-ev="sc-tab:activity" aria-pressed="${V.scTab === 'activity'}">Activity</button></div>
+  ${V.scTab === 'activity' ? `<ul class="ev-legend-line ev-legend-sm" aria-label="Series"><li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-sc" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small text-muted-foreground">Submitted</span></li><li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-done" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small text-muted-foreground">Scored</span></li></ul>
+  ${stepChart(rows, st, admin)}<p class="text-body-small text-muted-foreground">${st.submitted} of ${st.assigned} submitted and ${st.scored} fully scored. Times are illustrative.</p></div></section>` : ''}
+  ${V.scTab === 'activity' ? '' : `<div class="ev-row ev-spread ev-sc-big"><p><strong class="text-heading font-semibold">${st.submitted}</strong> <span class="text-body-base text-muted-foreground">of ${st.assigned} submitted</span></p><strong class="text-heading font-semibold">${pct(st.submitted, st.assigned)}</strong></div>
+  <div class="ev-progress" role="img" aria-label="${esc(parts.map(p => p[2] + ' ' + p[1].toLowerCase()).join(', '))}"><svg class="graphic" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">${bar}</svg></div>
+  <ul class="ev-sc-rows">${parts.map(([k, l, n, ev]) => `<li><button type="button" class="ev-sc-row" data-ev="${ev}"><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-${k}" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-base ev-grow">${l}</span><span class="text-body-base font-semibold">${n}</span>${icon(II.chev)}</button></li>`).join('')}</ul>
+  <div class="ev-row ev-spread ev-sc-foot">${st.scored ? link('Score distribution', 'scoredetails') : '<span></span>'}${st.pending ? `<button type="button" class="btn btn-lg" data-ev="score-next">Score ${plural(st.pending, 'response')}${icon(I.arrow)}</button>` : ''}</div>
+ </div></section>`}`;
+}
+function openActivity() {
+ const form = FORMS[V.form], admins = scopeAdmins(), cmp = comparable(admins), rows = rowsOf(cmp.main), st = stats(rows, form), admin = cmp.main[0] || admins[0];
+ openSheet('Scoring activity', `<div class="ev-sheet-body"><div class="ev-stack ev-tight"><p class="ev-meta text-body-small text-muted-foreground"><span>${esc(V.cls)}</span><span>${esc(form.title)}</span><span>${esc(form.date)}</span></p><h3 class="text-heading font-semibold">Submitted and scored over time</h3></div>
+  <ul class="ev-legend-line ev-legend-sm" aria-label="Series"><li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-sc" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small text-muted-foreground">Submitted</span></li><li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-done" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small text-muted-foreground">Scored</span></li></ul>
+  ${stepChart(rows, st, admin)}<p class="text-body-small text-muted-foreground">${st.submitted} of ${st.assigned} learners submitted and ${st.scored} are fully scored. Times are illustrative in this prototype.</p></div>
+  <div class="ev-sheet-foot"><button type="button" class="ev-link text-body-small font-semibold" data-close>Back to summary</button></div>`);
+}
+/* Score details slide-out: the distribution of fully scored learners and the statistics behind it. */
+function openScoreDetails() {
+ const form = FORMS[V.form], admins = scopeAdmins(), cmp = comparable(admins), rows = rowsOf(cmp.main), st = stats(rows, form);
+ const size = form.max + 1 <= 6 ? 1 : Math.ceil((form.max + 1) / 6), bins = [];
+ for (let hi = form.max; hi >= 0; hi -= size) { const lo = Math.max(0, hi - size + 1); bins.push({lo, hi, n: sum(st.dist.slice(lo, hi + 1)), label: lo === hi ? plural(hi, 'point') : `${lo}–${hi} points`}); }
+ const cls = i => i === bins.length - 1 ? 5 : Math.min(i, 4);
+ const total = st.scored || 1, gap = 3, R = 50;
+ let a = -90; const pt = d => [60 + R * Math.cos(d * Math.PI / 180), 60 + R * Math.sin(d * Math.PI / 180)].map(v => v.toFixed(2)).join(' ');
+ const arcs = bins.map((b, i) => { if (!b.n) return ''; const span = b.n / total * 360, s = a + (st.scored === b.n ? 0 : gap / 2), e = a + span - (st.scored === b.n ? 0.01 : gap / 2); a += span; return `<path class="ev-sc ev-sc-${cls(i)}" d="M${pt(s)} A${R} ${R} 0 ${e - s > 180 ? 1 : 0} 1 ${pt(e)}" stroke-width="12"/>`; }).join('');
+ const left = [st.ns ? `${plural(st.ns, 'learner')} who ${st.ns === 1 ? 'hasn’t' : 'haven’t'} started` : '', st.ip ? `${st.ip} still in progress` : '', st.aw ? `${st.aw} awaiting scoring` : ''].filter(Boolean);
+ const excluded = left.length ? `The ${left.join(', ').replace(/, ([^,]*)$/, ' and $1')} ${left.length === 1 && st.ns + st.ip + st.aw === 1 ? 'is' : 'are'} excluded. Their work doesn’t count as zero.` : 'Every assigned learner is fully scored.';
+ const statRow = (t, d, v) => `<div class="ev-sd-stat"><div class="ev-stack ev-tight"><dt class="text-body-base font-semibold">${t}</dt><dd class="text-body-small text-muted-foreground">${d}</dd></div><dd class="text-heading font-semibold">${v}</dd></div>`;
+ const body = st.scored ? `<div class="ev-sd-top"><div class="ev-sd-donut"><svg class="graphic" viewBox="0 0 120 120" aria-hidden="true">${arcs}</svg><p class="ev-ring-centre"><strong class="text-heading font-semibold">${st.scored}</strong><span class="text-body-small text-muted-foreground">fully scored</span></p></div>
+  <div class="ev-sd-table" role="table" aria-label="Score distribution"><div class="ev-sd-row ev-sd-headrow" role="row"><span role="columnheader" class="text-body-small text-muted-foreground">Score</span><span role="columnheader" class="text-body-small text-muted-foreground">Learners</span><span role="columnheader" class="text-body-small text-muted-foreground">Share</span><span role="columnheader"><span class="sr-only">Show learners</span></span></div>
+  ${bins.map((b, i) => `<div class="ev-sd-row" role="row"><span role="cell" class="ev-row"><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-sc ev-sc-${cls(i)}" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small font-semibold">${b.label}</span></span><span role="cell" class="text-body-small font-semibold">${b.n}</span><span role="cell" class="text-body-small text-muted-foreground">${pct(b.n, st.scored)}</span><span role="cell">${b.n ? `<button type="button" class="ev-link ev-link-muted" data-ev-sheet="bin:${b.lo}:${b.hi}" aria-label="Show the ${plural(b.n, 'learner')} with ${b.label}">${icon(II.chev)}</button>` : ''}</span></div>`).join('')}</div></div>
+  <dl class="ev-sd-stats">${statRow('Average score', `Average across the ${plural(st.scored, 'scored learner')}.`, one(st.avg) + ' of ' + form.max)}${statRow('Median score', 'The middle score when ordered by points.', one(st.median) + ' of ' + form.max)}${statRow('Score range', 'Lowest and highest scores recorded.', st.min + ' to ' + st.max)}${statRow('Percent of points earned', `${sum(st.scores)} of ${st.scored * form.max} available points across all scored work.`, pct(sum(st.scores), st.scored * form.max))}</dl>
+  <p class="ev-sd-note text-body-small">${excluded}</p>`
+  : `<p class="text-body-base">No fully scored learners yet. ${excluded}</p>`;
+ const d = openSheet('Score details', `<div class="ev-sheet-body"><div class="ev-stack ev-tight"><p class="ev-meta text-body-small text-muted-foreground"><span>${esc(V.cls)}</span><span>${esc(form.title)}</span><span>${esc(form.date)}</span><span>${esc(cmp.version)}</span></p><h3 class="text-heading font-semibold">Score distribution</h3></div>
+  <p class="ev-meta text-body-small text-muted-foreground"><span>${st.scored} of ${plural(st.assigned, 'learner')} fully scored</span><span>${plural(form.qs.length, 'item')}</span><span>${plural(form.max, 'possible point')}</span></p>${body}</div>
+  <div class="ev-sheet-foot"><button type="button" class="ev-link text-body-small font-semibold" data-close>Back to summary</button><button type="button" class="btn btn-lg" data-ev-sheet="tab:students">View learners${icon(I.arrow)}</button></div>`);
+ sheetRoutes(d);
+}
+/* Item slide-out: the item itself, how learners answered it and any suggestion tied to it. */
+function openItem(qi) {
+ const admin = scopeAdmins()[0]; if (!admin) return;
+ const form = admin.form, q = form.qs[qi], s = questionStats(admin.students, form, qi);
+ const ins = insights(admin).filter(i => i.qi === qi && i.kind === 'pattern' && !dismissed().includes(i.id)).sort((a, b) => b.students.length - a.students.length)[0];
+ const choices = q.kind === 'mc'
+  ? q.options.map((o, i) => ({key: letter(i), label: frac(o.t), n: s.options[i].length, ok: i === q.key, ev: `q:${qi}:${i}`}))
+  : [{key: q.pts, label: 'Full credit', n: s.full, ok: true, ev: `q:${qi}`}, {key: 1, label: 'Partial credit', n: s.partial, ev: `q:${qi}`}, {key: 0, label: 'No credit', n: s.none, ev: `q:${qi}`}];
+ if (s.unanswered) choices.push({key: '–', label: 'Unanswered', n: s.unanswered, ev: `q:${qi}`});
+ const line = q.line ? `<div class="ev-nline" aria-hidden="true"><svg class="graphic" viewBox="0 0 400 40">${'<line class="ev-nl" x1="10" y1="16" x2="390" y2="16"/>' + Array.from({length: q.line + 1}, (_, i) => `<line class="ev-nl" x1="${10 + i * 380 / q.line}" y1="6" x2="${10 + i * 380 / q.line}" y2="26"/>`).join('') + (q.mark != null ? `<circle class="ev-nl-halo" cx="${10 + q.mark * 380}" cy="16" r="11"/><circle class="ev-nl-dot" cx="${10 + q.mark * 380}" cy="16" r="6"/>` : '')}</svg><div class="ev-nline-labels text-body-base font-semibold"><span>0</span><span>1</span></div></div>` : '';
+ const correct = q.kind === 'mc' ? `Correct answer: ${letter(q.key)} (${frac(q.options[q.key].t)})` : `Full credit: ${q.rubric[2].replace(/^Full credit: /, '')}`;
+ const action = () => frac(learnerWords(store.get(EDITS, {})[ins.id] || ins.action));
+ const opt = ins ? q.options[ins.oi] : null;
+ const nav = `<span class="ev-item-nav"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-item-nav="${qi - 1}" aria-label="Previous item" ${qi ? '' : 'disabled'}>${icon('<path d="m15 18-6-6 6-6"/>')}</button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-item-nav="${qi + 1}" aria-label="Next item" ${qi < form.qs.length - 1 ? '' : 'disabled'}>${icon('<path d="m9 18 6-6-6-6"/>')}</button></span>`;
+ const d = openSheet(`<span class="ev-item-pos">${nav}<span>Item ${qi + 1} of ${form.qs.length}</span></span>`, `<div class="ev-sheet-body">
+  <div class="ev-stack ev-tight"><p class="ev-meta text-body-small text-muted-foreground"><span>${esc(admin.cls)}</span><span>${esc(form.title)}</span><span>${esc(form.date)}</span><span>${esc(admin.version)}</span></p><h3 class="text-heading font-semibold">${esc(q.name)}</h3></div>
+  <div class="ev-q-box"><p class="text-body-base font-semibold">${esc(frac(q.prompt))}</p>${line}</div>
+  <div class="ev-stack"><div class="ev-row ev-spread"><h4 class="text-body-base font-semibold">${q.kind === 'mc' ? 'Answer choices' : 'Scores awarded'}</h4><span class="text-body-small text-muted-foreground">${plural(s.n, 'response')}</span></div>
+   <ul class="ev-choices">${choices.map(c => `<li><button type="button" class="ev-choice" data-ev-sheet="${c.ev}" aria-label="${esc(`${c.key} ${c.label}: ${plural(c.n, 'learner')}${c.ok ? ', correct' : ''}. Show these responses.`)}"><span class="ev-choice-key text-body-small" aria-hidden="true">${c.key}</span><span class="ev-choice-label text-body-base font-semibold" aria-hidden="true">${esc(c.label)}</span><svg class="graphic ev-choice-bar" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true"><line class="ev-bar-track" x1="0" y1="4" x2="1000" y2="4" vector-effect="non-scaling-stroke"/>${c.n ? `<line class="ev-bar-fill ${c.ok ? 'ev-bar-ok' : 'ev-bar-other'}" x1="0" y1="4" x2="${(c.n / (s.n || 1) * 1000).toFixed(1)}" y2="4" vector-effect="non-scaling-stroke"/>` : ''}</svg><span class="ev-choice-n text-body-small" aria-hidden="true">${c.ok ? icon('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>', 'icon ev-ok') : ''}${plural(c.n, 'learner')}</span>${icon(II.chev)}</button></li>`).join('')}</ul>
+   <p class="ev-correct text-body-small">${icon('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>', 'icon ev-ok')}${esc(correct)}</p></div>
+  ${ins ? `<section class="ev-ai-box" aria-label="AI suggestion"><div class="ev-row ev-spread"><span class="ev-ai-label ev-row text-body-small font-semibold">${icon(I.spark)}AI suggestion</span><button type="button" class="ev-link text-body-small font-semibold" data-item-edit>${icon(I.pen)}Edit</button></div>
+   <h4 class="text-body-base font-semibold">${ins.students.length} learners chose ${frac(opt.t)} instead of ${frac(q.options[q.key].t)}</h4>
+   <p class="text-body-base text-muted-foreground">${esc(learnerWords(opt.why).replace(/^Learners may be/, 'They may be'))} <span data-action-text>${esc(action())}</span></p>
+   <p class="text-body-small text-muted-foreground">A suggestion to review. It does not establish why learners answered this way.</p></section>` : ''}
+ </div>
+ <div class="ev-sheet-foot"><button type="button" class="ev-link text-body-small font-semibold" data-ev-sheet="q:${qi}">View all responses</button>${ins ? `<button type="button" class="btn btn-lg" data-sheet-group="${esc(ins.id)}">Review ${plural(ins.students.length, 'learner')}${icon(I.arrow)}</button>` : ''}</div>`);
+ sheetRoutes(d, () => {
+  const p = d.querySelector('[data-action-text]'); if (!p || d.querySelector('[data-item-box]')) return;
+  const f = document.createElement('div'); f.className = 'field'; f.dataset.itemBox = '';
+  f.innerHTML = `<label class="label" for="ev-item-edit">Suggested follow-up</label><textarea class="textarea" id="ev-item-edit" rows="3">${esc(p.textContent)}</textarea><div class="ev-row"><button type="button" class="btn btn-sm" data-save>Save</button><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button></div>`;
+  p.closest('p').after(f); f.querySelector('textarea').focus();
+  f.querySelector('[data-save]').onclick = ev => { ev.stopPropagation(); const edits = store.get(EDITS, {}); edits[ins.id] = f.querySelector('textarea').value.trim() || undefined; store.set(EDITS, edits); p.textContent = action(); f.remove(); draw(); };
+  f.querySelector('[data-cancel]').onclick = ev => { ev.stopPropagation(); f.remove(); };
+ });
+}
+/* Buttons in a slide-out that lead into the report close it and run the same action as on the page. */
+function sheetRoutes(d, onEdit) {
+ d.onclick = e => {
+  const el = e.target.closest('button'); if (!el) return;
+  if (el.dataset.evSheet) { d.close(); const b = document.createElement('button'); b.type = 'button'; b.dataset.ev = el.dataset.evSheet; b.hidden = true; host.append(b); b.click(); b.remove(); host.querySelector('#ev-body')?.scrollIntoView({block: 'start'}); }
+  else if (el.dataset.sheetGroup) { d.close(); openGroup(el.dataset.sheetGroup); }
+  else if (el.hasAttribute('data-item-edit') && onEdit) onEdit();
+  else if (el.dataset.itemNav != null) { openItem(+el.dataset.itemNav); d.querySelector(`[data-item-nav="${el.dataset.itemNav < 0 ? 0 : el.dataset.itemNav}"]`); const b = d.querySelector(`[data-item-nav="${+el.dataset.itemNav + (el.getAttribute('aria-label') === 'Next item' ? 1 : -1)}"]`); (b && !b.disabled ? b : d.querySelector('[data-item-nav]:not([disabled])'))?.focus(); }
+ };
+}
+
+/* ---------- class overview: the default Results view for a class across the year ----------
+   Participation and standards coverage only. No achievement or growth comparison across assessments. */
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const NOW_MONTH = 11;
+const SUBJECT_STDS = {
+ Mathematics: [['RP.A.1','Ratio language'],['RP.A.2','Unit rates'],['RP.A.3','Ratio reasoning'],['NS.A.1','Dividing fractions'],['NS.B.2','Multi-digit division'],['NS.B.3','Decimal operations'],['NS.B.4','Factors and multiples'],['NS.C.5','Positive and negative numbers'],['NS.C.6','Number line placement'],['NS.C.7a','Comparing rational numbers'],['NS.C.7b','Ordering rational numbers'],['NS.C.8','Coordinate plane problems'],['EE.A.1','Exponents'],['EE.A.2','Writing expressions'],['EE.A.3','Equivalent expressions'],['EE.A.4','Identifying equivalence'],['EE.B.5','Solving as a process'],['EE.B.6','Variables'],['EE.B.7','One-step equations'],['EE.B.8','Inequalities'],['EE.C.9','Dependent variables'],['G.A.1','Area of polygons'],['G.A.2','Volume of prisms'],['G.A.3','Polygons on the plane'],['G.A.4','Nets and surface area'],['SP.A.1','Statistical inquiry'],['SP.A.2','Distributions'],['SP.A.3','Centre and spread'],['SP.B.4','Data displays'],['SP.B.5','Summarising data']],
+ 'English Language Arts': [['RL.1','Citing text evidence'],['RL.2','Theme'],['RL.3','Plot and character'],['RL.4','Word meaning in context'],['RL.5','Text structure'],['RL.6','Point of view'],['RL.7','Comparing media'],['RL.9','Comparing genres'],['RI.1','Evidence in informational text'],['RI.2','Central idea'],['RI.3','Key individuals and events'],['RI.4','Technical language'],['RI.5','Sections and structure'],['RI.6','Author purpose'],['RI.7','Integrating information'],['RI.8','Evaluating arguments'],['W.1','Argument writing'],['W.2','Informative writing'],['W.3','Narrative writing'],['W.4','Clear writing'],['W.7','Short research'],['W.8','Gathering sources'],['W.9','Drawing evidence'],['L.1','Grammar'],['L.2','Capitals and punctuation'],['L.4','Unknown words'],['L.5','Figurative language'],['L.6','Academic vocabulary']],
+ Science: [['PS1-1','Atomic structure'],['PS1-2','Chemical reactions'],['PS1-4','Thermal energy and particles'],['PS2-1','Newton’s third law'],['PS2-2','Motion and force'],['PS3-1','Kinetic energy'],['PS3-3','Energy transfer'],['PS3-4','Temperature and energy'],['PS4-1','Wave properties'],['PS4-2','Wave interactions'],['LS1-1','Cells'],['LS1-2','Cell parts'],['LS1-3','Body systems'],['LS1-6','Photosynthesis'],['LS2-1','Resources and populations'],['LS2-3','Energy in ecosystems'],['ESS1-1','Earth–Moon–Sun system'],['ESS1-3','Scale of the solar system'],['ESS2-1','Rock cycle'],['ESS2-4','Water cycle'],['ESS3-1','Natural resources'],['ESS3-3','Human impact'],['ETS1-1','Defining problems'],['ETS1-2','Evaluating solutions']]
+};
+const stdCode = (subject, g, c) => subject === 'Mathematics' ? g + '.' + c : subject === 'Science' ? 'MS-' + c : c.replace(/\./, '.' + g + '.');
+const classSize = cls => (SCHOOLS[0].classes.find(c => c[0] === cls) || [])[2] || 22 + hash(cls) % 9;
+function yearOf(cls) {
+ const L = classSize(cls), real = adminsFor(MY_SCHOOL, cls).filter(a => !a.form.scheduled && a.form.iso.startsWith('2026-12'));
+ const months = MONTHS.map((name, m) => {
+  const h = hash(cls + '|' + m), n = m === NOW_MONTH ? 3 : 2 + h % 3, assigned = n * L;
+  const rate = Math.min(.97, Math.max(.52, .6 + m * .028 + ((h >> 5) % 11 - 5) / 100));
+  const submitted = Math.round(rate * assigned), open = assigned - submitted;
+  if (m !== NOW_MONTH) return {m, name, n, L, assigned, submitted, scored: submitted, aw: 0, ip: 0, ns: open, closed: true};
+  const aw = real.length ? sum(real.map(a => a.students.filter(s => s.status === 'aw').length)) : 1 + h % 3;
+  const ip = Math.min(open, real.length ? sum(real.map(a => a.students.filter(s => s.status === 'ip').length)) : 1 + (h >> 3) % 2);
+  return {m, name, n, L, assigned, submitted, scored: submitted - aw, aw, ip, ns: open - ip, closed: false};
+ });
+ return {L, months, assigned: sum(months.map(x => x.assigned)), submitted: sum(months.map(x => x.submitted)), n: sum(months.map(x => x.n))};
+}
+function coverageOf(cls, subject) {
+ const g = cls.slice(6, 7), list = SUBJECT_STDS[subject], total = list.length, covered = Math.round(total * .8);
+ const order = list.map((s, i) => ({s, i, k: hash(cls + subject + s[0])})).sort((a, b) => a.k - b.k);
+ return {total, stds: order.map((o, j) => ({code: stdCode(subject, g, o.s[0]), name: o.s[1], first: j < covered ? Math.min(NOW_MONTH, Math.floor(j / covered * 12)) : null}))};
+}
+function ovChart(values, max, ticks, fmt, step, sel, label) {
+ const W = 1200, H = 240, X = m => (m + .5) / 12 * W, Y = v => H - v / max * H;
+ const pts = values.map((v, m) => [X(m), Y(v)]);
+ const line = step ? pts.map(([x, y], i) => i ? `L${x.toFixed(1)} ${pts[i - 1][1].toFixed(1)} L${x.toFixed(1)} ${y.toFixed(1)}` : `M${x.toFixed(1)} ${y.toFixed(1)}`).join(' ') : pts.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+ const area = `${line} L${pts.at(-1)[0].toFixed(1)} ${H} L${pts[0][0].toFixed(1)} ${H} Z`;
+ return `<div class="ev-ov-chart">
+  <div class="ev-plot ev-ov-plot">${ticks.map(v => `<span class="ev-tick" style="--at:${v / max}"><span class="text-body-small">${fmt(v)}</span></span>`).join('')}
+   <div class="ev-act-area"><svg class="graphic" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="ev-ov-hatch" width="9" height="${H}" patternUnits="userSpaceOnUse"><line class="ev-ov-hatch" x1="4.5" y1="0" x2="4.5" y2="${H}" vector-effect="non-scaling-stroke"/></pattern><clipPath id="ev-ov-clip"><path d="${area}"/></clipPath></defs>
+    <rect x="0" y="0" width="${W}" height="${H}" fill="url(#ev-ov-hatch)" clip-path="url(#ev-ov-clip)"/><path class="ev-ov-line" d="${line}" vector-effect="non-scaling-stroke"/></svg>
+    <span class="ev-ov-guide" style="--x:${X(sel) / W * 100}%;--y:${Y(values[sel]) / H * 100}%"></span>
+    ${pts.map(([x, y], m) => `<span class="ev-ov-pt${m === sel ? ' is-on' : ''}" style="--x:${x / W * 100}%;--y:${y / H * 100}%"></span>`).join('')}
+    <span class="ev-ov-flag text-body-small font-semibold" style="--x:${X(sel) / W * 100}%;--y:${Y(values[sel]) / H * 100}%">${fmt(values[sel])}</span></div></div>
+  <div class="ev-ov-months" role="group" aria-label="Choose a month">${MONTHS.map((name, m) => `<button type="button" class="ev-ov-month text-body-small" data-ev="ov-month:${m}" aria-pressed="${m === sel}" aria-label="${esc(name + ': ' + label(m))}">${name.slice(0, 3)}</button>`).join('')}</div></div>`;
+}
+function classOverview() {
+ const measure = V.measure || 'participation', sel = V.month ?? NOW_MONTH, yr = yearOf(V.cls), mo = yr.months[sel];
+ const measures = [['participation', 'Class participation'], ['coverage', 'Standards coverage']];
+ const measurePick = `<div class="popover-wrap ev-measure"><button type="button" class="ev-measure-trigger text-body-base font-semibold" aria-haspopup="dialog" aria-expanded="false" aria-label="Measure: ${measures.find(x => x[0] === measure)[1]}">${measures.find(x => x[0] === measure)[1]}${icon(II.down)}</button>
+  <div class="popover ev-pick-pop ev-measure-pop" role="dialog" aria-label="Choose a measure" hidden><div class="ev-pick-list">${measures.map(([k, t]) => `<button type="button" class="ev-pick-opt ev-pick-optrow" data-ev="ov-measure:${k}" aria-pressed="${k === measure}"><span class="text-body-base font-semibold">${t}</span>${k === measure ? icon('<path d="M20 6 9 17l-5-5"/>') : ''}</button>`).join('')}</div></div></div>`;
+ const nav = `<span class="ev-row ev-ov-nav"><button type="button" class="btn btn-outline btn-icon btn-sm" data-ev="ov-month:${sel - 1}" aria-label="Previous month" ${sel ? '' : 'disabled'}>${icon('<path d="m15 18-6-6 6-6"/>')}</button><button type="button" class="btn btn-outline btn-icon btn-sm" data-ev="ov-month:${sel + 1}" aria-label="Next month" ${sel < NOW_MONTH ? '' : 'disabled'}>${icon('<path d="m9 18 6-6-6-6"/>')}</button></span>`;
+ let left, right;
+ if (measure === 'participation') {
+  const values = yr.months.map(x => Math.round(100 * x.submitted / x.assigned));
+  left = `<section class="card ev-card ev-ov" aria-label="Class participation"><div class="card-content">
+   <div class="ev-row ev-spread">${measurePick}<p class="ev-meta text-body-small"><span>${plural(yr.L, 'learner')}</span><span>${plural(yr.n, 'assessment')}</span></p></div>
+   <div class="ev-ov-big"><strong class="text-heading font-semibold">${pct(yr.submitted, yr.assigned)}</strong><div class="ev-stack ev-tight"><span class="text-body-base font-semibold">Submission rate this year</span><span class="text-body-small text-muted-foreground">${yr.submitted} of ${yr.assigned} assignments submitted</span></div></div>
+   ${ovChart(values, 100, [0, 25, 50, 75, 100], v => v + '%', false, sel, m => values[m] + '% submitted')}</div></section>`;
+  const parts = [['sc', 'Fully scored', mo.scored], ['aw', 'Awaiting scoring', mo.aw], ['ip', 'In progress', mo.ip], ['ns', mo.closed ? 'Not submitted' : 'Not started', mo.ns]];
+  let x = 0; const bar = parts.filter(p => p[2]).map(([k, , n]) => { const w = n / mo.assigned * 1000, seg = `<line class="ev-ov-seg ev-ov-seg-${k}" x1="${(x + 3).toFixed(1)}" y1="5" x2="${Math.max(x + 3, x + w - 3).toFixed(1)}" y2="5" vector-effect="non-scaling-stroke"/>`; x += w; return seg; }).join('');
+  right = `<section class="card ev-card ev-ov-month-card" aria-labelledby="ev-ov-m"><div class="card-content ev-stack">
+   <div class="ev-row ev-spread"><h2 class="text-body-base font-semibold" id="ev-ov-m">${mo.name}</h2>${nav}</div>
+   <p class="ev-meta text-body-small text-muted-foreground"><span>${plural(mo.n, 'assessment')}</span><span>${plural(mo.L, 'learner')}</span></p>
+   <div class="ev-row ev-spread ev-sc-big"><p><strong class="text-heading font-semibold">${pct(mo.submitted, mo.assigned)}</strong> <span class="text-body-base text-muted-foreground">submitted</span></p><span class="text-body-small text-muted-foreground">${mo.submitted} of ${mo.assigned}</span></div>
+   <div class="ev-progress" role="img" aria-label="${esc(parts.map(p => p[2] + ' ' + p[1].toLowerCase()).join(', '))}"><svg class="graphic" viewBox="0 0 1000 10" preserveAspectRatio="none" aria-hidden="true">${bar}</svg></div>
+   <ul class="ev-ring-legend ev-ov-legend" aria-label="Assignments by status">${parts.map(([k, l, n]) => `<li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-${k}" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-base">${l}</span><span class="text-body-base font-semibold">${n}</span></li>`).join('')}</ul>
+   ${mo.aw ? `<a class="btn btn-lg ev-ov-cta" href="CAP-T14-ScoringQueue.dc.html?class=${encodeURIComponent(V.cls)}">Score ${plural(mo.aw, 'submission')}${icon(I.arrow)}</a>` : `<p class="text-body-small text-muted-foreground ev-ov-cta">${mo.closed ? 'Every submission from this month is scored.' : 'Nothing is waiting to be scored.'}</p>`}
+  </div></section>`;
+ } else {
+  const subject = V.subject || 'Mathematics', cov = coverageOf(V.cls, subject), cum = MONTHS.map((_, m) => cov.stds.filter(s => s.first != null && s.first <= m).length);
+  const fresh = cov.stds.filter(s => s.first === sel), done = cum[sel];
+  const subjPick = `<div class="popover-wrap popover-end ev-subj"><button type="button" class="btn btn-outline btn-sm ev-subj-btn" aria-haspopup="dialog" aria-expanded="false" aria-label="Subject: ${esc(subject)}">${esc(subject)}${icon(II.down)}</button>
+   <div class="popover ev-pick-pop ev-measure-pop" role="dialog" aria-label="Choose a subject" hidden><div class="ev-pick-list">${Object.keys(SUBJECT_STDS).map(s => `<button type="button" class="ev-pick-opt ev-pick-optrow" data-ev="ov-subject:${esc(s)}" aria-pressed="${s === subject}"><span class="text-body-base font-semibold">${esc(s)}</span>${s === subject ? icon('<path d="M20 6 9 17l-5-5"/>') : ''}</button>`).join('')}</div></div></div>`;
+  const tk = cov.total <= 30 ? [0, 10, 20, 30] : [0, 10, 20, 30, 40];
+  left = `<section class="card ev-card ev-ov" aria-label="Standards coverage"><div class="card-content">
+   <div class="ev-row ev-spread">${measurePick}${subjPick}</div>
+   <div class="ev-ov-big"><p><strong class="text-heading font-semibold">${cum[NOW_MONTH]}</strong> <span class="text-body-base">of ${cov.total}</span></p><div class="ev-stack ev-tight"><span class="text-body-base font-semibold">Standards assessed this year</span><span class="text-body-small text-muted-foreground">Cumulative count of standards with scored work</span></div></div>
+   ${ovChart(cum, tk.at(-1), tk, v => String(v), true, sel, m => cum[m] + ' of ' + cov.total + ' standards assessed')}</div></section>`;
+  right = `<section class="card ev-card ev-ov-month-card" aria-labelledby="ev-ov-m"><div class="card-content ev-stack">
+   <div class="ev-row ev-spread"><h2 class="text-body-base font-semibold" id="ev-ov-m">${MONTHS[sel]}</h2>${nav}</div>
+   <p class="ev-meta text-body-small text-muted-foreground"><span>${esc(subject)}</span><span>${esc(V.cls)}</span></p>
+   <div class="ev-row ev-spread ev-sc-big"><p><strong class="text-heading font-semibold">${pct(done, cov.total)}</strong> <span class="text-body-base text-muted-foreground">covered</span></p><span class="text-body-small text-muted-foreground">${cov.total - done} not yet assessed</span></div>
+   <div class="ev-progress" role="progressbar" aria-label="Standards assessed" aria-valuemin="0" aria-valuemax="${cov.total}" aria-valuenow="${done}"><svg class="graphic" viewBox="0 0 1000 8" preserveAspectRatio="none" aria-hidden="true"><line class="ev-bar-track" x1="0" y1="4" x2="1000" y2="4" vector-effect="non-scaling-stroke"/>${done ? `<line class="ev-bar-fill" x1="0" y1="4" x2="${(done / cov.total * 1000).toFixed(1)}" y2="4" vector-effect="non-scaling-stroke"/>` : ''}</svg></div>
+   <h3 class="text-body-base font-semibold ev-ov-sub">First assessed in ${MONTHS[sel]}</h3>
+   ${fresh.length ? `<ul class="ev-ov-stds">${fresh.slice(0, 3).map(s => `<li><button type="button" class="ev-ov-std" data-ev="ov-stds:${esc(s.code)}"><span class="badge badge-theme-light">${esc(s.code)}</span><span class="text-body-base ev-grow">${esc(s.name)}</span>${icon(II.chev)}</button></li>`).join('')}</ul>${fresh.length > 3 ? `<p class="text-body-small text-muted-foreground">And ${fresh.length - 3} more</p>` : ''}` : '<p class="text-body-small text-muted-foreground">No standards were assessed for the first time this month.</p>'}
+   <button type="button" class="btn btn-lg ev-ov-cta" data-ev="ov-stds:">View all standards${icon(I.arrow)}</button>
+  </div></section>`;
+ }
+ return `<div class="ev-grid-main ev-ov-grid">${left}${right}</div>`;
+}
+function openStandards(code) {
+ const subject = V.subject || 'Mathematics', cov = coverageOf(V.cls, subject), list = cov.stds.slice().sort((a, b) => (a.first ?? 99) - (b.first ?? 99) || a.code.localeCompare(b.code));
+ const done = list.filter(s => s.first != null).length;
+ const d = openSheet('Standards coverage', `<div class="ev-sheet-body"><div class="ev-stack ev-tight"><p class="ev-meta text-body-small text-muted-foreground"><span>${esc(V.cls)}</span><span>${esc(subject)}</span><span>2026</span></p><h3 class="text-heading font-semibold">${done} of ${cov.total} standards assessed</h3></div>
+  <p class="text-body-small text-muted-foreground">A standard counts once it has scored work this year. Coverage says which standards have evidence, not how well learners did.</p>
+  <ul class="ev-ov-stds ev-ov-stds-all">${list.map(s => `<li id="ev-std-${esc(s.code.replace(/\W/g, '-'))}" class="ev-ov-std${s.code === code ? ' is-on' : ''}"><span class="badge ${s.first != null ? 'badge-theme-light' : 'badge-outline'}">${esc(s.code)}</span><span class="text-body-base ev-grow">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${s.first != null ? 'First assessed ' + MONTHS[s.first].slice(0, 3) : 'Not yet assessed'}</span></li>`).join('')}</ul></div>
+  <div class="ev-sheet-foot"><button type="button" class="ev-link text-body-small font-semibold" data-close>Back to overview</button></div>`);
+ if (code) d.querySelector('.ev-ov-std.is-on')?.scrollIntoView({block: 'center'});
+}
+
+function eduSummary(admins, rows, st, form, cmp) {
+ const admin = cmp.main[0] || admins[0];
+ const ins = admin ? insights(admin).filter(i => !dismissed().includes(i.id)) : [];
+ const rowsIns = ins.filter(i => i.kind === 'pattern' || i.kind === 'written'), lead = ins.find(i => i.kind === 'pattern');
+ const left = itemCard(rows, st, form), right = scoringCard(rows, st, admin);
+ const stripText = i => { const e = store.get(EDITS, {})[i.id]; return e ? learnerWords(e) : `Ask these ${plural(i.students.length, 'learner')} to ${frac(topicOf(i)[2])}.`; };
+ const strip = lead ? `<section class="card ev-ai ev-ai-navy" aria-labelledby="ev-ai-title"><div class="card-content ev-ai-content">
+  <span class="ev-ai-mark" aria-hidden="true">${icon(I.spark)}</span>
+  <div class="ev-stack ev-tight ev-grow"><h2 class="text-body-base font-semibold ev-row" id="ev-ai-title">${esc(topicOf(lead)[1])}${seen().includes(lead.id) ? '' : '<span class="badge badge-success">New</span>'}</h2><p class="text-body-small text-muted-foreground">${esc(stripText(lead))}</p></div>
+  <div class="ev-row ev-ai-actions">${link('Show me where', 'show:' + lead.id, '')}${btn('Review suggested group' + icon(I.arrow), 'group:' + lead.id, 'btn-ghost ev-btn-white')}</div></div></section>` : '';
+ const pill = i => i.kind === 'limited' ? ['badge-theme-light', 'Fewer than 3 items'] : i.kind === 'enrich' ? ['badge-success', `${i.students.length} of ${st.scored} full marks`] : i.kind === 'written' ? ['badge-info', `${i.students.length} of ${st.scored} partial credit`] : [/also selected/.test(i.interpretation || '') ? 'badge-destructive' : 'badge-warning', `${i.students.length} of ${st.scored} chose ${form.qs[i.qi].options[i.oi].t.length > 6 ? letter(i.oi) : frac(form.qs[i.qi].options[i.oi].t)}`];
+ const attnTitle = i => i.kind === 'pattern' ? topicOf(i)[0] : i.kind === 'limited' ? 'Limited evidence on ' + form.qs[i.qi].std : learnerWords(i.title);
+ const attnSub = i => i.kind === 'pattern' ? `Item ${i.qi + 1}${/also selected/.test(i.interpretation || '') ? ', also seen in earlier work' : ''}` : i.kind === 'limited' ? 'Related items on one standard' : `Item ${i.qi + 1}`;
+ const attnIcon = i => II[topicOf(i)[3]] || (i.kind === 'enrich' ? I.spark : II.layers);
+ const insCard = `<section class="ev-attn" aria-labelledby="ev-ins-title"><div class="ev-row ev-spread"><h2 class="text-body-base font-semibold" id="ev-ins-title">Needs attention</h2>${ins.length > 4 ? link('View all ' + ins.length, 'tab:insights') : ''}</div>
+  ${ins.length ? `<ul class="ev-attn-list">${ins.slice(0, 4).map((i, n) => `<li><button type="button" class="ev-attn-row" data-ev="show:${esc(i.id)}"><span class="ev-tile ev-tile-${n % 4}" aria-hidden="true">${icon(attnIcon(i))}</span><span class="ev-stack ev-tight ev-grow"><span class="text-body-base font-semibold">${esc(attnTitle(i))}</span><span class="text-body-small text-muted-foreground">${esc(attnSub(i))}</span></span><span class="badge ${pill(i)[0]}">${pill(i)[1]}</span>${icon(II.chev)}</button></li>`).join('')}</ul>`
+   : `<p class="text-body-small text-muted-foreground">${st.scored ? 'Nothing stands out in the fully scored work.' : 'This list fills once there are fully scored responses to review.'}</p>`}</section>`;
+ const fus = followUpsFor(admin);
+ const create = lead ? link(icon(II.plus) + 'Create follow-up', 'group:' + lead.id, '') : `<a class="ev-link text-body-small font-semibold" href="CAP-T04-Setup.dc.html?create=scratch">${icon(II.plus)}Create follow-up</a>`;
+ const track = f => { if (f.state === 'draft' || !f.learners) return '<span class="badge badge-secondary">Draft, not assigned</span>'; const sc = Math.round(100 * (f.scored || 0) / f.learners), su = Math.round(100 * (f.submitted || 0) / f.learners);
+  return `<span class="ev-fp" role="img" aria-label="${f.scored || 0} of ${f.learners} scored, ${f.submitted || 0} of ${f.learners} submitted"><span class="ev-fp-flags" aria-hidden="true"><span class="ev-fp-flag ev-fp-flag-sc text-body-small font-semibold" style="--at:${sc}%">${f.scored || 0} scored</span><span class="ev-fp-flag ev-fp-flag-su text-body-small font-semibold" style="--at:${su}%">${f.submitted || 0} submitted</span></span><span class="ev-fp-track" aria-hidden="true"><span class="ev-fp-fill" style="--from:${sc}%;--to:${su}%"></span><span class="ev-fp-dot ev-fp-dot-sc" style="--at:${sc}%"></span><span class="ev-fp-dot ev-fp-dot-su" style="--at:${su}%"></span></span><span class="ev-fp-ends text-body-small text-muted-foreground" aria-hidden="true"><span>0%</span><span>100%</span></span></span>`; };
+ const fuCard = `<section class="card ev-card ev-fu" aria-labelledby="ev-fu-title"><div class="card-content ev-stack">
+  <div class="ev-row ev-spread"><h2 class="text-body-base font-semibold" id="ev-fu-title">Follow-up progress</h2>${create}</div>
+  ${fus.length ? `<ul class="ev-legend-line ev-legend-sm" aria-label="Key"><li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-sc" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small text-muted-foreground">Scored</span></li><li><svg class="graphic ev-dot" viewBox="0 0 10 10" aria-hidden="true"><circle class="ev-seg ev-seg-done" cx="5" cy="5" r="2.5" stroke-width="5"/></svg><span class="text-body-small text-muted-foreground">Submitted</span></li></ul>
+  <ul class="ev-fp-list">${fus.map((f, n) => `<li><a class="ev-fp-row" href="${f.href}"><span class="ev-tile ev-tile-plain" aria-hidden="true">${icon(n % 2 ? II.layers : II.ruler)}</span><span class="ev-stack ev-tight ev-grow"><span class="text-body-base font-semibold">${esc(f.title)}</span><span class="text-body-small text-muted-foreground">${plural(f.learners, 'learner')} in ${esc(V.cls)}</span></span>${track(f)}${icon(II.chev)}</a></li>`).join('')}</ul>`
+   : '<p class="text-body-small text-muted-foreground">No follow-ups from this assessment yet.</p>'}</div></section>`;
+ return `<div class="ev-grid-main">${left}${right}</div>${strip}<div class="ev-grid-pair">${insCard}${fuCard}</div>`;
+}
+
+/* ---------- slide-out panels ---------- */
+let sheet;
+function openSheet(title, inner) {
+ if (!sheet) {
+  sheet = document.createElement('dialog'); sheet.className = 'dialog sheet ev-sheet theme-assessments'; sheet.setAttribute('aria-labelledby', 'ev-sheet-title'); document.body.append(sheet);
+  sheet.addEventListener('click', e => { const r = sheet.getBoundingClientRect(); if (e.target.closest('[data-close]') || (e.target === sheet && (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom))) sheet.close(); });
+ }
+ sheet.onclick = null; sheet.onchange = null;
+ sheet.innerHTML = term(`<div class="ev-sheet-head"><h2 class="text-body-base font-semibold" id="ev-sheet-title">${title}</h2><button type="button" class="btn btn-ghost btn-icon" aria-label="Close" data-close>${icon(II.x)}</button></div>${inner}`);
+ if (!sheet.open) sheet.showModal();
+ return sheet;
+}
+function openDetails() {
+ const form = FORMS[V.form], admins = scopeAdmins(), cmp = comparable(admins), a = cmp.main[0] || admins[0] || {}, st = stats(rowsOf(cmp.main), form);
+ const items = [['Assessment', form.title], ['Type', form.type], ['Class', V.cls], ['Grade', 'Grade ' + form.grade], ['Subject', form.subject], ['Date', form.date + (form.scheduled ? ' (scheduled)' : '')], ['Version', cmp.version + (cmp.other.length ? ' (other versions reported separately)' : '')], ['Tests and items', '1 test · ' + plural(form.qs.length, 'item')], ['Possible points', form.max], ['Learners represented', `${st.scored} of ${st.assigned} fully scored`], ['Educator', a.teacher || 'Not recorded'], ['Scoring rules', a.rules || 'Not recorded']];
+ openSheet('Assessment details', `<div class="ev-sheet-body"><dl class="ev-dl-rows">${items.map(([k, v]) => `<div><dt class="text-body-small text-muted-foreground">${k}</dt><dd class="text-body-base">${esc(v)}</dd></div>`).join('')}</dl>
+  <p class="text-body-small text-muted-foreground">Results describe this assessment, version and set of scoring rules only. Statistics use fully scored learners; missing or unscored work is never counted as zero.</p></div>`);
+}
+
 /* ---------- views ---------- */
 let host, dialog;
 function draw() {
@@ -331,7 +703,9 @@ function draw() {
   : (ROLE === 'district' ? sel('School', 'school', [['all', 'All schools'], ...SCHOOLS.map(s => [s.name, s.name])], V.school) : '') + sel('Grade', 'grade', [[6, 'Grade 6'], [7, 'Grade 7']], V.grade) + sel('Subject', 'subject', [['Mathematics', 'Mathematics']], 'Mathematics') + sel('Assessment', 'form', forms.map(f => [f.id, f.title + ', ' + f.date]), V.form) + (V.school !== 'all' || ROLE === 'school' ? sel('Classroom', 'cls', classOpts, V.cls) : '');
  let body = '';
  if (V.student >= 0 && ROLE === 'educator') body = workView(admins[0], form);
- else body = ({summary, insights: insightsView, students: studentsView, responses: responsesView, items: questionsView, standards: standardsView, history: historyView, participation: participationView, results: resultsView, subgroups: subgroupsView, quality: qualityView}[V.tab] || summary)(admins, rows, st, form, cmp);
+ else if (ROLE === 'educator' && V.overview && V.tab === 'summary') body = classOverview();
+ else body = ({summary: ROLE === 'educator' ? eduSummary : summary, insights: insightsView, students: studentsView, responses: responsesView, items: questionsView, standards: standardsView, history: historyView, participation: participationView, results: resultsView, subgroups: subgroupsView, quality: qualityView}[V.tab] || summary)(admins, rows, st, form, cmp);
+ if (ROLE === 'educator') { host.innerHTML = term(eduShell(admins, cmp, st, form, forms, body)); return; }
  host.innerHTML = term(`<div class="ev-actions ev-head"><h1 class="text-heading font-semibold">${title}</h1><span class="badge badge-secondary">Sample data</span>${ROLE === 'educator' ? '<a class="btn btn-ghost" href="CAP-T11-Classes.dc.html">My classes</a>' : ''}${btn(icon(I.download) + 'Export CSV', 'csv', 'btn-outline')}</div>
  <div class="ev-actions ev-filters" role="group" aria-label="Report filters">${filters}</div>
  ${contextCard(cmp.main.length ? cmp.main : admins, st)}
@@ -395,8 +769,10 @@ function sortRows(list, get) {
 const studentValue = (s, k) => k === 'name' ? s.name.split(' ').reverse().join(' ') : k === 'status' ? ['sc','aw','ip','ns'].indexOf(s.status) : k === 'points' ? (s.status === 'sc' ? total(s) : null) : k === 'time' ? s.time : k === 'unanswered' ? (s.status === 'sc' || s.status === 'aw' ? s.resp.filter(r => r.state === 'unanswered').length : null) : k.startsWith('q') ? cellOrder(s.resp[+k.slice(1)]) : null;
 const cellOrder = r => ['scored','pending','unanswered','unattempted'].indexOf(r.state) * 10 - (r.score || 0);
 function studentsView(admins, rows, st, form) {
- const list = sortRows(rows, studentValue);
- return `<div class="ev-stack"><p class="text-body-small text-muted-foreground">Sort to find students’ work. The order describes this assessment only and is not a ranking of ability.</p>
+ let list = sortRows(rows, studentValue);
+ if (V.pts) list = list.filter(s => s.status === 'sc' && total(s) >= V.pts[0] && total(s) <= V.pts[1]);
+ const range = V.pts ? (V.pts[0] === V.pts[1] ? V.pts[0] : V.pts[0] + '–' + V.pts[1]) : '';
+ return `<div class="ev-stack">${V.pts ? `<div class="ev-row ev-spread"><p class="text-body-small font-semibold">${plural(list.length, 'fully scored learner')} earned ${range} ${range === 1 ? 'point' : 'points'}</p>${btn('Show all learners', 'pts', 'btn-ghost btn-sm')}</div>` : ''}<p class="text-body-small text-muted-foreground">Sort to find students’ work. The order describes this assessment only and is not a ranking of ability.</p>
  ${tableHtml([{label:'Student', sort:'name'}, {label:'Status', sort:'status'}, {label:'Points earned', sort:'points', num:1}, {label:'Percent of points earned', num:1}, {label:'Time taken', sort:'time', num:1}, {label:'Unanswered', sort:'unanswered', num:1}, {label:'Awaiting scoring', num:1}],
   list.map(s => { const sub = s.status === 'sc' || s.status === 'aw', p = s.resp.filter(r => r.state === 'pending').length; return [btn(esc(s.name), 'student:' + s.idx, 'btn-ghost btn-sm'), `<span class="badge ${STATUS_BADGE[s.status]}">${STATUS[s.status]}</span>`, s.status === 'sc' ? `${total(s)} of ${form.max}` : 'Not scored', s.status === 'sc' ? pct(total(s), form.max) : 'Not scored', sub ? s.time + ' min' : 'None', sub ? s.resp.filter(r => r.state === 'unanswered').length : 'None', p ? btn(plural(p, 'response'), 'student:' + s.idx, 'btn-ghost btn-sm') : 'None']; }), {label: 'Student results'})}</div>`;
 }
@@ -508,28 +884,56 @@ function qualityView(admins, rows, st, form, cmp) {
 
 /* ---------- learner group review (temporary groups, educator confirms) ---------- */
 function openGroup(id) {
- const admin = scopeAdmins()[0], ins = insights(admin).find(i => i.id === id); if (!ins) return;
- const q = admin.form.qs[ins.qi], chosen = new Set(ins.students);
- if (!dialog) { dialog = document.createElement('dialog'); dialog.className = 'dialog ev-dialog'; dialog.setAttribute('aria-labelledby', 'ev-group-title'); document.body.append(dialog); dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); }); }
- const reason = s => { const r = s.resp[ins.qi]; if (s.status !== 'sc' && s.status !== 'aw') return STATUS[s.status]; if (ins.kind === 'enrich') return `${total(s)} of ${admin.form.max} points`; return q.kind === 'mc' ? (r.opt != null && r.state === 'scored' ? 'Selected ' + letter(r.opt) + ' ' + q.options[r.opt].t : CELL[cellState(r, q)][1]) : cellLabel(r, q) + (r.text ? ': “' + r.text + '”' : ''); };
- const list = admin.students.slice().sort((a, b) => (chosen.has(b.name) - chosen.has(a.name)) || a.name.localeCompare(b.name));
- dialog.innerHTML = term(`<div class="dialog-header"><h2 class="dialog-title" id="ev-group-title">${ins.kind === 'enrich' ? 'Enrichment group' : 'Suggested group'}: ${esc(ins.title)}</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close" data-close>${icon('<path d="M18 6 6 18M6 6l12 12"/>')}</button><p class="dialog-description">${esc(ins.observed)} Each learner’s response is shown so you can check why they are included. Add or remove learners before you continue.</p></div>
- <div class="dialog-body"><ul class="dialog-list" aria-label="Learners">${list.map(s => `<li><label class="dialog-list-item"><span class="ev-stack ev-tight"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(reason(s))}</span></span><input class="checkbox checkbox-circle" type="checkbox" value="${esc(s.name)}"${chosen.has(s.name) ? ' checked' : ''}></label></li>`).join('')}</ul>
- <p class="text-body-small text-muted-foreground">This group is temporary. It is not saved to learner profiles and nothing is assigned until you confirm learners and sessions.</p><p class="text-body-small" role="alert" data-group-error></p></div>
- <div class="dialog-footer"><span class="text-body-small" data-group-count></span><button class="btn btn-ghost btn-lg" type="button" data-close>Cancel</button><button class="btn btn-lg" type="button" data-group-go="${esc(id)}">Create follow-up assessment</button></div>`);
- const count = () => { dialog.querySelector('[data-group-count]').textContent = plural(dialog.querySelectorAll('input:checked').length, 'learner') + ' selected'; };
- dialog.onchange = count; count();
- dialog.querySelector('[data-group-go]').onclick = () => {
-  const learners = [...dialog.querySelectorAll('input:checked')].map(i => i.value);
-  if (!learners.length) { dialog.querySelector('[data-group-error]').textContent = 'Select at least one learner.'; return; }
-  const edits = store.get(EDITS, {}), form = admin.form;
-  const record = {text: (ins.kind === 'enrich' ? 'Extend reasoning: ' : 'Check understanding: ') + (edits[id] || ins.action), learners, cls: V.cls, grade: String(form.grade), subject: form.subject, standard: q.std, standards: [q.std], dok: ins.kind === 'enrich' ? 3 : q.dok, purpose: ins.kind === 'enrich' ? 'extend' : 'understand',
-   sourceTitle: form.title + ', ' + form.date + ', ' + admin.version, sourceId: admin.id, question: q.prompt, observed: ins.observed, interpretation: ins.interpretation, suggestedItems: ins.followUp ? [ins.followUp] : [], covers: [STANDARDS[q.std], ins.followUp || q.prompt].filter(Boolean), createdAt: new Date().toISOString()};
-  store.set('capFollowUpV1', record);
-  try { sessionStorage.setItem('capFollowUpFlowV1', '1'); } catch {}
-  location.href = 'CAP-T04-Setup.dc.html?' + new URLSearchParams({create: 'scratch', followup: '1', grade: form.grade, subject: form.subject, title: (ins.kind === 'enrich' ? 'Extension: ' : 'Follow-up: ') + form.title, returnTo: 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: V.cls, form: form.id, tab: 'insights'})});
+ const admin = scopeAdmins()[0], ins = admin && insights(admin).find(i => i.id === id); if (!ins) return;
+ const form = admin.form, q = form.qs[ins.qi], chosen = new Set(ins.students), st = stats(admin.students, form), t = topicOf(ins);
+ store.set(SEEN, [...new Set([...seen(), id])]);
+ const opt = ins.kind === 'pattern' ? q.options[ins.oi] : null;
+ const what = opt ? `${ins.students.length} of ${st.scored} fully scored learners chose ${letter(ins.oi)} (${frac(opt.t)}) on item ${ins.qi + 1}.` : learnerWords(ins.observed);
+ const reason = s => { const r = s.resp[ins.qi]; if (s.status !== 'sc' && s.status !== 'aw') return STATUS[s.status]; if (ins.kind === 'enrich') return `${total(s)} of ${form.max} points`; return q.kind === 'mc' ? (r.opt != null && r.state === 'scored' ? 'Chose ' + letter(r.opt) + ' (' + frac(q.options[r.opt].t) + ')' : CELL[cellState(r, q)][1]) : cellLabel(r, q); };
+ const byName = (a, b) => a.name.localeCompare(b.name);
+ const row = (s, sub) => `<li class="ev-pick-row"><label class="ev-pick-label"><input class="checkbox" type="checkbox" value="${esc(s.name)}"${chosen.has(s.name) ? ' checked' : ''}><span class="ev-stack ev-tight"><span class="text-body-base">${esc(s.name)}</span>${sub ? `<span class="text-body-small text-muted-foreground">${esc(reason(s))}</span>` : ''}</span></label>${s.status === 'sc' || s.status === 'aw' ? `<button type="button" class="ev-link ev-link-muted text-body-small" data-work="${s.idx}:${ins.qi}">View response${icon(II.chev)}</button>` : ''}</li>`;
+ const inGroup = admin.students.filter(s => chosen.has(s.name)).sort(byName), others = admin.students.filter(s => !chosen.has(s.name)).sort(byName);
+ const action = () => frac(learnerWords(store.get(EDITS, {})[id] || ins.action));
+ const d = openSheet('Review suggested group', `<div class="ev-sheet-body">
+  <div class="ev-stack ev-tight"><h3 class="text-heading font-semibold">${esc(t[1])}</h3><p class="ev-meta text-body-small text-muted-foreground"><span>${esc(admin.cls)}</span><span>${esc(form.title)}</span><span>${esc(form.date)}</span></p></div>
+  <div class="ev-stack ev-gap-2"><h4 class="text-body-base font-semibold">What learners chose</h4><p class="text-body-base">${esc(what)}</p><button type="button" class="ev-link text-body-small font-semibold" data-sheet-show>Show me where${icon(I.arrow)}</button></div>
+  <section class="ev-ai-box" aria-label="AI suggestion"><div class="ev-row ev-spread"><span class="ev-ai-label ev-row text-body-small font-semibold">${icon(I.spark)}AI suggestion</span><span class="ev-row"><button type="button" class="btn btn-ghost btn-sm" data-sheet-edit>${icon(I.pen)}Edit</button><button type="button" class="btn btn-ghost btn-sm" data-sheet-dismiss>Dismiss</button></span></div>
+   ${ins.interpretation ? `<div class="ev-part"><h4 class="text-body-base font-semibold">Possible explanation</h4><p class="text-body-base text-muted-foreground">${esc(learnerWords(ins.interpretation))} ${esc(ins.question || 'Ask how they found their answer.')}</p></div>` : ''}
+   <div class="ev-part" data-action-box><h4 class="text-body-base font-semibold">Suggested follow-up</h4><p class="text-body-base text-muted-foreground" data-action-text>${esc(action())}</p></div>
+   <p class="text-body-small text-muted-foreground">A suggestion to review, based on the responses above. It does not establish why learners answered this way.</p></section>
+  <div class="ev-stack"><div class="ev-row ev-spread"><h4 class="text-body-base font-semibold" data-group-count></h4><button type="button" class="ev-link text-body-small font-semibold" data-sheet-add aria-expanded="false">${icon(II.plus)}Add learners</button></div>
+   <p class="text-body-small text-muted-foreground">This group is just for this follow-up. You can change who’s included.</p>
+   <ul class="ev-pick-rows" aria-label="Suggested learners">${inGroup.map(s => row(s, false)).join('')}</ul>
+   <div class="ev-stack" data-sheet-others hidden><p class="text-body-small font-semibold">Other learners in ${esc(admin.cls)}</p><ul class="ev-pick-rows" aria-label="Other learners">${others.map(s => row(s, true)).join('')}</ul></div>
+   <p class="text-body-small" role="alert" data-group-error></p></div></div>
+ <div class="ev-sheet-foot"><button type="button" class="btn btn-ghost btn-lg" data-close>Cancel</button><button type="button" class="btn btn-lg" data-group-go>Create follow-up${icon(I.arrow)}</button></div>`);
+ const count = () => { d.querySelector('[data-group-count]').textContent = plural(d.querySelectorAll('input:checked').length, 'learner') + ' selected'; };
+ count(); d.onchange = count;
+ d.onclick = e => {
+  const el = e.target.closest('button'); if (!el) return;
+  if (el.hasAttribute('data-sheet-show')) { d.close(); V.q = ins.qi; V.opt = ins.kind === 'pattern' ? ins.oi : null; V.tab = 'items'; V.student = -1; draw(); host.querySelector(V.opt != null ? '#ev-opt-' + V.opt : '#ev-body')?.scrollIntoView({block: 'center'}); }
+  else if (el.dataset.work) { const [si, qi] = el.dataset.work.split(':'); d.close(); V.student = +si; draw(); host.querySelector('#ev-work-' + qi)?.scrollIntoView({block: 'center'}); }
+  else if (el.hasAttribute('data-sheet-dismiss')) { store.set(DISMISS, [...new Set([...dismissed(), id])]); d.close(); draw(); }
+  else if (el.hasAttribute('data-sheet-add')) { const box = d.querySelector('[data-sheet-others]'); box.hidden = !box.hidden; el.setAttribute('aria-expanded', String(!box.hidden)); if (!box.hidden) box.querySelector('input')?.focus(); }
+  else if (el.hasAttribute('data-sheet-edit')) {
+   const boxEl = d.querySelector('[data-action-box]'); if (boxEl.querySelector('textarea')) return;
+   const p = boxEl.querySelector('[data-action-text]'), f = document.createElement('div'); f.className = 'field';
+   f.innerHTML = `<label class="label" for="ev-sheet-edit">Suggested follow-up</label><textarea class="textarea" id="ev-sheet-edit" rows="3">${esc(p.textContent)}</textarea><div class="ev-row"><button type="button" class="btn btn-sm" data-save>Save</button><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button></div>`;
+   p.replaceWith(f); f.querySelector('textarea').focus();
+   const restore = () => { const np = document.createElement('p'); np.className = 'text-body-base text-muted-foreground'; np.dataset.actionText = ''; np.textContent = action(); f.replaceWith(np); };
+   f.querySelector('[data-save]').onclick = ev => { ev.stopPropagation(); const edits = store.get(EDITS, {}); edits[id] = f.querySelector('textarea').value.trim() || undefined; store.set(EDITS, edits); restore(); draw(); };
+   f.querySelector('[data-cancel]').onclick = ev => { ev.stopPropagation(); restore(); };
+  }
+  else if (el.hasAttribute('data-group-go')) {
+   const learners = [...d.querySelectorAll('input:checked')].map(i => i.value);
+   if (!learners.length) { d.querySelector('[data-group-error]').textContent = 'Select at least one learner.'; return; }
+   const record = {title: t[1].replace(/^Revisit /, '').replace(/^./, c => c.toUpperCase()), text: (ins.kind === 'enrich' ? 'Extend reasoning: ' : 'Check understanding: ') + action(), learners, cls: V.cls, grade: String(form.grade), subject: form.subject, standard: q.std, standards: [q.std], dok: ins.kind === 'enrich' ? 3 : q.dok, purpose: ins.kind === 'enrich' ? 'extend' : 'understand',
+    sourceTitle: form.title + ', ' + form.date + ', ' + admin.version, sourceId: admin.id, question: q.prompt, observed: ins.observed, interpretation: ins.interpretation, suggestedItems: ins.followUp ? [ins.followUp] : [], covers: [STANDARDS[q.std], ins.followUp || q.prompt].filter(Boolean), createdAt: new Date().toISOString()};
+   store.set('capFollowUpV1', record);
+   try { sessionStorage.setItem('capFollowUpFlowV1', '1'); } catch {}
+   location.href = 'CAP-T04-Setup.dc.html?' + new URLSearchParams({create: 'scratch', followup: '1', grade: form.grade, subject: form.subject, title: (ins.kind === 'enrich' ? 'Extension: ' : 'Follow-up: ') + form.title, returnTo: 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: V.cls, form: form.id})});
+  }
  };
- dialog.showModal();
 }
 
 /* ---------- events ---------- */
@@ -538,7 +942,26 @@ function onClick(e) {
  const el = e.target.closest('[data-ev]'); if (!el) return;
  const [k, a, b, c] = el.dataset.ev.split(':');
  const admin = scopeAdmins()[0];
- if (k === 'tab') { V.tab = a; V.student = -1; V.opt = null; if (a !== 'items') V.std = ''; }
+ if (k === 'item') { openItem(+a); return; }
+ if (k === 'scoredetails') { openScoreDetails(); return; }
+ if (k === 'activity') { openActivity(); return; }
+ if (k === 'sc-tab') { V.scTab = a; draw(); host.querySelector(`[data-ev="sc-tab:${a}"]`)?.focus(); return; }
+ if (k === 'bin') { V.pts = [+a, +b]; V.tab = 'students'; V.student = -1; draw(); host.querySelector('.ev-tabs [aria-pressed="true"]')?.focus(); return; }
+ if (k === 'pts') { V.pts = null; draw(); return; }
+ if (k === 'details') { openDetails(); return; }
+ if (k === 'pick-grade') { const pop = el.closest('.popover'); pop.querySelectorAll('[data-ev^="pick-grade:"]').forEach(t => t.setAttribute('aria-pressed', String(t === el))); pop.querySelectorAll('[data-grade-grid]').forEach(g => { g.hidden = g.dataset.gradeGrid !== a; }); return; }
+ if (k === 'ov-month') { V.month = Math.max(0, Math.min(NOW_MONTH, +a)); draw(); host.querySelector(el.closest('.ev-ov-nav') ? `.ev-ov-nav [aria-label="${el.getAttribute('aria-label')}"]` : `[data-ev="ov-month:${V.month}"]`)?.focus(); return; }
+ if (k === 'ov-measure' || k === 'ov-subject') { V[k === 'ov-measure' ? 'measure' : 'subject'] = el.dataset.ev.slice(k.length + 1); draw(); host.querySelector(k === 'ov-measure' ? '.ev-measure-trigger' : '.ev-subj-btn')?.focus(); return; }
+ if (k === 'ov-stds') { openStandards(el.dataset.ev.slice(8)); return; }
+ if (k === 'pick-form' && a === 'overview') { V.overview = true; V.tab = 'summary'; V.student = -1; draw(); const url = new URL(location.href); url.searchParams.delete('form'); url.searchParams.delete('tab'); history.replaceState(null, '', url); host.querySelector('.ev-form-pick .ev-pick-trigger')?.focus(); return; }
+ if (k === 'pick-form') V.overview = false;
+ if (k === 'pick-cls' || k === 'pick-form') {
+  if (k === 'pick-cls') { V.cls = a; V.form = (window.capEvidence.latestWithResults(a) || {form: FORMS.nl}).form.id; } else V.form = a;
+  V.student = -1; V.q = 0; V.opt = null; V.std = ''; V.pts = null; draw();
+  const url = new URL(location.href); url.searchParams.set('class', V.cls); if (V.overview) url.searchParams.delete('form'); else url.searchParams.set('form', V.form); history.replaceState(null, '', url);
+  host.querySelector(k === 'pick-cls' ? '.ev-class-trigger' : '.ev-form-pick .ev-pick-trigger')?.focus(); return;
+ }
+ if (k === 'tab') { V.tab = a; V.student = -1; V.opt = null; V.pts = null; if (a !== 'items') V.std = ''; }
  else if (k === 'sort') { V.dir = V.sort === a ? -V.dir : 1; V.sort = a; }
  else if (k === 'q') { V.q = +a; V.opt = b != null ? +b : null; V.tab = 'items'; V.student = -1; }
  else if (k === 'std') { V.std = a; if (a) { V.q = FORMS[V.form].qs.findIndex(q => q.std === a); V.tab = 'items'; } V.student = -1; }
@@ -592,6 +1015,14 @@ function mount() {
  const empty = main.querySelector('.results-first-use');
  main.replaceChildren(host); if (empty) main.prepend(empty);
  host.addEventListener('click', onClick); host.addEventListener('change', onChange);
+ host.addEventListener('pointermove', actHover); host.addEventListener('pointerout', e => { if (!e.relatedTarget || !e.target.closest('.ev-act-area')?.contains(e.relatedTarget)) actLeave(e); });
+ host.addEventListener('input', e => {
+  const box = e.target.closest('[data-pick-search]'); if (!box) return;
+  const pop = box.closest('.popover'), v = box.value.trim().toLowerCase(); let shown = 0;
+  pop.querySelectorAll('.ev-pick-opt[data-pick-text]').forEach(o => { o.hidden = !!v && !o.dataset.pickText.includes(v); if (!o.hidden) shown++; });
+  pop.querySelectorAll('[data-pick-group]').forEach(g => { g.hidden = !g.querySelector('.ev-pick-opt:not([hidden])'); });
+  pop.querySelector('[data-pick-none]').hidden = shown > 0;
+ });
  draw();
  if (params.has('score') && ROLE === 'educator') { host.querySelector('[data-ev="score-next"]')?.click(); return; }
  if (params.has('question')) { V.tab = ['insights','responses'].includes(params.get('tab')) ? params.get('tab') : 'items'; draw(); host.querySelector(V.opt != null ? '#ev-opt-' + V.opt : '#ev-body')?.scrollIntoView({block: 'center'}); }

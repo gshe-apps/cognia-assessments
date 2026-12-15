@@ -61,12 +61,10 @@
   </article>`);
  }
  function apply() {
-  const flow = document.getElementById('first-assessment-flow'); if (!flow || !window.capEvidence) return;
-  let host = document.getElementById('overview-returning');
-  if (!host) { host = document.createElement('section'); host.id = 'overview-returning'; host.className = 'first-overview-cards'; host.setAttribute('aria-label', 'Your overview'); flow.after(host); }
-  const back = state() === 'existing';
-  flow.hidden = back; host.hidden = !back;
-  if (back) render(host);
+  // 15 Dec: both states now share the Overview cards in CAP-T01 (designer reference); the inline script draws each state.
+  const flow = document.getElementById('first-assessment-flow'); if (!flow) return;
+  flow.hidden = false; const host = document.getElementById('overview-returning'); if (host) host.hidden = true;
+  window.capOverviewRefresh?.();
  }
  function init() {
   if (!document.querySelector('.results-user-switch')) {
@@ -78,7 +76,7 @@
    sw.addEventListener('click', e => { const b = e.target.closest('[data-results-user]'); if (!b) return; try { sessionStorage.setItem(KEY, b.dataset.resultsUser); } catch {} mark(); apply(); });
    mark();
   }
-  document.addEventListener('click', e => { const b = e.target.closest('[data-returning-class]'); if (!b) return; cls = b.dataset.returningClass; try { sessionStorage.setItem(CLASS_KEY, cls); } catch {} render(document.getElementById('overview-returning')); document.querySelector(`[data-returning-class="${cls}"]`)?.focus(); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-returning-class]'); if (!b) return; cls = b.dataset.returningClass; try { sessionStorage.setItem(CLASS_KEY, cls); } catch {} render(document.getElementById('overview-returning')); });
   apply();
  }
  if (document.readyState === 'complete') init(); else window.addEventListener('load', init);

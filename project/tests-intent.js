@@ -11,9 +11,6 @@
     ok:svg('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>'),
     close:svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'),
     search:svg('<path d="m21 21-4.34-4.34"/><circle cx="11" cy="11" r="8"/>'),
-    sparkles:svg('<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>'),
-    chevron:svg('<path d="m6 9 6 6 6-6"/>'),
-    check:svg('<path d="M20 6 9 17l-5-5"/>'),
     covered:'<svg class="ib-status-icon text-success-value" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>',
     limited:'<svg class="ib-status-icon text-warning-value" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20z" fill="currentColor"/></svg>',
     none:'<svg class="ib-status-icon text-muted-foreground" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.1 2.182a10 10 0 0 1 3.8 0"/><path d="M13.9 21.818a10 10 0 0 1-3.8 0"/><path d="M17.609 3.721a10 10 0 0 1 2.69 2.7"/><path d="M2.182 13.9a10 10 0 0 1 0-3.8"/><path d="M20.279 17.609a10 10 0 0 1-2.7 2.69"/><path d="M21.818 10.1a10 10 0 0 1 0 3.8"/><path d="M3.721 6.391a10 10 0 0 1 2.7-2.69"/><path d="M6.391 20.279a10 10 0 0 1-2.69-2.7"/></svg>',
@@ -49,18 +46,15 @@
       const s = !state.dismissed && !i.baseline && e.suggest(i, pool());
       below = i.baseline ? '<p class="text-body-small text-muted-foreground">Browse Grade ' + esc(i.grade || i.askedGrade) + ' mathematics tests to find a suitable starting point.</p>' : i.goal && i.grade ? i.text === e.objective(i) ? '' : `<p class="text-body-small text-muted-foreground">Read as: ${esc(e.objective(i))}</p>` : s ? e.suggestHtml(s, esc) : '';
     }
-    // 15 Dec 2026: one find bar, as on Items. The mode menu where the search icon was switches between Intent
-    // (Find tests recommends) and Keywords (a live keyword or standard code search). The page passes the keyword
-    // term and the filter row (subject toggle, then Grade, Standards, DOK and Type) that sits under the bar.
+    // 15 Dec 2026: one find bar, as on Items: a search icon and one field. Find tests reads a sentence as an intent
+    // (and recommends); a standard code or a word or two is a keyword search. The page passes the keyword term and the
+    // filter row (subject toggle, then Grade, Standards, DOK and Type) that sits under the bar.
     const byIntent = mode() === 'intent', term = opts.term || '';
-    const modes = [['intent', 'Intent', 'Describe what you want to assess'], ['keywords', 'Keywords', 'Search by keyword or standard code']];
     const clearLabel = byIntent ? 'Clear intent' : 'Clear search';
     return `<section class="cap-find" aria-label="Find tests"><form class="cap-find-form" id="tests-intent-form" role="search" aria-label="Find tests" novalidate>
-      <div class="cap-find-row"><div class="search search-lg cap-find-search" data-mode="${mode()}">
-        <div class="dropdown cap-find-mode"><button type="button" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" aria-label="Search by ${byIntent ? 'Intent' : 'Keywords'}. Change search mode">${byIntent ? icons.sparkles : icons.search}<span>${byIntent ? 'Intent' : 'Keywords'}</span>${icons.chevron}</button>
-          <div class="menu" role="menu" aria-label="Search mode" hidden>${modes.map(([id, label, hint]) => `<button type="button" class="menu-item" role="menuitemradio" tabindex="-1" aria-checked="${mode() === id}" data-find-mode="${id}"><span class="cap-find-mode-copy"><span class="font-semibold">${label}</span><span class="text-muted-foreground">${hint}</span></span>${mode() === id ? icons.check.replace('<svg', '<svg class="menu-item-check"') : ''}</button>`).join('')}</div></div>
-        <label class="sr-only" for="tests-intent-text">${byIntent ? 'Describe what you want to assess' : 'Search by keyword or standard code'}</label>
-        <input class="input search-input" type="search" id="tests-intent-text" placeholder="${byIntent ? 'Describe what you want to assess, e.g. compare fractions on a number line' : 'Enter a keyword or standard code, e.g. 5.NF.A.1'}" autocomplete="off" aria-invalid="${byIntent && state.askError}" aria-describedby="tests-intent-error" value="${esc(byIntent ? value : term)}">
+      <div class="cap-find-row"><div class="search search-lg cap-find-search">${icons.search.replace('<svg', '<svg class="search-icon"')}
+        <label class="sr-only" for="tests-intent-text">Describe what you want to assess, or search by keyword or standard code</label>
+        <input class="input search-input" type="search" id="tests-intent-text" placeholder="Describe what you want to assess, e.g. compare fractions on a number line, or use keywords to filter" autocomplete="off" aria-invalid="${byIntent && state.askError}" aria-describedby="tests-intent-error" value="${esc(byIntent ? value : (state.draft ?? term))}">
         <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" ${byIntent ? 'data-intent-clear' : 'data-find-clear'} aria-label="${clearLabel}">${icons.close}</button><span class="tooltip" role="tooltip">${clearLabel}</span></span>
       </div><button type="submit" class="btn btn-lg">Find tests</button></div>
       ${byIntent && state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish.</p>' : ''}
@@ -68,6 +62,7 @@
     </form>${opts.filtersHtml || ''}</section>`;
   }
   const mode = () => state.mode || 'intent';
+  const isKeywords = text => !!text && (/^\d{1,2}\.[a-z]{1,4}(\.[a-z0-9]{1,3})*$/i.test(text) || text.split(/\s+/).length <= 2);
 
   // Test cards: one premium card for every list (library, My tests and matches), so the library reads as one product.
   const folder = '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>';
@@ -135,8 +130,14 @@
     if (root.dataset.intentBound) return; root.dataset.intentBound = '1';
     root.addEventListener('submit', e => {
       if (e.target.id !== 'tests-intent-form') return; e.preventDefault();
-      if (mode() === 'keywords') { focusIntent(); return; }
       const text = (document.getElementById('tests-intent-text')?.value || '').trim();
+      // A standard code or a word or two filters by keyword; anything longer is read as an intent.
+      if (isKeywords(text) || (!text && mode() === 'keywords')) {
+        if (text && intent()) write(null);
+        Object.assign(state, {mode:text ? 'keywords' : 'intent', draft:null, askError:false, evalId:null, dismissed:false});
+        ctx.setTerm?.(text, true); if (text) ctx.applyFilters?.(null); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return;
+      }
+      state.mode = 'intent'; ctx.setTerm?.('', true);
       if (!text) { state.askError = true; ctx.rerender(); focusIntent(); return; }
       const overviewGrade = state.overviewGrade;
       state.overviewGrade = null;
@@ -149,7 +150,7 @@
       ctx.useRecommended(); ctx.rerender();
       setTimeout(() => { state.loading = false; ctx.rerender(); }, 450);
     });
-    root.addEventListener('input', e => { if (e.target.id !== 'tests-intent-text') return; if (mode() === 'keywords') ctx.setTerm?.(e.target.value); else state.draft = e.target.value; });
+    root.addEventListener('input', e => { if (e.target.id !== 'tests-intent-text') return; state.draft = e.target.value; });
     const overviewParams = new URLSearchParams(location.search);
     const overviewQuery = overviewParams.get('intent');
     if (overviewQuery && !state.overviewQueryHandled) {
@@ -161,7 +162,7 @@
     root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
-      if (t.dataset.findMode) { const next = t.dataset.findMode; if (next !== mode()) { state.mode = next; state.askError = false; if (next === 'intent') ctx.setTerm?.('', true); ctx.rerender(); } else { const menu = t.closest('.menu'); if (menu) menu.hidden = true; } focusIntent(); return; }
+      if (t.hasAttribute('data-find-clear')) { Object.assign(state, {mode:'intent', draft:''}); ctx.setTerm?.('', true); ctx.rerender(); focusIntent(); return; }
       if (t.dataset.intentExample != null) { state.draft = t.dataset.intentExample; const f = document.getElementById('tests-intent-text'); if (f) { f.value = state.draft; f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
       if (t.hasAttribute('data-use-suggestion')) { const sg = E().suggest(intent(), pool()); if (!sg) return; write(sg.intent); ctx.applyFilters?.(intent()); Object.assign(state, {draft:null, dismissed:false, evalId:null}); ctx.useRecommended(); ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-dismiss-suggestion')) { state.dismissed = true; ctx.rerender(); focusIntent(); return; }

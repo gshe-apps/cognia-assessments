@@ -427,35 +427,26 @@ document.addEventListener('DOMContentLoaded',()=>{
   const TI=window.capTestsIntent&&window.capItemIntent?window.capTestsIntent:null;
   if(TI){
    if(libState.source==='recommended')libState.source='library';
-   TI.setContext({forms,testUrl:(id,withIntent)=>testUrl(id,withIntent),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
+   TI.setContext({forms,testUrl:(id,withIntent)=>testUrl(id,withIntent),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},setTerm:(term,quiet)=>{libState.term=term;if(!quiet)draw();},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
   }
+  // 15 Dec 2026: under the find bar, the subject toggle on the left and Grade, Standards, DOK and Type on the right (as on Items).
+  const checkIcon=svg('<path d="M20 6 9 17l-5-5"/>');
+  const filtersHtml=`<div class="cap-find-filters"><div class="tabs-list" role="group" aria-label="Subject">${[['English','ELA'],['Mathematics','Math'],['Science','Science'],['Social Studies','Social Studies']].map(([v,l])=>'<button class="tab" type="button" data-test-area="'+v+'" aria-pressed="'+String(area===v)+'">'+(area===v?checkIcon:'')+l+'</button>').join('')}</div><div class="cap-find-selects" id="al-filters" role="group" aria-label="Filter tests">
+   ${select('grade','Grade','Grade: All',grades.map(grade=>[grade,'Grade '+grade]))}
+   ${select('standard','Standards','Standards: All',pairs([...new Set(areaTests.map(f=>f.standard).filter(Boolean))].sort()))}
+   ${select('dok','DOK','DOK: All',doks.map(level=>[String(level),'DOK '+level]))}
+   ${select('format','Type','Type: All',pairs(formats))}
+  </div></div>`;
   root.innerHTML=`
    <header class="al-page-heading tests-page-heading">
     <div class="tests-heading-title ib-page-title"><h1 class="text-heading font-semibold">Tests</h1></div> <button class="btn btn-ghost" type="button" data-create-test><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create test</button></header>
-   ${TI?TI.intentHtml():''}
-   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div><div class="tests-toolbar-end">
-     <div class="search search-md" role="search">
-      ${searchIcon.replace('<svg','<svg class="search-icon"')}
-      <input class="input search-input" id="form-search" type="search" placeholder="${libState.source==='banked'?'Search my tests':'Search by keyword or standard'}" aria-label="${libState.source==='banked'?'Search my tests':'Search test library'}" autocomplete="off">
-      <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Clear search">${closeIcon}</button><span class="tooltip" role="tooltip">Clear search</span></span>
-     </div>
-     <div class="popover-wrap popover-end">
-      <div id="al-filters" class="row" style="gap:16px;flex-wrap:wrap" aria-label="Filter tests">
-       ${select('grade','Grade','Grade: All',grades.map(grade=>[grade,'Grade '+grade]))}
-       ${select('subject','Subject','All subjects',pairs(subjects))}
-       ${select('standard','Standard','Standard: All',pairs([...new Set(areaTests.map(f=>f.standard).filter(Boolean))].sort()))}
-       ${select('dok','DOK','DOK: All',doks.map(level=>[String(level),'DOK '+level]))}
-       ${select('format','Item type','All types',pairs(formats))}
-       ${select('access','Editability','All access',[['editable','Editable'],['readonly','Read-only']])}
-      </div>
-     </div>
-   </div></div>
+   <div class="al-source-toolbar"><div class="tabs-list assessment-source-switcher" role="tablist" aria-label="Test source"><button class="tab" id="test-library-tab" type="button" role="tab" data-test-source="library" aria-selected="${libState.source==='library'}" tabindex="${libState.source==='library'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/>')}Test library</button><button class="tab" id="my-tests-tab" type="button" role="tab" data-test-source="banked" aria-selected="${libState.source==='banked'}" tabindex="${libState.source==='banked'?0:-1}" aria-controls="test-source-panel">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}My tests</button></div></div>
+   ${TI?TI.intentHtml({term:libState.term,filtersHtml}):`<section class="cap-find" aria-label="Find tests"><div class="search search-lg" role="search">${searchIcon.replace('<svg','<svg class="search-icon"')}<input class="input search-input" id="tests-intent-text" type="search" placeholder="Enter a keyword or standard code, e.g. 5.NF.A.1" aria-label="Search by keyword or standard code" autocomplete="off" value="${escape(libState.term)}"><span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" aria-label="Clear search">${closeIcon}</button><span class="tooltip" role="tooltip">Clear search</span></span></div>${filtersHtml}</section>`}
    ${TI?`<div class="tests-found"><p class="text-body-base font-semibold" id="tests-count" role="status" aria-live="polite"></p></div><div id="tests-match-host"></div>`:''}
    <div class="tests-intent-layout" id="test-source-panel"><ul class="cap-test-tiles" id="form-results" style="list-style:none;padding:0" aria-label="Tests"></ul><div id="tests-eval-host"></div></div>`;
   const $=selector=>root.querySelector(selector);
-  const search=$('#form-search'),filters=$('#al-filters'); const toolbar=root.querySelector('.al-source-toolbar');const searchWrap=search.closest('.search');searchWrap.style.flex='0 1 360px';searchWrap.style.minWidth='160px';searchWrap.style.width='auto';filters.prepend(searchWrap);filters.className='row cap-library-filters';filters.removeAttribute('style');toolbar.after(filters);toolbar.querySelector('.tests-toolbar-end')?.remove();{filters.querySelector('#form-subject')?.closest('.field').remove();const areas=document.createElement('div');areas.className='tabs-list';areas.setAttribute('role','group');areas.setAttribute('aria-label','Content area');areas.innerHTML=[['English','ELA'],['Mathematics','Math'],['Science','Science'],['Social Studies','Social Studies']].map(([v,l])=>'<button class="tab" type="button" data-test-area="'+v+'" aria-pressed="'+String(area===v)+'">'+l+'</button>').join('');toolbar.append(areas);}
+  const search=$('#tests-intent-text'),filters=$('#al-filters');
   let panel=null;
-  search.value=libState.term;
   const fields=[...filters.querySelectorAll('select')];
   fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]||'');
   // 30 Nov: grade, subject, items and time under the test title, the same tags as an assessment on Assessments.
@@ -519,7 +510,7 @@ document.addEventListener('DOMContentLoaded',()=>{
      <button type="button" class="btn btn-outline" data-clear-library>Clear filters</button>
     </div></li>`;
   }
-  search.addEventListener('input',()=>{libState.term=search.value;draw();});
+  if(!TI)search.addEventListener('input',()=>{libState.term=search.value;draw();});
   fields.forEach(field=>field.addEventListener('change',()=>{libState[field.dataset.libraryFilter]=field.value;draw();}));
   root.onclick=event=>{
    const areaButton=event.target.closest('[data-test-area]');if(areaButton){if(TI)TI.state.evalId=null;libState.area=areaButton.dataset.testArea;Object.assign(libState,{grade:'',subject:'',standard:'',dok:'',format:'',access:'',term:''});renderLibrary();return;}const source=event.target.closest('[data-test-source]');
@@ -535,7 +526,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
    if(event.target.closest('[data-clear-library]')){
     Object.assign(libState,{term:'',grade:'',subject:'',dok:'',standard:'',format:'',access:''});
-    search.value='';
+    if(!TI||TI.mode()==='keywords')search.value='';
     fields.forEach(field=>field.value=libState[field.dataset.libraryFilter]||'');
     search.focus();
     draw();

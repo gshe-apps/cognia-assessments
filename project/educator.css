@@ -11291,3 +11291,25 @@ main:has(>.ev-report){overflow:auto;display:block;min-width:0}
 .as-dist-row span:last-child { text-align:end; }
 .as-footnote { display:flex; justify-content:space-between; gap:var(--space-4); }
 @media (max-width: 80rem) { .as-layout { grid-template-columns:minmax(0,1fr); } }
+/* 15 Dec 2026: one find bar on Items and Tests, under the library / My toggle. The mode menu (Intent or Keywords)
+   sits where the search icon was; Find sits on the right. Below it the subject toggle on the left and the
+   Grade, Standards, DOK and Type selects on the right. Layout only: the shared search, select, tab and menu
+   components draw themselves. */
+.cap-find { display:grid; gap:var(--space-4); margin-block:var(--space-2) var(--space-10); }
+.cap-find-form { display:grid; gap:var(--space-2); }
+.cap-find-row { display:flex; align-items:center; gap:var(--space-3); }
+.cap-find-search { flex:1; min-inline-size:0; }
+.cap-find-mode { position:absolute; inset-block-start:50%; inset-inline-start:var(--space-2); z-index:20; transform:translateY(-50%); }
+.cap-find-mode > .btn { gap:var(--space-1); padding-inline:var(--space-2); color:var(--muted-foreground); }
+.cap-find-mode > .btn > span { color:var(--foreground); }
+.cap-find-mode > .menu { min-inline-size:288px; }
+.cap-find-mode .menu-item { justify-content:space-between; gap:var(--space-4); white-space:normal; }
+.cap-find-mode-copy { display:grid; gap:var(--space-1); }
+.cap-find-search .search-input { padding-inline-start:calc(var(--space-24) + var(--space-6)); }
+.cap-find-search[data-mode="keywords"] .search-input { padding-inline-start:calc(var(--space-24) + var(--space-12)); }
+.cap-find-row > .btn { flex:none; }
+.cap-find-filters { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); flex-wrap:wrap; }
+.cap-find-selects { display:flex; align-items:center; gap:var(--space-3); flex-wrap:wrap; }
+.cap-find-selects .field { margin:0; }
+.cap-find-selects .select { min-inline-size:168px; }
+@media (max-width:700px) { .cap-find-row { flex-wrap:wrap; } .cap-find-row > .btn { inline-size:100%; } .cap-find-selects, .cap-find-selects .field, .cap-find-selects .select { inline-size:100%; } }

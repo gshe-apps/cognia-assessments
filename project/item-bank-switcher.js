@@ -276,7 +276,7 @@
   window.capBankPicker={banks:BANKS,builderCollections,createDropdown,matchesLibrarySelection,libraryPath};
 
   document.addEventListener('DOMContentLoaded',()=>{
-   const slot=document.querySelector('main.ib-main .ib-bank-slot');
+   const slot=document.querySelector('main.ib-main .cap-find');
    const instance=window.cogniaPreview;
    if(!slot||typeof instance?.ibData!=='function')return;
    const key='cogniaItemBankV1';
@@ -298,11 +298,7 @@
     if(bank)selected.add(bank.id);
    }
 
-   // 1 Dec: the Items search is a plain text search (no bank dropdown); banks are chosen in the Filters pop-up.
-   const search=element(`<div class="search search-md ib-item-search" role="search">${icon('<path d="m21 21-4.34-4.34" /><circle cx="11" cy="11" r="8" />').replace('<svg','<svg class="search-icon"')}<input class="input search-input" type="search" id="ib-item-search" placeholder="Search by keyword or standard" aria-label="Search items" autocomplete="off"></div>`);
-   const searchInput=search.querySelector('input');
-   searchInput.addEventListener('input',()=>instance.setState({ibQ:searchInput.value,ibSel:null,ibPage:0}));
-   const dropdown={field:search,selection:document.createComment(''),refresh(){if(searchInput.value!==(instance.state?.ibQ||''))searchInput.value=instance.state?.ibQ||'';}};
+   // 15 Dec 2026: the keyword search moved into the page find bar (Intent or Keywords mode).
 
    // 1 Dec: the Filters pop-up. The filters are tabs down a grey side panel (with how many are picked); the chosen filter's
    // checkbox list with item counts sits on the right;
@@ -404,15 +400,11 @@
     previewAnimations.forEach(animation=>animation.cancel());previewAnimations=[];departingPreview?.remove();departingPreview=null;
     update();
     if(itemAuthorPage){document.querySelector('main').replaceChildren(itemAuthorPage);return;}
-    // 9 Dec: a plain item search sits on the right of the toolbar, beside Filters; the intent bar recommends items.
-    document.querySelector('.ib-bank-slot').append(dropdown.field,dropdown.selection);
-    dropdown.refresh();
     syncItemTabs();
     const layout=document.querySelector('.ib-table-layout'),isOpen=layout?.classList.contains('ib-preview-open');
     if(isOpen&&!wasOpen)requestAnimationFrame(()=>document.querySelector('#ib-preview-panel [aria-label="Close item preview"]')?.focus({preventScroll:true}));
     if(wasOpen&&!isOpen)requestAnimationFrame(()=>document.querySelector('[data-preview-item="'+instance.state?.ibSel+'"]')?.focus({preventScroll:true}));
     document.body.classList.toggle('ib-drawer-active',!!isOpen);
-        if(dropdown.field.contains(active)||dropdown.selection.contains(active))active.focus({preventScroll:true});
     if(active.matches('[data-select-item]'))document.querySelector('[data-select-item="'+active.dataset.selectItem+'"]')?.focus({preventScroll:true});
     if(active.matches(tabSelector))document.getElementById(active.id)?.focus({preventScroll:true});
    };

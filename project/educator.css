@@ -8939,9 +8939,9 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 :is(.item-bank-page, .tests-preview-library) .ib-list-heading { align-items:flex-end; margin-block-end:var(--space-4); }
 :is(.item-bank-page, .tests-preview-library) .ib-preview-actions { justify-content:flex-end; }
 :is(.item-bank-page, .tests-preview-library) .ib-recommendations { display:grid; gap:var(--space-3); }
-.item-bank-page .ib-empty { display:flex; flex-direction:column; align-items:center; gap:var(--space-4); max-width:880px; margin-inline:auto; padding:var(--space-20) var(--space-6); text-align:center; }
-.item-bank-page .ib-empty > :is(h2, p) { margin:0; }
-.item-bank-page .ib-empty-examples { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-2); }
+.ib-empty { display:flex; flex-direction:column; align-items:center; gap:var(--space-4); max-width:880px; margin-inline:auto; padding:var(--space-20) var(--space-6); text-align:center; }
+.ib-empty > :is(h2, p) { margin:0; }
+.ib-empty-examples { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-2); }
 :is(.item-bank-page, .tests-preview-library) .ib-recommendations > .check { padding-inline:var(--space-4); }
 :is(.item-bank-page, .tests-preview-library) .ib-recommendation { padding:0; gap:0; }
 .item-bank-page .ib-item-grid { display:grid; grid-template-columns:auto minmax(0,1fr) max-content max-content max-content auto; column-gap:var(--space-8); row-gap:var(--space-2); }

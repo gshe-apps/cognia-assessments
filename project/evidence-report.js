@@ -1,173 +1,600 @@
-/* Assessment-specific demonstration records. No scores pooled across forms. */
-(()=>{
-const path=location.pathname.split('/').pop(), teacher=path.startsWith('CAP'),district=/^SA2/.test(path);
-const forms=[
- ['Fractions on a number line','Interim','Dec 10, 2026','6.NS.C.6','Represent rational numbers on a number line',[
- ['Which point is halfway from 0 to 1?','1/2','1/4','3/4'],['Which fraction is at the same point as 3/4?','6/8','3/8','4/6'],['Which is farther right?','3/4','1/4','Same position'],['Explain why 1/4 is less than 3/4.','One quarter is left of three quarters on the line.','Three is bigger.','They are equal.']]],
- ['Comparing fractions','Formative','Nov 18, 2026','6.NS.C.7a','Interpret inequalities on a number line',[
- ['Which is greater?','2/3','1/3','Equal'],['Which is farther left?','−1/2','1/2','Equal'],['Which is closer to zero?','1/4','3/4','Equal'],['Explain why −1/2 is less than 1/2.','The negative half is left of the positive half.','One is negative.','They are equal.']]],
- ['Adding fractions','Formative','Oct 21, 2026','5.NF.A.1','Add fractions with unlike denominators',[
- ['What is ½ + ⅓?','⅚','⅖','⅙'],['What is ¼ + ½?','¾','⅓','½'],['What is ⅓ + ⅙?','½','⅔','⅙'],['Explain how to add ½ and ¼.','Rewrite half as two quarters and add one quarter.','Use quarters.','Add both denominators.']]]
-];
-const names='Mia Eli Zoe Noah Ava Leo Sophia Omar Ella Kai Hana Alex Grace Liam Olivia Ruby Theo Aiden Maya Caleb Isla Lucas Sam Jack'.split(' ');
-const schools=['Lincoln Middle School','Oak Valley School','Riverside School'];
-const params=new URLSearchParams(location.search);
-let f=Number(params.get('form'))||0;if(!forms[f])f=0;
-let group=teacher?Math.max(0,['Grade 6A','Grade 6B','Grade 6C'].map(v=>f===2?v.replace('6','5'):v).indexOf(params.get('class'))):-1;
-let tab=/Subgroups/.test(path)?'Access':/Schools|Grades/.test(path)?'Participation':path.includes('T16')?'Questions':'Summary',q=0,student=-1,sort='name',dir=1;
-const sum=a=>a.reduce((a,b)=>a+b,0),pct=(n,d)=>d?Math.round(100*n/d)+'%':'N/A';
-const btn=(label,action,cls='btn-ghost')=>`<button type="button" class="btn ${cls}" data-ev="${action}">${label}</button>`;
-const table=(head,rows)=>`<div class="ev-scroll"><table><thead><tr>${head.map(h=>'<th>'+h+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')}</tbody></table></div>`;
-const select=(label,key,options,value)=>`<label class="field text-body-small">${label}<select class="select" data-filter="${key}">${options.map(([id,v])=>`<option value="${id}" ${id===value?'selected':''}>${v}</option>`).join('')}</select></label>`;
-const cls=(i,k=f)=>'Grade '+(k===2?5:6)+'ABC'[i];
-const status=['Fully scored','Awaiting scoring','Submitted','In progress','Not started'];
-function records(k,g){
- const rows=[];
- for(let school=0;school<(district?3:1);school++)for(let c=0;c<3;c++){
- if(g!==-1&&(district?school:c)!==g)continue;
- names.slice(0,[24,22,28][c]).concat(c===2?['Ben','Lily','Sofia','Adam']:[]).forEach((name,j)=>{
- const n=j+school*3+c*2+k, id=[k,school,c,j].join('-'),cut=17+c+k%2+(school===1?-2:school===2?1:0),pending=j===cut, saved=localStorage.getItem('evScore:'+id);
- const state=j<cut?0:pending?(saved===null?1:0):j===cut+1?2:j===cut+2?3:4;
- const picks=[n%3?1:2,n%5?1:3,n%7===0?0:n%4?1:2,n%4===0?3:n%3===0?2:1];
- const points=picks.map((v,i)=>i===3?(pending?saved===null?null:Number(saved):3-v):Number(v===1));
- rows.push({name:name+' '+['Carter','Chen','Singh','Wilson','Brown','Patel'][j%6],id,c,school,state,picks,points,score:state===0?sum(points):null,time:5+n%10});
- });
- }return rows;
-}
-const counts=r=>[r.length,r.filter(x=>x.state<4).length,r.filter(x=>x.state<3).length,r.filter(x=>!x.state).length,pct(r.filter(x=>x.state<3).length,r.length)];
-const cell=(r,i)=>r.state>=3?'Not submitted':r.state===2||r.points[i]===null?'Pending':!r.picks[i]?'Unanswered':!r.points[i]?'Incorrect':i===3&&r.points[i]===1?'Partial':'Correct';
-const states=['Correct','Incorrect','Partial','Unanswered','Pending','Not submitted'];
-const badge=s=>`<span class="badge badge-${['success','destructive','warning','secondary','info','secondary'][states.indexOf(s)]}">${s}</span>`;
-let host;
-function draw(){
-const [title,type,date,std,desc,items]=forms[f],grade=f===2?5:6;
-const all=records(f,group),scored=all.filter(r=>!r.state),scores=scored.map(r=>r.score).sort((a,b)=>a-b),n=scores.length;
-const median=(scores[Math.floor((n-1)/2)]+scores[Math.floor(n/2)])/2;
-const groups=district?schools:[0,1,2].map(i=>cls(i));
-const scope=groups[group]||(district?'All schools':'All classes');
-const context=[title,scope,...(scope.startsWith('Grade')?[]:['Grade '+grade]),'Mathematics',date,type,'Version A','Rubric 1','4 questions','5 points'].join(' · ');
-const list=teacher?['Summary','Students','Responses','Questions','Standards','History']:['Summary','Participation','Questions','Standards','History','Access'];
-const [assigned,started,submitted,done,rate]=counts(all);
-const total=i=>sum(scored.map(r=>r.points[i]));
-const missed=scored.filter(r=>cell(r,0)==='Incorrect');
-const question=i=>btn('Q'+(i+1),'q:'+i,'btn-outline btn-sm');
-const stats=(rows)=>'<div class="ev-stats">'+rows.map(([a,b])=>'<div><span class="text-body-small text-muted-foreground">'+a+'</span><strong class="text-heading font-semibold">'+b+'</strong></div>').join('')+'</div>';
-let body='';
+/* Observed Results (14 Dec 2026, Stephen Wright's Results and Reporting feedback).
+   One deterministic demonstration data model shared by every persona:
+   - Educator Results (CAP-T13) and Learning Insights (CAP-T16), and the Educator Overview cards (window.capEvidence).
+   - School administrator (PA-Overview, PA2-*) and district administrator (SA2-*) reporting.
+   Business rules:
+   - Results describe one assessment, one version and one set of scoring rules. Different forms are never averaged,
+     and district results combine only administrations with the same version and scoring rules.
+   - Score statistics use fully scored submissions only. Not started, in progress and awaiting-scoring work is shown
+     separately and never counted as zero. Unanswered questions in submitted work earn no points and are counted.
+   - Distinct questions are counted separately from points: a 2-point question is one question.
+   - No proficiency, mastery, benchmark, growth, ranking, percentile, readiness or risk language. Standards and
+     schools are listed by code or alphabetically, never by score.
+   - AI suggestions are labelled, tied to the questions and responses behind them, and editable or dismissible.
+   - Subgroup privacy is simulated in the browser (minimum group size 10, configurable). In production the server
+     must apply the approved rules after every filter change. */
+(() => {
+'use strict';
+const PAGE = location.pathname.split('/').pop() || '';
+const ROLE = /^CAP/.test(PAGE) ? 'educator' : /^(SA2|DI-District)/.test(PAGE) ? 'district' : 'school';
+const MOUNT = /^(CAP-T13|CAP-T16|PA-Overview|PA2-|SA2-|DI-)/.test(PAGE);
+const params = new URLSearchParams(location.search);
 
-const overview=path==='CAP-T13-Results.dc.html'&&tab==='Summary';
-if(overview){
- const sorted=[...scored].sort((a,b)=>a.score-b.score);
- const columns=sorted.map(r=>{
-   const label=r.name+', '+r.score+' out of 5 points';
-   return `<button type="button" class="btn btn-ghost ev-column" data-ev="student:${all.indexOf(r)}" aria-label="${label}">
-    <svg class="graphic" aria-hidden="true" viewBox="0 0 36 160" preserveAspectRatio="none">${[5,4,3,2,1].map(v=>`<rect x="1" y="${(5-v)*32}" width="34" height="28" rx="5" fill="${v<=r.score?'url(#ev-ink)':'var(--muted)'}"/>`).join('')}</svg>
-    <span class="chart-tooltip">${r.name} <strong>${r.score}/5</strong></span></button>`;
- }).join('');
- const arc=Array.from({length:n},(_,i)=>`<rect x="3" y="46" width="21" height="8" rx="3" transform="rotate(${180*i/(n-1)} 100 50)" fill="${i<missed.length?'var(--chart-3)':'var(--muted)'}"/>`).join('');
- const pending=status.slice(1).map((label,i)=>`<span>${all.filter(r=>r.state===i+1).length} ${label.toLowerCase()}</span>`).join('');
- body=`<div class="ev-overview">
- <section class="card"><div class="card-content ev-pane">
- <div class="ev-actions"><h2>Class progress</h2>${btn('View learners','tab:Students','btn-outline btn-sm')}</div>
- <div class="ev-readout"><strong class="text-heading font-semibold">${done} of ${assigned}</strong><span>learners fully scored</span></div>
- <div class="ev-columns">
- <svg width="0" height="0" aria-hidden="true"><defs><linearGradient id="ev-ink" x2="0" y2="1"><stop stop-color="var(--accent-300)"/><stop offset="1" stop-color="var(--info)"/></linearGradient></defs></svg>
- <div class="ev-axis text-body-small text-muted-foreground">${[5,4,3,2,1].map(i=>'<span>'+i+'</span>').join('')}</div>${columns}</div>
- <p class="text-body-small text-muted-foreground">Each column shows one learner’s score out of 5. Select a column to see their work.</p>
- <div class="separator"></div><div class="ev-pending text-body-small">${pending}</div>
- </div></section>
- <section class="card"><div class="card-content ev-pane">
- <h2>Worth a closer look</h2>
- <div class="ev-gauge"><svg class="graphic" viewBox="0 -52 200 110" aria-hidden="true">${arc}</svg><strong class="text-heading font-semibold">${missed.length} of ${n}</strong></div>
- <p class="ev-finding">scored learners chose <strong>${items[0][2]}</strong> on Q1.</p>
- <div class="separator"></div>
- <div><p class="font-semibold">${items[0][0]}</p><p class="text-body-small text-muted-foreground">${['Ask how they found the midpoint.','Ask how they compared the two fractions.','Ask how they found a common denominator.'][f]}</p></div>
- ${btn('Review question 1','q:0','')}</div></section></div>
- <details class="card collapsible"><summary>Score details</summary><div class="card-content ev-pane">
- <p>Only the ${n} fully scored submissions are included.</p>
- <div class="ev-pending">Average score: ${pct(sum(scores),5*n)} <span>Median: ${median} / 5</span><span>Range: ${scores[0]} to ${scores.at(-1)}</span></div>
- <div class="ev-pending">${[0,1,2,3,4,5].map(v=>{const count=scores.filter(x=>x===v).length;return `<div><strong>${v} / 5</strong><p class="text-body-small">${count} learner${count===1?"":"s"}</p></div>`}).join("")}</div></div></details>
- <details class="card collapsible"><summary>Assessment details</summary><div class="card-content ev-pending">${['Mathematics',date,type,'Version A','Rubric 1','4 items','5 points'].map(x=>'<span>'+x+'</span>').join('')}</div></details>`;
-}else if(tab==='Summary'){
-body=stats([['Average score',pct(sum(scores),5*n)],['Median score',median+' / 5'],['Score range',scores[0]+' to '+scores.at(-1)],['Completion',rate]])+
-`<div class="ev-split"><section class="card"><h2>Raw-score distribution</h2>${Array.from({length:6},(_,v)=>{const count=scores.filter(x=>x===v).length;return `<div class="ev-bar"><span>${v} / 5</span><div class="progress" style="--value:${pct(count,n)}"><div class="progress-indicator"></div></div><b>${count}</b></div>`}).join('')}</section>
-<section class="card"><h2>Response pattern</h2><p><b>${missed.length} of ${n}</b> scored students chose ${items[0][2]} on Q1.</p><p><b>Possible interpretation</b><br>${['Students may be counting intervals differently.','Students may be reversing the order of fractions.','Students may have added the denominators.'][f]} Check their reasoning before drawing conclusions.</p><p><b>Try next</b><br>${f===2?'Model equal parts with fraction strips.':'Ask students to mark both values on a number line.'}</p>${btn('Show me where','q:0','btn-outline')}</section></div>`;
-}
-if(tab==='Participation'||tab==='History'){
-const hist=tab==='History';
-body=table([hist?'Administration':district?'School':'Class','Assigned','Started','Submitted','Scored','Completion'],(hist?forms:groups).map((v,i)=>[btn(hist?v[2]+' · '+v[0]+' · '+v[1]:v,(hist?'form:':'group:')+i),...counts(hist?records(i,group):records(f,i))]));
-}
-if(tab==='Access')body='<p>Subgroup and individual reports are restricted. Access permissions and small-group disclosure rules must be confirmed by Cognia.</p>';
-if(tab==='Standards'){
-body=table(['Evidence by Standard','Points Earned','Questions','Students','Review'],(f===2?[[std,desc,[0,1,2,3]]]:[[std,desc,[0,1]],['6.NS.C.7a','Interpret comparisons on a number line',[2,3]]]).map(([code,label,ids])=>[code+' · '+label,sum(ids.map(total))+' / '+n*sum(ids.map(i=>i===3?2:1)),ids.length,n,ids.map(question).join('')]));
-}
-if(teacher&&['Students','Responses'].includes(tab)){
- const matrix=tab==='Responses';
- const sorted=all.map((r,i)=>({...r,i,...Object.fromEntries(items.map((_,j)=>['q'+j,cell(r,j)]))})).sort((a,b)=>a[sort]===null?1:b[sort]===null?-1:dir*String(a[sort]).localeCompare(String(b[sort]),'en',{numeric:true}));
- const order=(label,k)=>btn(label+(sort===k?(dir===1?' ↑':' ↓'):''),'sort:'+k,'btn-ghost btn-sm');
- body=(matrix?'<div class="ev-actions">'+states.map(badge).join('')+'</div>':'')+table([order('Student','name'),order('Status','state'),...(matrix?items.map((_,i)=>order('Q'+(i+1),'q'+i)):[order('Points Earned','score'),'Percent of Points Earned','Time','Unanswered','Pending'])],sorted.map(r=>[btn(r.name,'student:'+r.i,'btn-ghost btn-sm'),status[r.state],...(matrix?items.map((_,i)=>btn(badge(cell(r,i)),'work:'+r.i+':'+i,'btn-ghost btn-sm')):[r.score===null?'N/A':r.score+' / 5',r.score===null?'N/A':pct(r.score,5),r.state<3?r.time+' min':'N/A',r.state<3?r.picks.filter(v=>!v).length:'N/A',r.state===1?'Q4':r.state===2?'Submitted':''])]));
-}
-if(tab==='Questions'){
- const item=items[q],max=q===3?2:1;
- const count=s=>scored.filter(r=>cell(r,q)===s).length;
- body='<div class="ev-actions">'+items.map((_,i)=>i===q?btn('Q'+(i+1),'q:'+i,''):question(i)).join('')+'</div><h2>'+item[0]+'</h2><p>'+max+' possible point'+(max===1?'':'s')+' · '+(q===3?'2 for a correct explanation, 1 for partial reasoning, 0 for no credit.':'Correct answer: '+item[1])+'</p>'+
- stats([['Full credit',count('Correct')+' ('+pct(count('Correct'),n)+')'],['No credit',count('Incorrect')],['Partial',count('Partial')],['Unanswered',count('Unanswered')]])+
- table([q===3?'Written response':'Option','Responses','Share of scored students'],item.slice(1).map((v,i)=>{const num=scored.filter(r=>r.picks[q]===i+1).length;return [v,num,pct(num,n)]}));
- if(teacher){
- const groupEditor=(extend)=>{const selected=scored.filter(r=>extend?cell(r,q)==='Correct':['Partial','Incorrect'].includes(cell(r,q)));
- return selected.length?`<details class="card"><summary>${extend?'Optional enrichment':'Targeted follow-up'} · ${selected.length} students</summary><p>${extend?'Ask students to justify the answer using another representation.':'Check the reasoning behind incorrect and partial responses.'}</p><div class="ev-actions">${all.map((r,i)=>`<label><input type="checkbox" value="${i}" ${selected.includes(r)?'checked':''}> ${r.name}</label>`).join('')}</div>${btn('Create follow-up','follow:'+Number(extend),'')}<p role="alert"></p></details>`:''};
- body+=groupEditor(false)+groupEditor(true)+table(['Student','Response','Result'],all.map((r,i)=>[btn(r.name,'work:'+i+':'+q),r.state>=3?'Not submitted':item[r.picks[q]]&&r.picks[q]?item[r.picks[q]]:'Unanswered',badge(cell(r,q))]));
- }
-}
-if(teacher&&tab==='Work'){
- const r=all[student];
- body='<div>'+btn('Back to students','tab:Students')+'</div><h2>'+r.name+' · '+status[r.state]+'</h2>'+items.map((it,i)=>`<section class="card" id="ev-work-${i}"><h3>Q${i+1}. ${it[0]}</h3><p>${r.state>=3?'Not submitted':r.picks[i]?it[r.picks[i]]:'Unanswered'}</p><div>${badge(cell(r,i))} ${r.state<2&&r.points[i]!==null?r.points[i]+' / '+(i===3?2:1)+' points':''}</div>${i===3&&r.state===1?'<p>2 points for a correct explanation, 1 for partial reasoning, 0 for no credit.</p><div class="ev-actions">'+[0,1,2].map(v=>btn('Award '+v,'score:'+v,'btn-outline')).join('')+'</div>':''}</section>`).join('');
-}
-host.innerHTML=`<div class="ev-actions"><h1 class="text-heading font-semibold">${teacher?'Results':district?'District results':'School results'}</h1><span class="badge badge-secondary">Sample data</span>${teacher?'<a class="btn btn-ghost" href="CAP-T11-Classes.dc.html">My classes</a>':''}${btn('Export CSV','csv','btn-outline')}</div>
-<div class="ev-actions">${select('Assessment','form',forms.map((v,i)=>[i,v[0]]),f)}${select(district?'School':'Class','group',[...(!teacher?[[-1,district?'All schools':'All classes']]:[]),...groups.map((v,i)=>[i,v])],group)}</div>
-${overview?'':`<p class="text-body-small text-muted-foreground">${context}</p>
-<div class="ev-actions"><b>Observed Results · ${done} of ${assigned} fully scored</b><span>${assigned-started} not started · ${started-submitted} in progress · ${all.filter(r=>r.state===2).length} submitted · ${all.filter(r=>r.state===1).length} awaiting scoring</span></div>
-<p class="text-body-small">Incomplete results. Only fully scored submissions contribute to scores.</p>
-`}<nav class="ev-actions" aria-label="Report views">${list.map(v=>btn(v,'tab:'+v,tab===v?'':'btn-ghost')).join('')}</nav>${body}
-<p class="text-body-small text-muted-foreground">Limited evidence from four questions. Consider other classroom work before grading or placement decisions.</p>`;
-host.onchange=e=>{if(e.target.dataset.filter)action(e.target.dataset.filter,+e.target.value)};
-function action(k,v){
- if(k==='form'){f=+v;}
- if(k==='group')group=+v;
- tab='Summary';student=-1;q=0;draw();
-}
-host.onclick=e=>{
- const el=e.target.closest('[data-ev]');if(!el)return;
- const [k,v,z]=el.dataset.ev.split(':');
- if(k==='form'||k==='group')return action(k,v);
- if(k==='tab')tab=v;
- if(k==='sort'){dir=sort===v?-dir:1;sort=v}
- if(k==='q'){q=+v;tab='Questions'}
- if(k==='student'||k==='work'){student=+v;tab='Work'}
- if(k==='score'){localStorage.setItem('evScore:'+all[student].id,v)}
- if(k==='follow'){
- const block=el.closest('details'),learners=[...block.querySelectorAll('input:checked')].map(t=>all[t.value].name);
- if(!learners.length){block.querySelector('[role=alert]').textContent='Select at least one student.';return}
- const text=(+v?'Extend reasoning: ':'Check understanding: ')+title+'. '+items[q][0];
- const record={text,learners,cls:scope,grade:String(grade),subject:'Mathematics',standard:q>=2&&f!==2?'6.NS.C.7a':std,purpose:'understand',dok:q===3?3:2,sourceTitle:title,sourceId:'sample-'+f,question:items[q][0],covers:[desc,items[q][0]],createdAt:new Date().toISOString()};
- localStorage.setItem('capFollowUpV1',JSON.stringify(record));
- location.href='CAP-T04-Setup.dc.html?'+new URLSearchParams({create:'scratch',followup:'1',grade,subject:'Mathematics',title:'Follow-up: '+title,returnTo:'CAP-T13-Results.dc.html?form='+f+'&class='+encodeURIComponent(scope)+'&question='+q});return;
- }
- if(k==='csv'){
- const data=[[context],['Assigned','Started','Submitted','Scored','Completion'],counts(all),['Points Earned','Students'],...[0,1,2,3,4,5].map(i=>[i,scores.filter(s=>s===i).length]),['Question','Points Earned','Possible points'],...items.map((it,i)=>[it[0],total(i),n*(i===3?2:1)])];
- const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}));a.download='Observed-results.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);return;
- }
- draw();if(z)host.querySelector('#ev-work-'+z)?.scrollIntoView();else host.querySelector('h1')?.scrollIntoView({block:'nearest'});
+/* ---------- helpers ---------- */
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
+const rng = seed => { let a = hash(seed); return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
+const sum = a => a.reduce((t, v) => t + v, 0);
+const pct = (n, d) => d ? Math.round(100 * n / d) + '%' : 'Not available';
+const one = n => (Math.round(n * 10) / 10).toString();
+const plural = (n, word, many = word + 's') => n + ' ' + (n === 1 ? word : many);
+/* CAP terminology: Assessments contain Tests, Tests contain Items. */
+const term = s => String(s).replace(/\bQuestions\b/g, 'Items').replace(/\bQuestion\b/g, 'Item').replace(/\bquestions\b/g, 'items').replace(/\bquestion\b/g, 'item');
+const letter = i => 'ABCDE'[i];
+const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const icon = (d, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const I = {
+ spark: '<path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/>',
+ arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>', back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>',
+ info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>', pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+ lock: '<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>', users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+ sort: '<path class="sort-up" d="m7 9 5-5 5 5"/><path class="sort-down" d="m7 15 5 5 5-5"/>', download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>'
 };
+
+/* ---------- assessments, questions and standards ---------- */
+const STANDARDS = {
+ '4.NF.A.1': 'Recognise and generate equivalent fractions',
+ '6.NS.C.6': 'Place rational numbers on a number line',
+ '6.NS.C.7a': 'Compare and order rational numbers',
+ '7.RP.A.2': 'Recognise proportional relationships'
+};
+const o = (t, tag = '', why = '') => ({t, tag, why});
+const mc = (prompt, std, dok, key, options, extra = {}) => ({kind:'mc', prompt, std, dok, pts:1, key, options, ...extra});
+const SHARED = 'Questions 3 and 4 use the same number line, so their responses are related rather than independent.';
+const FORMS = {
+ nl: {id:'nl', title:'Fractions on a number line', type:'Interim', date:'10 Dec 2026', iso:'2026-12-10', grade:6, subject:'Mathematics', qs:[
+  mc('On a number line from 0 to 1 split into four equal parts, which point is halfway between 0 and 1?', '6.NS.C.6', 1, 1, [o('1/4','ticks','Some students may be counting tick marks rather than equal distances from 0.'), o('1/2'), o('3/4','far','Some students may be measuring from 1 instead of from 0.')]),
+  mc('Which fraction names the same point as 3/4?', '6.NS.C.6', 2, 2, [o('3/8','num','Some students may be keeping the numerator and changing only the denominator.'), o('4/6','add','Some students may be adding the same number to the numerator and the denominator.'), o('6/8')]),
+  mc('Use the number line showing 1/3 and 1/4. Which fraction is farther to the right?', '6.NS.C.7a', 2, 1, [o('1/4','den','Some students may be reading a larger denominator as a larger fraction.'), o('1/3'), o('They are at the same point','same','Some students may be comparing the numerators only.')], {shared:SHARED}),
+  {kind:'written', prompt:'Explain how the number line shows which fraction, 1/3 or 1/4, is greater.', std:'6.NS.C.7a', dok:3, pts:2, shared:SHARED,
+   rubric:['No credit: the order is incorrect, or no reasoning is given.','Partial credit: states the correct order without using the number line.','Full credit: uses the positions or the size of the equal parts on the number line to explain the order.'],
+   samples:['1/4 is bigger because 4 is more than 3.','1/3 is bigger.','1/3 is farther right because splitting into 3 parts makes each part bigger than splitting into 4.']}
+ ]},
+ cmp: {id:'cmp', title:'Comparing fractions', type:'Formative', date:'18 Nov 2026', iso:'2026-11-18', grade:6, subject:'Mathematics', qs:[
+  mc('Which fraction is greater?', '6.NS.C.7a', 1, 1, [o('2/5','den','Some students may be reading a larger denominator as a larger fraction.'), o('2/3'), o('They are equal','same','Some students may be comparing the numerators only.')]),
+  mc('Which number is closer to 0 on a number line?', '6.NS.C.7a', 2, 1, [o('−1/2','neg','Some students may be treating any negative number as closer to 0.'), o('1/4'), o('They are the same distance from 0','same','Some students may be comparing the numerators only.')]),
+  mc('Which statement is true?', '6.NS.C.7a', 2, 0, [o('3/8 < 1/2'), o('3/8 > 1/2','numbig','Some students may be comparing the numerators 3 and 1 only.'), o('3/8 = 1/2')])
+ ]},
+ eq: {id:'eq', title:'Equivalent fractions', type:'Formative', date:'21 Oct 2026', iso:'2026-10-21', grade:6, subject:'Mathematics', qs:[
+  mc('Which fraction is equal to 1/2?', '4.NF.A.1', 1, 1, [o('1/4','ticks','Some students may be choosing the first marked part rather than half of the whole.'), o('2/4'), o('2/3','add','Some students may be adding the same number to the numerator and the denominator.')]),
+  mc('3/4 is equal to how many eighths?', '4.NF.A.1', 1, 1, [o('3','num','Some students may be keeping the numerator and changing only the denominator.'), o('6'), o('7')]),
+  mc('Which fraction is equal to 2/3?', '4.NF.A.1', 2, 0, [o('4/6'), o('3/4','add','Some students may be adding the same number to the numerator and the denominator.'), o('2/6','num','Some students may be keeping the numerator and changing only the denominator.')]),
+  mc('Which fraction is not equal to 1/2?', '4.NF.A.1', 2, 1, [o('4/8'), o('3/5'), o('5/10')])
+ ]},
+ dec: {id:'dec', title:'Decimals and fractions', type:'Formative', date:'15 Dec 2026', iso:'2026-12-15', grade:6, subject:'Mathematics', scheduled:true, qs:[
+  mc('Which decimal is equal to 3/4?', '6.NS.C.6', 1, 0, [o('0.75'), o('0.34'), o('3.4')]),
+  mc('Which point on the number line shows 0.5?', '6.NS.C.6', 1, 1, [o('A'), o('B'), o('C')]),
+  mc('Which is greater, 0.6 or 3/5?', '6.NS.C.7a', 2, 2, [o('0.6'), o('3/5'), o('They are equal')])
+ ]},
+ pr: {id:'pr', title:'Proportional relationships', type:'Interim', date:'8 Dec 2026', iso:'2026-12-08', grade:7, subject:'Mathematics', qs:[
+  mc('Which table shows a proportional relationship?', '7.RP.A.2', 1, 2, [o('Table A','add','Some students may be looking for a constant difference rather than a constant ratio.'), o('Table B'), o('Table C')]),
+  mc('A recipe uses 2 cups of flour for 3 cakes. How much flour is needed for 9 cakes?', '7.RP.A.2', 2, 0, [o('6 cups'), o('8 cups','add','Some students may be adding the same amount rather than multiplying.'), o('4.5 cups')]),
+  mc('Which graph shows a proportional relationship?', '7.RP.A.2', 2, 1, [o('A line that does not pass through 0'), o('A straight line through 0'), o('A curve through 0')]),
+  mc('What is the constant of proportionality in y = 4x?', '7.RP.A.2', 1, 0, [o('4'), o('x'), o('y')])
+ ]}
+};
+Object.values(FORMS).forEach(f => { f.max = sum(f.qs.map(q => q.pts)); f.stds = [...new Set(f.qs.map(q => q.std))].sort(); });
+const SUGGEST = {
+ ticks: {action:'Revisit equal distances: ask students to fold a paper strip into equal parts, then mark 1/2 and explain how they found it.', question:'A number line from 0 to 1 is split into six equal parts. Which mark shows 1/2? Explain how you know.', title:'Review equal parts on a number line'},
+ far: {action:'Ask students to say where they started counting from, then place the same fraction again starting at 0.', question:'Start at 0. Which point is 1/4 of the way to 1?', title:'Review measuring from 0'},
+ num: {action:'Use a fraction wall to show why 3/4 and 6/8 cover the same amount, then ask students to find one more equal fraction.', question:'Which fraction is equal to 2/5: 2/10, 4/10 or 4/5? Draw a model to show it.', title:'Review equivalent fractions'},
+ add: {action:'Contrast adding and multiplying: build 2/3 and 3/4 with fraction strips and ask whether they cover the same amount.', question:'Is 2/3 equal to 3/4? Use fraction strips to explain.', title:'Review equivalent fractions'},
+ den: {action:'Compare unit fractions with fraction strips, then ask students to explain which piece is larger and why.', question:'Which is greater, 1/5 or 1/8? Explain using a number line.', title:'Review fraction comparison'},
+ same: {action:'Ask students to place both fractions on one number line before they compare them.', question:'Place 2/3 and 2/5 on one number line. Which is farther right?', title:'Review comparing on one number line'},
+ neg: {action:'Mark distances from 0 on a number line with negative values, then ask students to compare the distances.', question:'Which is closer to 0: −1/3 or 1/2? Show the distances.', title:'Review distance from 0'},
+ numbig: {action:'Ask students to rewrite both fractions with a common denominator before they compare them.', question:'Which is greater, 3/8 or 1/2? Rewrite both in eighths to explain.', title:'Review comparing with common denominators'}
+};
+
+/* ---------- schools, classes and students ---------- */
+const SCHOOLS = [
+ {name:'Lincoln Middle School', classes:[['Grade 6A','Sara Lee',24],['Grade 6B','Daniel Okafor',22],['Grade 6C','Priya Tan',28],['Grade 7A','Alice Moreau',26],['Grade 7B','Jordan Kim',25]]},
+ {name:'Oak Valley Middle School', classes:[['Grade 6A','Hannah Price',23],['Grade 6B','Marcus Bell',25],['Grade 7A','Lena Ortiz',27]]},
+ {name:'Riverside Middle School', classes:[['Grade 6A','Omar Haddad',21],['Grade 6B','Grace Liu',24],['Grade 6C','Tom Avery',20],['Grade 7A','Nadia Rahman',26]]}
+];
+const MY_SCHOOL = SCHOOLS[0].name, MY_CLASSES = ['Grade 6A','Grade 6B','Grade 6C'];
+const FIRST = 'Mia Eli Zoe Noah Ava Leo Sophia Omar Ella Kai Hana Alex Grace Liam Olivia Ruby Theo Aiden Maya Caleb Isla Lucas Sam Jack Ben Lily Sofia Adam Nora Felix Ivy Jonah Amara Ravi Elena Mateo Priya Tess Hugo Lena'.split(' ');
+const LAST = 'Carter Chen Singh Wilson Brown Patel Garcia Nguyen Okafor Rossi Kim Lopez Murphy Adams Bennett Clarke Diaz Evans Fischer Haddad'.split(' ');
+function roster(school, cls, size) {
+ const r = rng(school + cls), used = new Set(), list = [];
+ while (list.length < size) {
+  const name = FIRST[Math.floor(r() * FIRST.length)] + ' ' + LAST[Math.floor(r() * LAST.length)];
+  if (used.has(name)) continue; used.add(name);
+  const t = rng('tags' + name + school)(), u = rng('sub' + name + school);
+  const tags = new Set([t < .26 ? 'ticks' : '', t > .58 && t < .82 ? 'den' : '', t > .74 && t < .9 ? 'num' : '', t > .9 ? 'add' : ''].filter(Boolean));
+  list.push({name, tags, el: u() < .12, iep: u() < .13});
+ }
+ return list;
 }
-function mount(){
- const main=document.querySelector('main');if(!main||main.querySelector('.ev-report'))return;
- if(params.get('tab')==='learners'&&teacher)tab='Students';
- if(params.has('history'))tab='History';
- if(params.has('question')){q=Math.max(0,Math.min(3,Number(params.get('question'))||0));tab='Questions'}
- host=document.createElement('section');host.className='ev-report';
- const empty=main.querySelector('.results-first-use');
- main.replaceChildren(host);if(empty)main.prepend(empty);
+/* Who has not started, is in progress or is awaiting scoring, by administration. Everyone else is fully scored. */
+const PLAN = {
+ 'Lincoln Middle School|Grade 6A|nl': {ns:3, ip:2, aw:2}, 'Lincoln Middle School|Grade 6B|nl': {ns:3, ip:4, aw:6}, 'Lincoln Middle School|Grade 6C|nl': {ns:2, ip:0, aw:0},
+ 'Lincoln Middle School|Grade 6A|dec': {ns:24, ip:0, aw:0}
+};
+const ADMINS = [];
+SCHOOLS.forEach(s => s.classes.forEach(([cls, teacher, size]) => {
+ const kids = roster(s.name, cls, size), grade = Number(cls.match(/\d/)[0]);
+ const forms = grade === 7 ? ['pr'] : ['eq', 'cmp', 'nl', ...(s.name === MY_SCHOOL && cls === 'Grade 6A' ? ['dec'] : [])];
+ forms.forEach(fid => {
+  const form = FORMS[fid], key = s.name + '|' + cls + '|' + fid, h = hash(key);
+  const plan = PLAN[key] || {ns: h % 3, ip: fid === 'nl' || fid === 'pr' ? (h >> 4) % 3 : 0, aw: fid === 'nl' ? (h >> 7) % 3 : 0};
+  const version = fid === 'nl' && s.name.startsWith('Riverside') ? 'Version B' : 'Version A';
+  const order = kids.map((k, i) => ({i, r: rng(key + k.name)()})).sort((a, b) => a.r - b.r).map(x => x.i);
+  const admin = {id: hash(key).toString(36), school: s.name, cls, teacher, grade, form, version, rules: version === 'Version B' ? 'Scoring rules B' : 'Scoring rules A', students: []};
+  admin.students = kids.map((k, i) => {
+   const pos = order.indexOf(i), status = pos < plan.ns ? 'ns' : pos < plan.ns + plan.ip ? 'ip' : pos < plan.ns + plan.ip + plan.aw ? 'aw' : 'sc';
+   const resp = form.qs.map((q, qi) => answer(admin, k, q, qi, status));
+   return {...k, idx: i, status, resp, time: status === 'aw' || status === 'sc' ? 9 + Math.floor(rng(key + k.name + 't')() * 14) : null};
+  });
+  ADMINS.push(admin);
+ });
+}));
+function answer(admin, kid, q, qi, status) {
+ if (status === 'ns') return {state: 'unattempted'};
+ const r = rng(admin.form.id + kid.name + qi)();
+ if (status === 'ip') return {state: 'unattempted', saved: qi < 2};
+ if (q.kind === 'written') {
+  if (r < .03) return {state: 'unanswered', score: 0, text: ''};
+  const score = kid.tags.has('den') ? (r < .6 ? 0 : 1) : r < .62 ? 2 : r < .93 ? 1 : 0;
+  return {state: status === 'aw' ? 'pending' : 'scored', auto: score, score: status === 'aw' ? null : score, text: q.samples[score]};
+ }
+ if (r < .03) return {state: 'unanswered', opt: null, score: 0};
+ const lure = q.options.findIndex(x => x.tag && kid.tags.has(x.tag));
+ let opt;
+ if (lure >= 0 && r < .82) opt = lure;
+ else if (r < .86) opt = q.key;
+ else { const wrong = q.options.map((_, i) => i).filter(i => i !== q.key); opt = wrong[Math.floor(rng(kid.name + qi + 'w')() * wrong.length)]; }
+ return {state: 'scored', opt, score: opt === q.key ? 1 : 0};
+}
+/* Teacher scoring of written responses is kept in the browser. */
+const SCORE_KEY = 'capEvScoresV1';
+function applyScores() {
+ const saved = store.get(SCORE_KEY, {});
+ ADMINS.forEach(a => a.students.forEach(s => {
+  if (s.status === 'sc' || s.status === 'aw') s.resp.forEach((r, qi) => {
+   const v = saved[a.id + ':' + s.idx + ':' + qi];
+   if (r.state === 'pending' && v != null) { r.state = 'scored'; r.score = v; r.text = a.form.qs[qi].samples[r.auto]; }
+  });
+  if (s.status === 'aw' && s.resp.every(r => r.state !== 'pending')) s.status = 'sc';
+ }));
+}
+applyScores();
+const total = s => sum(s.resp.map(r => r.score || 0));
+const STATUS = {ns:'Not started', ip:'In progress', aw:'Awaiting scoring', sc:'Fully scored'};
+const STATUS_BADGE = {ns:'badge-outline', ip:'badge-secondary', aw:'badge-info', sc:'badge-success'};
+
+/* ---------- statistics ---------- */
+function stats(rows, form) {
+ const scored = rows.filter(s => s.status === 'sc'), submitted = rows.filter(s => s.status === 'sc' || s.status === 'aw');
+ const scores = scored.map(total).sort((a, b) => a - b), n = scores.length;
+ const median = n ? (scores[Math.floor((n - 1) / 2)] + scores[Math.floor(n / 2)]) / 2 : null;
+ const dist = Array.from({length: form.max + 1}, (_, v) => scores.filter(x => x === v).length);
+ return {rows, form, assigned: rows.length, started: rows.filter(s => s.status !== 'ns').length, submitted: submitted.length, scored: n,
+  ns: rows.filter(s => s.status === 'ns').length, ip: rows.filter(s => s.status === 'ip').length, aw: rows.filter(s => s.status === 'aw').length,
+  scores, avg: n ? sum(scores) / n : null, median, min: n ? scores[0] : null, max: n ? scores[n - 1] : null, dist,
+  pending: sum(submitted.map(s => s.resp.filter(r => r.state === 'pending').length)), unanswered: sum(submitted.map(s => s.resp.filter(r => r.state === 'unanswered').length)), scoredRows: scored};
+}
+function questionStats(rows, form, qi) {
+ const q = form.qs[qi], scored = rows.filter(s => s.status === 'sc'), cells = scored.map(s => s.resp[qi]);
+ const full = cells.filter(r => r.score === q.pts && r.state === 'scored').length, partial = cells.filter(r => r.state === 'scored' && r.score > 0 && r.score < q.pts).length;
+ const unanswered = cells.filter(r => r.state === 'unanswered').length, none = cells.length - full - partial - unanswered;
+ const options = q.kind === 'mc' ? q.options.map((_, i) => scored.filter(s => s.resp[qi].opt === i)) : [0, 1, 2].map(v => scored.filter(s => s.resp[qi].state === 'scored' && s.resp[qi].score === v));
+ const pending = rows.filter(s => s.status === 'aw' && s.resp[qi].state === 'pending').length;
+ return {q, n: scored.length, full, partial, none, unanswered, options, pending, earned: sum(cells.map(r => r.score || 0))};
+}
+function standardStats(rows, form) {
+ return form.stds.map(code => {
+  const ids = form.qs.map((q, i) => q.std === code ? i : -1).filter(i => i >= 0), scored = rows.filter(s => s.status === 'sc');
+  return {code, label: STANDARDS[code], ids, questions: ids.length, possible: scored.length * sum(ids.map(i => form.qs[i].pts)), earned: sum(scored.map(s => sum(ids.map(i => s.resp[i].score || 0)))),
+   students: scored.length, assigned: rows.length, pending: sum(rows.filter(s => s.status === 'aw').map(s => ids.filter(i => s.resp[i].state === 'pending').length)),
+   unanswered: sum(scored.map(s => ids.filter(i => s.resp[i].state === 'unanswered').length)), dok: [...new Set(ids.map(i => form.qs[i].dok))].sort().join(', '),
+   shared: ids.some(i => form.qs[i].shared)};
+ });
+}
+/* Learning insights: observed evidence, a possible interpretation only where the answer options or rubric support it,
+   and a suggested action. Each one points at the questions and responses behind it. */
+function insights(admin, rows = admin.students) {
+ const form = admin.form, st = stats(rows, form), out = [];
+ if (!st.scored) return out;
+ form.qs.forEach((q, qi) => {
+  if (q.kind !== 'mc') return;
+  const qs = questionStats(rows, form, qi);
+  q.options.forEach((opt, oi) => {
+   const picked = qs.options[oi];
+   if (oi === q.key || !opt.tag || picked.length < 3 || picked.length / qs.n < .15) return;
+   const earlier = recurring(admin, picked, opt.tag);
+   const limited = picked.length < 4;
+   out.push({id: admin.id + '-p-' + qi + '-' + oi, kind: 'pattern', qi, oi, tag: opt.tag, students: picked.map(s => s.name),
+    title: SUGGEST[opt.tag].title,
+    observed: `${picked.length} of ${qs.n} scored students selected ${letter(oi)} (${opt.t}) for Question ${qi + 1}.`,
+    interpretation: opt.why + (earlier.count ? ` ${plural(earlier.count, 'of these students', 'of these students')} also selected an option like this in ${earlier.where}.` : ''),
+    question: limited ? 'Is this pattern consistent with what you have seen in class work?' : '',
+    action: SUGGEST[opt.tag].action, followUp: SUGGEST[opt.tag].question, evidence: `Question ${qi + 1}, option ${letter(oi)}`});
+  });
+ });
+ const wi = form.qs.findIndex(q => q.kind === 'written');
+ if (wi >= 0) {
+  const qs = questionStats(rows, form, wi);
+  if (qs.partial >= 3) out.push({id: admin.id + '-w-' + wi, kind: 'written', qi: wi, students: qs.options[1].map(s => s.name), title: 'Review explanations with partial credit',
+   observed: `${qs.partial} of ${qs.n} scored responses to Question ${wi + 1} received partial credit (1 of 2 points).`,
+   interpretation: 'Under the scoring criteria, these responses state the order without using the number line, so the reasoning is not yet visible in the written work.',
+   question: '', action: 'Ask students to label the equal parts on the number line and explain the order in one sentence.', followUp: 'Use the number line to explain why 2/3 is greater than 2/5.', evidence: `Question ${wi + 1}, partial-credit responses`});
+ }
+ const shared = form.qs.map((q, i) => q.shared ? i : -1).filter(i => i >= 0);
+ if (shared.length > 1) out.push({id: admin.id + '-l', kind: 'limited', qi: shared[0], students: [], title: 'Limited, related evidence on one standard',
+  observed: `Questions ${shared.map(i => i + 1).join(' and ')} are the only questions on ${form.qs[shared[0]].std}, and they share one number line.`,
+  interpretation: '', question: 'What have students shown about comparing fractions in other classroom work?',
+  action: 'Before any grading or grouping decision, consider collecting more evidence with one or two independent comparison questions.', followUp: '', evidence: `Questions ${shared.map(i => i + 1).join(' and ')}`});
+ const all = st.scoredRows.filter(s => total(s) === form.max);
+ if (all.length >= 2) out.push({id: admin.id + '-e', kind: 'enrich', qi: 0, students: all.map(s => s.name), title: 'Optional enrichment',
+  observed: `${plural(all.length, 'student')} earned all ${form.max} points on this assessment.`,
+  interpretation: 'A correct response describes that response only. It does not establish mastery of the standard.',
+  question: '', action: 'Consider asking them to create two fractions that are close together, place them on a number line and explain which is greater.', followUp: 'Write two fractions between 1/2 and 1 and explain which is greater using a number line.', evidence: 'All questions, full-credit responses'});
+ return out;
+}
+function recurring(admin, picked, tag) {
+ const earlier = ADMINS.filter(a => a.school === admin.school && a.cls === admin.cls && a !== admin && a.form.iso < admin.form.iso && !a.form.scheduled);
+ let count = 0; const where = new Set();
+ picked.forEach(p => { const hit = earlier.some(a => { const s = a.students.find(x => x.name === p.name); return s && s.status === 'sc' && a.form.qs.some((q, qi) => { const opt = q.options?.[s.resp[qi].opt]; if (opt && opt.tag === tag) { where.add(a.form.title); return true; } return false; }); }); if (hit) count++; });
+ return {count, where: [...where].join(' and ')};
+}
+
+/* ---------- shared API (Overview and other screens read the same numbers) ---------- */
+const adminsFor = (school, cls) => ADMINS.filter(a => a.school === school && a.cls === cls).sort((a, b) => b.form.iso.localeCompare(a.form.iso));
+window.capEvidence = {FORMS, STANDARDS, ADMINS, SCHOOLS, MY_SCHOOL, MY_CLASSES, STATUS, stats, insights, questionStats, standardStats, adminsFor, total,
+ latestWithResults: cls => adminsFor(MY_SCHOOL, cls).find(a => stats(a.students, a.form).scored),
+ resultsHref: (cls, fid, tab) => 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: cls, form: fid, ...(tab ? {tab} : {})})};
+if (!MOUNT) return;
+
+/* ---------- view state ---------- */
+const TABS = ROLE === 'educator'
+ ? [['summary','Summary'],['insights','Learning insights'],['students','Students'],['responses','Responses'],['items','Items'],['standards','Evidence by standard'],['history','Assessment history']]
+ : [['summary','Summary'],['participation','Participation'],['results','Observed results'],['standards','Evidence by standard'],['items','Items'],['subgroups','Subgroups'],['history','Assessment history'],['quality','Data quality']];
+const LEGACY_FORM = ['nl','cmp','eq'];
+const V = {
+ school: ROLE === 'district' ? (params.get('school') || 'all') : MY_SCHOOL,
+ cls: ROLE === 'educator' ? (MY_CLASSES.includes(params.get('class')) ? params.get('class') : 'Grade 6A') : (params.get('class') || 'all'),
+ grade: Number(params.get('grade')) || 6,
+ form: FORMS[params.get('form')] ? params.get('form') : LEGACY_FORM[Number(params.get('form'))] || 'nl',
+ tab: params.get('tab') || (PAGE.startsWith('CAP-T16') ? 'insights' : /Subgroups/.test(PAGE) ? 'subgroups' : /Schools|Grades/.test(PAGE) ? 'participation' : params.has('history') ? 'history' : 'summary'),
+ q: Math.max(0, Number(params.get('question') || params.get('item')) || 0), student: -1, sort: 'name', dir: 1, opt: params.get('option') ? Number(params.get('option')) : null, std: '',
+ dim: 'el', threshold: 10, window: 'term', showDismissed: false
+};
+if (params.get('view') === 'learners') V.tab = 'students';
+if (V.tab === 'questions') V.tab = 'items';
+if (!TABS.some(t => t[0] === V.tab)) V.tab = 'summary';
+if (ROLE !== 'educator' && FORMS[V.form].grade !== V.grade) V.grade = FORMS[V.form].grade;
+
+function scopeAdmins() {
+ if (ROLE === 'educator') return ADMINS.filter(a => a.school === MY_SCHOOL && a.cls === V.cls && a.form.id === V.form);
+ return ADMINS.filter(a => a.form.id === V.form && (V.school === 'all' || a.school === V.school) && (V.cls === 'all' || a.cls === V.cls));
+}
+const formsForScope = () => {
+ const list = ROLE === 'educator' ? adminsFor(MY_SCHOOL, V.cls).map(a => a.form) : [...new Set(ADMINS.filter(a => a.grade === V.grade && (V.school === 'all' || a.school === V.school)).map(a => a.form))];
+ return list.sort((a, b) => b.iso.localeCompare(a.iso));
+};
+/* Comparability: combine only administrations with the same version and scoring rules. */
+function comparable(admins) {
+ const groups = {}; admins.forEach(a => { const k = a.version + '|' + a.rules; (groups[k] = groups[k] || []).push(a); });
+ const keys = Object.keys(groups).sort((a, b) => groups[b].length - groups[a].length);
+ return {main: groups[keys[0]] || [], other: keys.slice(1).flatMap(k => groups[k]), version: keys[0] ? keys[0].split('|')[0] : 'Version A'};
+}
+const rowsOf = admins => admins.flatMap(a => a.students.map(s => ({...s, admin: a})));
+
+/* ---------- small renderers ---------- */
+const btn = (label, ev, cls = 'btn-ghost', extra = '') => `<button type="button" class="btn ${cls}" data-ev="${esc(ev)}" ${extra}>${label}</button>`;
+const card = (inner, cls = '') => `<section class="card ${cls}"><div class="card-content ev-stack">${inner}</div></section>`;
+const tableHtml = (head, rows, opts = {}) => `<div class="table-wrap"><table class="table${opts.cls ? ' ' + opts.cls : ''}"${opts.label ? ` aria-label="${esc(opts.label)}"` : ''}><thead><tr>${head.map(h => typeof h === 'string' ? `<th>${h || '<span class="sr-only">Actions</span>'}</th>` : `<th${h.num ? ' class="num"' : ''}${h.sort ? ` aria-sort="${V.sort === h.sort ? (V.dir === 1 ? 'ascending' : 'descending') : 'none'}"` : ''}>${h.sort ? `<button type="button" class="table-sort" data-ev="sort:${h.sort}">${h.label}${icon(I.sort, 'icon')}</button>` : h.label}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map((c, i) => `<td${head[i] && head[i].num ? ' class="num"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+const stat = (label, value, sub = '') => `<div class="ev-stat"><span class="text-body-small text-muted-foreground">${label}</span><strong class="text-heading font-semibold">${value}</strong>${sub ? `<span class="text-body-small text-muted-foreground">${sub}</span>` : ''}</div>`;
+const note = (text, tone = 'info') => `<div class="alert alert-${tone}" role="note">${icon(I.info)}<p class="alert-description">${text}</p></div>`;
+const aiBadge = '<span class="badge badge-info">' + icon(I.spark) + 'AI suggestion</span>';
+function distribution(st, label) {
+ const peak = Math.max(1, ...st.dist);
+ return `<figure class="ev-dist" role="img" aria-label="${esc(label + ': ' + st.dist.map((c, v) => `${c} with ${v} points`).join(', '))}">
+  <div class="ev-dist-cols">${st.dist.map((c, v) => `<div class="ev-dist-col"><span class="text-body-small">${c}</span><svg class="graphic ev-dist-bar" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><rect x="4" y="${100 - Math.max(c ? 4 : 0, c / peak * 100)}" width="32" height="${Math.max(c ? 4 : 0, c / peak * 100)}" rx="4" fill="var(--chart-1)"/></svg><span class="text-body-small text-muted-foreground">${v}</span></div>`).join('')}</div>
+  <figcaption class="text-body-small text-muted-foreground">Points earned (0 to ${st.form.max}), number of fully scored students above each column</figcaption></figure>`;
+}
+function statusRow(st) {
+ return `<div class="ev-row" role="list" aria-label="Scoring and completion">${[['sc', st.scored], ['aw', st.aw], ['ip', st.ip], ['ns', st.ns]].map(([k, n]) => `<span role="listitem" class="badge ${STATUS_BADGE[k]}">${n} ${STATUS[k].toLowerCase()}</span>`).join('')}</div>`;
+}
+function contextCard(admins, st) {
+ const form = FORMS[V.form], a = admins[0] || {}, cmp = comparable(admins);
+ const scope = ROLE === 'educator' ? V.cls : V.cls !== 'all' ? V.cls + ', ' + (V.school === 'all' ? '' : V.school) : V.school === 'all' ? 'All schools' : V.school;
+ const items = [['Scope', scope], ['Grade', 'Grade ' + form.grade], ['Subject', form.subject], ['Date', form.date], ['Version', cmp.version + (cmp.other.length ? ' (Version B reported separately)' : '')], ['Questions', form.qs.length], ['Possible points', form.max], ['Students represented', `${st.scored} of ${st.assigned} fully scored`]];
+ return `<section class="card ev-context" aria-labelledby="ev-context-title"><div class="card-content ev-stack">
+  <div class="ev-row"><h2 class="text-body-base font-semibold" id="ev-context-title">${esc(form.title)}</h2><span class="badge badge-secondary">${form.type}</span>${form.scheduled ? '<span class="badge badge-outline">Scheduled</span>' : ''}</div>
+  <dl class="ev-dl">${items.map(([k, v]) => `<div><dt class="text-body-small text-muted-foreground">${k}</dt><dd class="text-body-small">${esc(v)}</dd></div>`).join('')}</dl>
+  ${a.teacher && ROLE !== 'district' && V.cls !== 'all' ? `<p class="text-body-small text-muted-foreground">${esc(a.teacher)}, ${esc(a.rules)}</p>` : ''}</div></section>`;
+}
+
+/* ---------- views ---------- */
+let host, dialog;
+function draw() {
+ applyScores();
+ const forms = formsForScope();
+ if (!forms.some(f => f.id === V.form) && forms[0]) V.form = forms[0].id;
+ const form = FORMS[V.form], admins = scopeAdmins(), cmp = comparable(admins), rows = rowsOf(cmp.main), st = stats(rows, form);
+ const title = ROLE === 'educator' ? 'Results' : ROLE === 'district' ? 'District results' : 'School results';
+ const classOpts = ROLE === 'educator' ? MY_CLASSES.map(c => [c, c]) : [['all', 'All classrooms'], ...[...new Set(ADMINS.filter(a => a.grade === V.grade && (V.school === 'all' || a.school === V.school)).map(a => a.cls))].sort().map(c => [c, c])];
+ const sel = (label, key, opts, value) => `<div class="field"><label class="label" for="ev-${key}">${label}</label><select class="select" id="ev-${key}" data-filter="${key}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+ const filters = ROLE === 'educator'
+  ? sel('Class', 'cls', classOpts, V.cls) + sel('Assessment', 'form', forms.map(f => [f.id, f.title + ', ' + f.date]), V.form)
+  : (ROLE === 'district' ? sel('School', 'school', [['all', 'All schools'], ...SCHOOLS.map(s => [s.name, s.name])], V.school) : '') + sel('Grade', 'grade', [[6, 'Grade 6'], [7, 'Grade 7']], V.grade) + sel('Subject', 'subject', [['Mathematics', 'Mathematics']], 'Mathematics') + sel('Assessment', 'form', forms.map(f => [f.id, f.title + ', ' + f.date]), V.form) + (V.school !== 'all' || ROLE === 'school' ? sel('Classroom', 'cls', classOpts, V.cls) : '');
+ let body = '';
+ if (V.student >= 0 && ROLE === 'educator') body = workView(admins[0], form);
+ else body = ({summary, insights: insightsView, students: studentsView, responses: responsesView, items: questionsView, standards: standardsView, history: historyView, participation: participationView, results: resultsView, subgroups: subgroupsView, quality: qualityView}[V.tab] || summary)(admins, rows, st, form, cmp);
+ host.innerHTML = term(`<div class="ev-actions ev-head"><h1 class="text-heading font-semibold">${title}</h1><span class="badge badge-secondary">Sample data</span>${ROLE === 'educator' ? '<a class="btn btn-ghost" href="CAP-T11-Classes.dc.html">My classes</a>' : ''}${btn(icon(I.download) + 'Export CSV', 'csv', 'btn-outline')}</div>
+ <div class="ev-actions ev-filters" role="group" aria-label="Report filters">${filters}</div>
+ ${contextCard(cmp.main.length ? cmp.main : admins, st)}
+ <div class="tabs-list ev-tabs" role="group" aria-label="Report views">${TABS.map(([k, t]) => `<button type="button" class="tab" data-ev="tab:${k}" aria-pressed="${V.tab === k && V.student < 0}">${t}</button>`).join('')}</div>
+ <div class="ev-body" id="ev-body">${body}</div>
+ <p class="text-body-small text-muted-foreground ev-foot">${form.qs.length} questions provide limited evidence. Consider these results alongside other classroom work, particularly for grading or placement decisions.${ROLE === 'educator' ? '' : ' Results describe this assessment and version only.'}</p>`);
+}
+function emptyResults(st) {
+ return `<div class="empty-state"><p class="empty-title">No fully scored responses yet</p><p class="text-body-small">${st.assigned} students assigned, ${st.started} started, ${st.submitted} submitted. Results appear once responses are scored. Work that is missing or not yet scored is never counted as zero.</p></div>`;
+}
+function summary(admins, rows, st, form, cmp) {
+ const ins = ROLE === 'educator' && admins[0] ? insights(admins[0]).filter(i => !dismissed().includes(i.id)) : [];
+ const obs = card(`<div class="ev-row ev-spread"><h2 class="text-body-base font-semibold">Observed results</h2>${ROLE === 'educator' ? btn('View students', 'tab:students', 'btn-outline btn-sm') : btn('By ' + (V.school === 'all' && ROLE === 'district' ? 'school' : 'classroom'), 'tab:results', 'btn-outline btn-sm')}</div>
+  ${st.scored ? `<div class="ev-stats">${stat('Average points earned', one(st.avg) + ' of ' + form.max)}${stat('Percent of points earned', pct(sum(st.scores), st.scored * form.max))}${stat('Median', one(st.median) + ' of ' + form.max)}${stat('Range', st.min + ' to ' + st.max + ' points')}</div>${distribution(st, 'Raw-score distribution')}<p class="text-body-small text-muted-foreground">Based on ${plural(st.scored, 'fully scored student')}. ${st.submitted - st.scored ? plural(st.submitted - st.scored, 'submission') + ' awaiting scoring and ' : ''}${plural(st.assigned - st.submitted, 'student')} without a submission ${st.assigned - st.submitted === 1 ? 'is' : 'are'} not included.</p>` : emptyResults(st)}
+  ${cmp.other.length ? note(`${[...new Set(cmp.other.map(a => a.school))].join(', ')} used ${cmp.other[0].version} with different questions, so ${cmp.other.length === 1 ? 'its' : 'their'} results are reported separately and not combined here.`) : ''}`, 'ev-main-card');
+ const status = card(`<h2 class="text-body-base font-semibold">Scoring and completion</h2>
+  <div class="ev-stats ev-stats-2">${stat('Submitted', `${st.submitted} of ${st.assigned}`, pct(st.submitted, st.assigned) + ' completion')}${stat('Fully scored', `${st.scored} of ${st.assigned}`)}</div>
+  <div class="progress" role="progressbar" aria-label="Submitted" aria-valuenow="${Math.round(100 * st.submitted / (st.assigned || 1))}" aria-valuemin="0" aria-valuemax="100" style="--value:${pct(st.submitted, st.assigned)}"><div class="progress-indicator"></div></div>
+  ${statusRow(st)}
+  ${st.pending ? `<p class="text-body-small">${plural(st.pending, 'written response')} awaiting scoring.</p>${ROLE === 'educator' ? btn('Score responses', 'score-next', 'btn-sm') : ''}` : ''}
+  ${st.unanswered ? `<p class="text-body-small text-muted-foreground">${plural(st.unanswered, 'unanswered question')} in submitted work earned no points and ${st.unanswered === 1 ? 'is' : 'are'} counted separately.</p>` : ''}`);
+ const insightBlock = ROLE === 'educator' ? `<section class="ev-stack" aria-labelledby="ev-ins-title"><div class="ev-row ev-spread"><h2 class="text-body-base font-semibold" id="ev-ins-title">Learning insights</h2>${ins.length > 2 ? btn('View all ' + ins.length, 'tab:insights', 'btn-ghost btn-sm') : ''}</div>${ins.length ? `<div class="ev-grid-2">${ins.slice(0, 2).map(insightCard).join('')}</div>` : `<p class="text-body-small text-muted-foreground">Insights appear when there are fully scored responses to review.</p>`}</section>` : observations(rows, form);
+ const stds = standardStats(rows, form);
+ return `<div class="ev-grid-main">${obs}${status}</div>${insightBlock}
+ <section class="ev-stack" aria-labelledby="ev-std-mini"><div class="ev-row ev-spread"><h2 class="text-body-base font-semibold" id="ev-std-mini">Evidence by standard</h2>${btn('Open', 'tab:standards', 'btn-ghost btn-sm')}</div>
+ ${tableHtml(['Standard', {label:'Points earned', num:1}, {label:'Questions scored', num:1}, {label:'Students represented', num:1}, ''], stds.map(s => [`<span class="font-semibold">${s.code}</span> ${esc(s.label)}`, `${s.earned} of ${s.possible}`, s.questions, `${s.students} of ${s.assigned}`, btn('View supporting responses', 'std:' + s.code, 'btn-ghost btn-sm')]), {label: 'Evidence by standard'})}</section>`;
+}
+function observations(rows, form) {
+ const top = form.qs.map((q, qi) => ({q, qi, qs: questionStats(rows, form, qi)})).filter(x => x.q.kind === 'mc' && x.qs.n).map(x => {
+  const wrong = x.qs.options.map((l, i) => ({i, n: l.length})).filter(o => o.i !== x.q.key).sort((a, b) => b.n - a.n)[0];
+  return {...x, wrong};
+ }).sort((a, b) => b.wrong.n / b.qs.n - a.wrong.n / a.qs.n).slice(0, 2);
+ return `<section class="ev-stack" aria-labelledby="ev-obs-title"><div class="ev-row"><h2 class="text-body-base font-semibold" id="ev-obs-title">Observations</h2>${aiBadge}</div><div class="ev-grid-2">${top.map(x => card(`<p class="text-body-base">${x.wrong.n} of ${x.qs.n} scored students selected ${letter(x.wrong.i)} (${esc(x.q.options[x.wrong.i].t)}) for Question ${x.qi + 1}.</p><p class="text-body-small text-muted-foreground">${esc(x.q.prompt)}</p>${btn('Show me where', 'q:' + x.qi + ':' + x.wrong.i, 'btn-outline btn-sm')}`)).join('')}</div><p class="text-body-small text-muted-foreground">Observations describe responses only. They do not explain why students answered as they did.</p></section>`;
+}
+const DISMISS = 'capEvDismissedV1', EDITS = 'capEvEditsV1';
+const dismissed = () => store.get(DISMISS, []);
+function insightCard(i) {
+ const edits = store.get(EDITS, {}), action = edits[i.id] || i.action, off = dismissed().includes(i.id);
+ return `<article class="card ev-insight" data-insight="${esc(i.id)}"><div class="card-content ev-stack">
+  <div class="ev-row ev-spread"><h3 class="text-body-base font-semibold">${esc(i.title)}</h3>${aiBadge}</div>
+  ${i.question ? `<p class="text-body-base">${esc(i.question)}</p>` : ''}
+  <div class="ev-part"><p class="text-body-small text-muted-foreground">Observed evidence</p><p class="text-body-small">${esc(i.observed)}</p></div>
+  ${i.interpretation ? `<div class="ev-part"><p class="text-body-small text-muted-foreground">Possible interpretation</p><p class="text-body-small">${esc(i.interpretation)}</p></div>` : ''}
+  <div class="ev-part"><p class="text-body-small text-muted-foreground">Suggested action</p><p class="text-body-small" data-action-text>${esc(action)}</p></div>
+  <p class="text-body-small text-muted-foreground">Evidence: ${esc(i.evidence)}${i.students.length ? ', ' + plural(i.students.length, 'student') : ''}</p>
+  <div class="ev-row">${btn('Show me where', 'show:' + i.id, 'btn-outline btn-sm')}${i.students.length ? btn(icon(I.users) + (i.kind === 'enrich' ? 'Review enrichment group' : 'Review suggested group'), 'group:' + i.id, 'btn-outline btn-sm') : ''}${btn(icon(I.pen) + 'Edit', 'edit:' + i.id, 'btn-ghost btn-sm')}${off ? btn('Restore', 'restore:' + i.id, 'btn-ghost btn-sm') : btn('Dismiss', 'dismiss:' + i.id, 'btn-ghost btn-sm')}</div>
+ </div></article>`;
+}
+function insightsView(admins, rows, st) {
+ const a = admins[0]; if (!a) return '';
+ const all = insights(a), off = dismissed(), live = all.filter(i => !off.includes(i.id)), gone = all.filter(i => off.includes(i.id));
+ if (!st.scored) return emptyResults(st);
+ return `<div class="ev-stack">${note('AI suggestions are drafts for you to review. Each one links to the responses behind it. They do not establish the cause of an error, a student’s ability or mastery, and nothing is assigned until you confirm it.')}
+  ${st.pending ? `<div class="alert alert-warning" role="status">${icon(I.info)}<p class="alert-description">${plural(st.pending, 'written response')} awaiting scoring. Scoring them adds evidence to these insights. ${btn('Score responses', 'score-next', 'btn-sm')}</p></div>` : ''}
+  <div class="ev-grid-2">${live.map(insightCard).join('')}</div>
+  ${gone.length ? `<details class="collapsible"><summary class="collapsible-trigger">${plural(gone.length, 'dismissed suggestion')}</summary><div class="ev-grid-2">${gone.map(insightCard).join('')}</div></details>` : ''}</div>`;
+}
+function sortRows(list, get) {
+ return list.slice().sort((a, b) => { const x = get(a, V.sort), y = get(b, V.sort); if (x == null) return 1; if (y == null) return -1; return V.dir * (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'en', {numeric: true})); });
+}
+const studentValue = (s, k) => k === 'name' ? s.name.split(' ').reverse().join(' ') : k === 'status' ? ['sc','aw','ip','ns'].indexOf(s.status) : k === 'points' ? (s.status === 'sc' ? total(s) : null) : k === 'time' ? s.time : k === 'unanswered' ? (s.status === 'sc' || s.status === 'aw' ? s.resp.filter(r => r.state === 'unanswered').length : null) : k.startsWith('q') ? cellOrder(s.resp[+k.slice(1)]) : null;
+const cellOrder = r => ['scored','pending','unanswered','unattempted'].indexOf(r.state) * 10 - (r.score || 0);
+function studentsView(admins, rows, st, form) {
+ const list = sortRows(rows, studentValue);
+ return `<div class="ev-stack"><p class="text-body-small text-muted-foreground">Sort to find students’ work. The order describes this assessment only and is not a ranking of ability.</p>
+ ${tableHtml([{label:'Student', sort:'name'}, {label:'Status', sort:'status'}, {label:'Points earned', sort:'points', num:1}, {label:'Percent of points earned', num:1}, {label:'Time taken', sort:'time', num:1}, {label:'Unanswered', sort:'unanswered', num:1}, {label:'Awaiting scoring', num:1}],
+  list.map(s => { const sub = s.status === 'sc' || s.status === 'aw', p = s.resp.filter(r => r.state === 'pending').length; return [btn(esc(s.name), 'student:' + s.idx, 'btn-ghost btn-sm'), `<span class="badge ${STATUS_BADGE[s.status]}">${STATUS[s.status]}</span>`, s.status === 'sc' ? `${total(s)} of ${form.max}` : 'Not scored', s.status === 'sc' ? pct(total(s), form.max) : 'Not scored', sub ? s.time + ' min' : 'None', sub ? s.resp.filter(r => r.state === 'unanswered').length : 'None', p ? btn(plural(p, 'response'), 'student:' + s.idx, 'btn-ghost btn-sm') : 'None']; }), {label: 'Student results'})}</div>`;
+}
+const CELL = {correct:['badge-success','Correct'], incorrect:['badge-destructive','Incorrect'], partial:['badge-warning','Partial credit'], unanswered:['badge-outline','Unanswered'], unattempted:['badge-secondary','Not attempted'], pending:['badge-info','Awaiting scoring']};
+function cellState(r, q) { return r.state !== 'scored' ? r.state : r.score === q.pts ? 'correct' : r.score > 0 ? 'partial' : 'incorrect'; }
+function cellLabel(r, q) { const s = cellState(r, q); if (q.kind === 'mc' && r.opt != null && r.state === 'scored') return letter(r.opt) + ' ' + q.options[r.opt].t; if (q.kind === 'written' && r.state === 'scored') return r.score + ' of ' + q.pts; return CELL[s][1]; }
+function legend() { return `<ul class="ev-legend" aria-label="Response states">${Object.entries(CELL).map(([k, [b, t]]) => `<li><span class="badge ${b}">${t}</span></li>`).join('')}</ul><p class="text-body-small text-muted-foreground">Colours show the state of each response, not a judgement about the student. Multiple-choice cells show the option chosen.</p>`; }
+function responsesView(admins, rows, st, form) {
+ const list = sortRows(rows, studentValue);
+ return `<div class="ev-stack">${legend()}${tableHtml([{label:'Student', sort:'name'}, {label:'Status', sort:'status'}, ...form.qs.map((q, i) => ({label: `Q${i + 1} (${q.pts} ${q.pts === 1 ? 'pt' : 'pts'})`, sort: 'q' + i})), {label:'Points earned', sort:'points', num:1}],
+  list.map(s => [btn(esc(s.name), 'student:' + s.idx, 'btn-ghost btn-sm'), STATUS[s.status], ...form.qs.map((q, i) => { const r = s.resp[i], k = cellState(r, q); return `<button type="button" class="btn btn-ghost btn-sm ev-cell" data-ev="work:${s.idx}:${i}" aria-label="${esc(s.name)}, question ${i + 1}: ${esc(CELL[k][1])}${r.opt != null && r.state === 'scored' && q.kind === 'mc' ? ', chose ' + letter(r.opt) : ''}"><span class="badge ${CELL[k][0]}">${esc(cellLabel(r, q))}</span></button>`; }), s.status === 'sc' ? `${total(s)} of ${form.max}` : 'Not scored']), {cls: 'ev-matrix', label: 'Response matrix: students by questions'})}</div>`;
+}
+function questionsView(admins, rows, st, form) {
+ const qi = Math.min(V.q, form.qs.length - 1), qs = questionStats(rows, form, qi), q = qs.q, names = ROLE !== 'district';
+ const pick = `<div class="tabs-list ev-qpick" role="group" aria-label="Questions">${form.qs.map((x, i) => `<button type="button" class="tab" data-ev="q:${i}" aria-pressed="${i === qi}">Question ${i + 1}</button>`).join('')}</div>`;
+ const stdFilter = V.std ? `<div class="chip-list" role="list" aria-label="Filter"><span class="chip" role="listitem">${V.std}: Questions ${form.qs.map((x, i) => x.std === V.std ? i + 1 : 0).filter(Boolean).join(' and ')}<button class="chip-remove" type="button" data-ev="std:" aria-label="Clear standard filter">${icon('<path d="M18 6 6 18M6 6l12 12"/>')}</button></span></div>` : '';
+ const share = n => pct(n, qs.n);
+ const optionRows = q.kind === 'mc'
+  ? q.options.map((op, i) => { const list = qs.options[i]; return `<div class="ev-opt${V.opt === i ? ' is-focus' : ''}" id="ev-opt-${i}"><div class="ev-row ev-spread"><span class="text-body-small font-semibold">${letter(i)} ${esc(op.t)}</span><span class="ev-row">${i === q.key ? '<span class="badge badge-success">Correct answer</span>' : ''}<span class="text-body-small">${list.length} (${share(list.length)})</span></span></div><div class="progress" role="progressbar" aria-label="${letter(i)} selected by ${list.length}" aria-valuenow="${Math.round(100 * list.length / (qs.n || 1))}" aria-valuemin="0" aria-valuemax="100" style="--value:${share(list.length)}"><div class="progress-indicator"></div></div>${names && list.length ? `<details class="collapsible"${V.opt === i ? ' open' : ''}><summary class="collapsible-trigger">Students who selected ${letter(i)}</summary><div class="ev-row">${list.map(s => btn(esc(s.name), 'work:' + s.idx + ':' + qi, 'btn-ghost btn-sm')).join('')}</div></details>` : ''}${op.why && i !== q.key ? `<p class="text-body-small text-muted-foreground">Possible reason, from the answer design: ${esc(op.why)}</p>` : ''}</div>`; }).join('')
+  : q.rubric.map((r, v) => { const list = qs.options[v]; return `<div class="ev-opt" id="ev-opt-${v}"><div class="ev-row ev-spread"><span class="text-body-small font-semibold">${v} of ${q.pts} points</span><span class="text-body-small">${list.length} (${share(list.length)})</span></div><p class="text-body-small">${esc(r)}</p><div class="progress" role="progressbar" aria-label="${v} points: ${list.length}" aria-valuenow="${Math.round(100 * list.length / (qs.n || 1))}" aria-valuemin="0" aria-valuemax="100" style="--value:${share(list.length)}"><div class="progress-indicator"></div></div>${names && list.length ? `<details class="collapsible"><summary class="collapsible-trigger">Student work at this level</summary><div class="ev-stack">${list.slice(0, 6).map(s => `<blockquote class="text-body-small">“${esc(s.resp[qi].text)}” ${btn(esc(s.name), 'work:' + s.idx + ':' + qi, 'btn-ghost btn-sm')}</blockquote>`).join('')}</div></details>` : ''}</div>`; }).join('');
+ return `<div class="ev-stack">${stdFilter}${pick}
+ <div class="ev-grid-main">${card(`<p class="text-body-small text-muted-foreground">Question ${qi + 1}, ${q.kind === 'mc' ? 'multiple choice' : 'written response'}</p><h2 class="text-body-base font-semibold">${esc(q.prompt)}</h2>
+  <dl class="ev-dl"><div><dt class="text-body-small text-muted-foreground">Standard</dt><dd class="text-body-small">${q.std} ${esc(STANDARDS[q.std])}</dd></div><div><dt class="text-body-small text-muted-foreground">DOK</dt><dd class="text-body-small">${q.dok}</dd></div><div><dt class="text-body-small text-muted-foreground">Possible points</dt><dd class="text-body-small">${q.pts}</dd></div><div><dt class="text-body-small text-muted-foreground">${q.kind === 'mc' ? 'Correct answer' : 'Scoring criteria'}</dt><dd class="text-body-small">${q.kind === 'mc' ? letter(q.key) + ' ' + esc(q.options[q.key].t) : '0 to 2 points, see below'}</dd></div></dl>
+  ${q.shared ? note(q.shared) : ''}
+  <div class="ev-stack">${optionRows}</div>`)}
+ ${card(`<h2 class="text-body-base font-semibold">Responses</h2><div class="ev-stats ev-stats-2">${stat('Full credit', `${qs.full} of ${qs.n}`, share(qs.full))}${q.pts > 1 ? stat('Partial credit', `${qs.partial} of ${qs.n}`, share(qs.partial)) : ''}${stat(q.pts > 1 ? 'No credit' : 'Incorrect', `${qs.none} of ${qs.n}`, share(qs.none))}${stat('Unanswered', `${qs.unanswered} of ${qs.n}`, share(qs.unanswered))}</div>
+  <p class="text-body-small text-muted-foreground">Fully scored students only.${qs.pending ? ' ' + plural(qs.pending, 'response') + ' awaiting scoring.' : ''} Response counts describe this question; they do not classify it as easy or hard.</p>`)}</div></div>`;
+}
+function standardsView(admins, rows, st, form) {
+ const stds = standardStats(rows, form);
+ return `<div class="ev-stack">${note('One scored question supports a statement about that response. A count of questions alone does not establish mastery. Consider how well each question aligns, its complexity, and whether questions share a prompt.')}
+ ${tableHtml(['Standard', {label:'Points earned', num:1}, {label:'Questions scored', num:1}, {label:'DOK', num:1}, {label:'Students represented', num:1}, {label:'Awaiting scoring', num:1}, {label:'Unanswered', num:1}, ''],
+  stds.map(s => [`<span class="font-semibold">${s.code}</span> ${esc(s.label)}${s.shared ? '<br><span class="text-body-small text-muted-foreground">Includes questions that share a prompt</span>' : ''}`, `${s.earned} of ${s.possible}`, s.questions, s.dok, `${s.students} of ${s.assigned}`, s.pending, s.unanswered, btn('View supporting responses', 'std:' + s.code, 'btn-ghost btn-sm')]), {label: 'Evidence by standard'})}
+ <p class="text-body-small text-muted-foreground">Standards are listed by code. Evidence is from ${esc(form.title)}, ${comparable(admins).version}, only.</p></div>`;
+}
+function historyView(admins, rows, st, form) {
+ const list = ROLE === 'educator' ? adminsFor(MY_SCHOOL, V.cls).filter(a => !a.form.scheduled).reverse()
+  : [...new Set(ADMINS.filter(a => a.grade === V.grade && (V.school === 'all' || a.school === V.school) && !a.form.scheduled).map(a => a.form.id))].map(id => FORMS[id]).sort((a, b) => a.iso.localeCompare(b.iso)).map(f => ({form: f, students: rowsOf(comparable(ADMINS.filter(a => a.form === f && (V.school === 'all' || a.school === V.school) && (V.cls === 'all' || a.cls === V.cls))).main), version: comparable(ADMINS.filter(a => a.form === f && (V.school === 'all' || a.school === V.school))).version}));
+ const cols = list.map(a => { const s = stats(a.students, a.form); return card(`<p class="text-body-small text-muted-foreground">${a.form.date}</p><h3 class="text-body-base font-semibold">${esc(a.form.title)}</h3><div class="ev-row"><span class="badge badge-secondary">${a.form.type}</span><span class="badge badge-outline">${a.version}</span></div>
+  <dl class="ev-dl ev-dl-1"><div><dt class="text-body-small text-muted-foreground">Distinct questions scored</dt><dd class="text-body-small">${a.form.qs.length}</dd></div><div><dt class="text-body-small text-muted-foreground">Possible points</dt><dd class="text-body-small">${a.form.max}</dd></div><div><dt class="text-body-small text-muted-foreground">Standards addressed</dt><dd class="text-body-small">${a.form.stds.join(', ')}</dd></div><div><dt class="text-body-small text-muted-foreground">Scored of assigned</dt><dd class="text-body-small">${s.scored} of ${s.assigned}</dd></div><div><dt class="text-body-small text-muted-foreground">Average points earned</dt><dd class="text-body-small">${s.scored ? one(s.avg) + ' of ' + a.form.max : 'Not scored'}</dd></div><div><dt class="text-body-small text-muted-foreground">Percent of points earned</dt><dd class="text-body-small">${s.scored ? pct(sum(s.scores), s.scored * a.form.max) : 'Not scored'}</dd></div><div><dt class="text-body-small text-muted-foreground">Median</dt><dd class="text-body-small">${s.scored ? one(s.median) + ' of ' + a.form.max : 'Not scored'}</dd></div></dl>
+  ${btn('View responses', 'open:' + a.form.id, 'btn-outline btn-sm')}`, 'ev-history-col'); }).join('');
+ const rec = ROLE === 'educator' ? recurringTable() : '';
+ return `<div class="ev-history"><div class="ev-history-cols" style="--cols:${list.length}">${cols}</div>
+ <aside class="card ev-history-note" aria-label="How to read Assessment History"><div class="card-content ev-stack"><h2 class="text-body-base font-semibold">How to read this</h2><p class="text-body-small">Each column is a separate assessment with its own questions, points and standards. Results are shown side by side, not combined or subtracted.</p><p class="text-body-small">Different results across assessments do not measure learning growth, even when the same version is given again. Use them to look for recurring response patterns and to plan what to check next.</p></div></aside></div>${rec}`;
+}
+function recurringTable() {
+ const mine = adminsFor(MY_SCHOOL, V.cls).filter(a => !a.form.scheduled), tags = {};
+ mine.forEach(a => a.students.forEach(s => { if (s.status !== 'sc') return; a.form.qs.forEach((q, qi) => { const op = q.options?.[s.resp[qi].opt]; if (op && op.tag && s.resp[qi].opt !== q.key) { const t = tags[op.tag] = tags[op.tag] || {why: op.why, by: {}, where: new Set()}; (t.by[s.name] = t.by[s.name] || new Set()).add(a.form.title); t.where.add(a.form.title + ', question ' + (qi + 1)); } }); }));
+ const rows = Object.entries(tags).map(([tag, t]) => ({tag, why: t.why, where: [...t.where], names: Object.entries(t.by).filter(([, f]) => f.size > 1).map(([n]) => n)})).filter(r => r.names.length >= 2).sort((a, b) => a.tag.localeCompare(b.tag));
+ if (!rows.length) return '';
+ return `<section class="ev-stack" aria-labelledby="ev-rec-title"><h2 class="text-body-base font-semibold" id="ev-rec-title">Recurring response patterns</h2><p class="text-body-small text-muted-foreground">Students who chose a similar incorrect option in more than one assessment. Review their responses before drawing conclusions.</p>
+ ${tableHtml(['Pattern in the answer options', 'Where it appeared', {label:'Students', num:1}, ''], rows.map(r => [esc(r.why.replace(/^Some students may be /, 'May be ')), esc(r.where.join('; ')), r.names.length, `<details class="collapsible"><summary class="collapsible-trigger">Review students</summary><p class="text-body-small">${esc(r.names.join(', '))}</p></details>`]), {label: 'Recurring response patterns'})}</section>`;
+}
+function workView(admin, form) {
+ const s = admin.students[V.student]; if (!s) { V.student = -1; return ''; }
+ const hist = adminsFor(MY_SCHOOL, V.cls).filter(a => !a.form.scheduled).reverse().map(a => { const x = a.students.find(k => k.name === s.name); return [esc(a.form.title), a.form.date, x && x.status === 'sc' ? `${total(x)} of ${a.form.max}` : STATUS[x ? x.status : 'ns']]; });
+ return `<div class="ev-stack">${btn(icon(I.back) + 'Back to students', 'back', 'btn-ghost btn-sm')}
+ <div class="ev-row"><h2 class="text-heading font-semibold">${esc(s.name)}</h2><span class="badge ${STATUS_BADGE[s.status]}">${STATUS[s.status]}</span></div>
+ <div class="ev-stats">${stat('Points earned', s.status === 'sc' ? `${total(s)} of ${form.max}` : 'Not scored')}${stat('Percent of points earned', s.status === 'sc' ? pct(total(s), form.max) : 'Not scored')}${stat('Time taken', s.time ? s.time + ' min' : 'None')}${stat('Unanswered', s.resp.filter(r => r.state === 'unanswered').length)}</div>
+ ${form.qs.map((q, i) => { const r = s.resp[i], k = cellState(r, q); return `<section class="card" id="ev-work-${i}"><div class="card-content ev-stack"><div class="ev-row ev-spread"><h3 class="text-body-base font-semibold">Question ${i + 1}</h3><span class="badge ${CELL[k][0]}">${CELL[k][1]}</span></div><p class="text-body-base">${esc(q.prompt)}</p>
+  ${q.kind === 'mc' ? `<p class="text-body-small">Response: ${r.opt != null && r.state === 'scored' ? letter(r.opt) + ' ' + esc(q.options[r.opt].t) : CELL[k][1]}</p><p class="text-body-small text-muted-foreground">Correct answer: ${letter(q.key)} ${esc(q.options[q.key].t)}</p>` : `<blockquote class="text-body-small">${r.text ? '“' + esc(r.text) + '”' : CELL[k][1]}</blockquote><ul class="ev-rubric text-body-small">${q.rubric.map((x, v) => `<li>${v} points: ${esc(x.replace(/^[^:]+: /, ''))}</li>`).join('')}</ul>`}
+  ${r.state === 'scored' ? `<p class="text-body-small">${r.score} of ${q.pts} ${q.pts === 1 ? 'point' : 'points'}</p>` : ''}
+  ${r.state === 'pending' ? `<div class="ev-row" role="group" aria-label="Score question ${i + 1}">${[0, 1, 2].map(v => btn('Award ' + v, 'award:' + s.idx + ':' + i + ':' + v, 'btn-outline btn-sm')).join('')}</div>` : ''}</div></section>`; }).join('')}
+ <section class="ev-stack" aria-labelledby="ev-stu-hist"><h3 class="text-body-base font-semibold" id="ev-stu-hist">Assessment history for ${esc(s.name)}</h3>${tableHtml(['Assessment', 'Date', {label:'Points earned', num:1}], hist)}<p class="text-body-small text-muted-foreground">Different assessments are listed side by side and not compared as growth.</p></section></div>`;
+}
+
+/* ---------- administrator views ---------- */
+function groupsOf(admins) { return ROLE === 'district' && V.school === 'all' ? SCHOOLS.map(s => [s.name, admins.filter(a => a.school === s.name)]) : [...new Set(admins.map(a => a.cls))].sort().map(c => [c, admins.filter(a => a.cls === c)]); }
+function participationView(admins, rows, st, form) {
+ const scope = ADMINS.filter(a => (V.school === 'all' || a.school === V.school) && a.form.id === V.form);
+ const by = groupsOf(scope).map(([name, list]) => { const s = stats(rowsOf(list), form); return [esc(name) + (ROLE === 'school' && list[0] ? `<br><span class="text-body-small text-muted-foreground">${esc(list[0].teacher)}</span>` : ''), s.assigned, s.started, s.submitted, s.scored, pct(s.submitted, s.assigned)]; });
+ const grades = [6, 7].map(g => { const list = ADMINS.filter(a => a.grade === g && (V.school === 'all' || a.school === V.school)); const s = rowsOf(list); return ['Grade ' + g, s.length, s.filter(x => x.status !== 'ns').length, s.filter(x => x.status === 'sc' || x.status === 'aw').length, s.filter(x => x.status === 'sc').length, pct(s.filter(x => x.status === 'sc' || x.status === 'aw').length, s.length)]; });
+ const months = [['Sep', 3, 0], ['Oct', 5, 0], ['Nov', 6, 1], ['Dec', 4, 2]].map(([m, f, i]) => { const k = V.school === 'all' ? 3 : 1; return [m, f * k * (ROLE === 'district' ? 4 : 2), i * k * (ROLE === 'district' ? 4 : 2)]; });
+ const peak = Math.max(...months.map(m => m[1] + m[2]));
+ const head = ['', {label:'Assigned', num:1}, {label:'Started', num:1}, {label:'Submitted', num:1}, {label:'Fully scored', num:1}, {label:'Completion', num:1}];
+ return `<div class="ev-stack"><p class="text-body-small text-muted-foreground">Listed alphabetically. Completion is submitted students out of assigned students.</p>
+ <h2 class="text-body-base font-semibold">${esc(form.title)} by ${ROLE === 'district' && V.school === 'all' ? 'school' : 'classroom'}</h2>${tableHtml([ROLE === 'district' && V.school === 'all' ? 'School' : 'Classroom', ...head.slice(1)], by, {label: 'Participation by group'})}
+ <h2 class="text-body-base font-semibold">All assessments by grade</h2>${tableHtml(['Grade', ...head.slice(1)], grades, {label: 'Participation by grade'})}
+ ${card(`<h2 class="text-body-base font-semibold">Assessments administered by month</h2><figure class="ev-dist" role="img" aria-label="${esc(months.map(m => `${m[0]}: ${m[1]} formative, ${m[2]} interim`).join('; '))}"><div class="ev-dist-cols">${months.map(([m, f, i]) => `<div class="ev-dist-col"><span class="text-body-small">${f + i}</span><svg class="graphic ev-dist-bar" viewBox="0 0 40 100" preserveAspectRatio="none" aria-hidden="true"><rect x="4" y="${100 - (f + i) / peak * 100}" width="32" height="${f / peak * 100}" fill="var(--chart-1)"/><rect x="4" y="${100 - i / peak * 100}" width="32" height="${i / peak * 100}" fill="var(--chart-3)"/></svg><span class="text-body-small text-muted-foreground">${m}</span></div>`).join('')}</div><ul class="chart-legend"><li><span class="chart-swatch" style="--swatch: var(--chart-1)"></span>Formative</li><li><span class="chart-swatch" style="--swatch: var(--chart-3)"></span>Interim</li></ul></figure><p class="text-body-small text-muted-foreground">Counts of administrations, Fall 2026 term. Usage only, not results.</p>`)}</div>`;
+}
+function resultsView(admins, rows, st, form, cmp) {
+ const groups = groupsOf(admins).filter(([, l]) => l.length);
+ const line = (name, list) => { const s = stats(rowsOf(list), form), v = list[0] ? list[0].version : ''; return [esc(name) + (v !== cmp.version ? ` <span class="badge badge-outline">${v}</span>` : ''), `${s.scored} of ${s.assigned}`, s.scored ? one(s.avg) + ' of ' + form.max : 'Not scored', s.scored ? one(s.median) : 'Not scored', s.scored ? s.min + ' to ' + s.max : 'Not scored', s.scored ? pct(sum(s.scores), s.scored * form.max) : 'Not scored', btn('View', ROLE === 'district' && V.school === 'all' ? 'school:' + name : 'cls:' + name, 'btn-ghost btn-sm')]; };
+ const authorised = ROLE === 'school' && V.cls !== 'all';
+ return `<div class="ev-stack"><p class="text-body-small text-muted-foreground">Listed alphabetically, not by results. Each row describes ${esc(form.title)} only.</p>
+ ${tableHtml([ROLE === 'district' && V.school === 'all' ? 'School' : 'Classroom', {label:'Scored of assigned', num:1}, {label:'Average points', num:1}, {label:'Median', num:1}, {label:'Range', num:1}, {label:'Percent of points earned', num:1}, ''], groups.map(([n, l]) => line(n, l)), {label: 'Observed results by group'})}
+ ${cmp.main.length > 1 ? `<p class="text-body-small">Combined result for ${cmp.version} (${plural(new Set(cmp.main.map(a => a.cls + a.school)).size, 'classroom')}): ${st.scored ? one(st.avg) + ' of ' + form.max + ' average points, median ' + one(st.median) : 'not yet scored'}. Only administrations with the same version and scoring rules are combined.</p>` : ''}
+ ${authorised ? `<section class="ev-stack" aria-labelledby="ev-auth"><div class="ev-row"><h2 class="text-body-base font-semibold" id="ev-auth">Individual student results</h2><span class="badge badge-outline">${icon(I.lock)}Authorised view</span></div>${tableHtml(['Student', 'Status', {label:'Points earned', num:1}], rows.slice().sort((a, b) => a.name.localeCompare(b.name)).map(s => [esc(s.name), STATUS[s.status], s.status === 'sc' ? total(s) + ' of ' + form.max : 'Not scored']), {label: 'Individual student results'})}<p class="text-body-small text-muted-foreground">Shown to staff authorised for this classroom. Reports for wider audiences use group results only.</p></section>` : ''}</div>`;
+}
+const DIMS = {el: ['English learner status', s => s.el ? 'English learners' : 'Not English learners'], iep: ['Special education status', s => s.iep ? 'Students with an IEP' : 'Students without an IEP']};
+function subgroupsView(admins, rows, st, form) {
+ const [label, of] = DIMS[V.dim], cats = [...new Set(rows.map(of))].sort();
+ const data = cats.map(c => ({c, s: stats(rows.filter(r => of(r) === c), form)}));
+ const small = data.filter(d => d.s.scored < V.threshold);
+ /* Complementary suppression: if one group is hidden, hide the next smallest too, so the total cannot reveal it. */
+ const hide = new Set(small.map(d => d.c));
+ if (hide.size && hide.size < data.length) hide.add(data.filter(d => !hide.has(d.c)).sort((a, b) => a.s.scored - b.s.scored)[0].c);
+ return `<div class="ev-stack">${note(`Simulated privacy rule for this prototype: groups with fewer than ${V.threshold} fully scored students are hidden, and a second group is hidden when needed so totals cannot reveal them. This is not Cognia policy or a legal standard. In production, approved rules must be applied on the server after every filter change, including charts, exports and AI summaries.`, 'warning')}
+ <div class="ev-actions ev-filters"><div class="field"><label class="label" for="ev-dim">Subgroup</label><select class="select" id="ev-dim" data-filter="dim">${Object.entries(DIMS).map(([k, [t]]) => `<option value="${k}"${k === V.dim ? ' selected' : ''}>${t}</option>`).join('')}</select></div><div class="field"><label class="label" for="ev-thr">Simulated minimum group size</label><select class="select" id="ev-thr" data-filter="threshold">${[5, 10, 15].map(n => `<option value="${n}"${n === V.threshold ? ' selected' : ''}>${n} students</option>`).join('')}</select></div></div>
+ ${tableHtml([label, {label:'Students represented', num:1}, {label:'Average points', num:1}, {label:'Median', num:1}, {label:'Percent of points earned', num:1}], data.map(d => hide.has(d.c) ? [esc(d.c), 'Hidden', `<span class="text-muted-foreground">Fewer than ${V.threshold} students, or hidden to protect a smaller group</span>`, '', ''] : [esc(d.c), d.s.scored, one(d.s.avg) + ' of ' + form.max, one(d.s.median), pct(sum(d.s.scores), d.s.scored * form.max)]), {label: 'Subgroup results'})}
+ <p class="text-body-small text-muted-foreground">${hide.size ? 'The all-students total is not shown beside hidden groups, so hidden values cannot be found by subtraction.' : `All students: ${st.scored} fully scored.`}</p></div>`;
+}
+function qualityView(admins, rows, st, form, cmp) {
+ const versions = [...new Set(admins.map(a => a.version))].map(v => `${v} (${plural(admins.filter(a => a.version === v).length, 'classroom')})`).join(', ');
+ const items = [['Not started', `${st.ns} students`], ['In progress', `${st.ip} students`], ['Awaiting scoring', `${st.aw} students, ${plural(st.pending, 'written response')}`], ['Unanswered questions in submitted work', st.unanswered], ['Versions in use', versions], ['Scoring rules', [...new Set(admins.map(a => a.rules))].join(', ')], ['Administration date', form.date], ['Excluded from combined results', cmp.other.length ? plural(cmp.other.length, 'classroom') + ' using ' + cmp.other[0].version : 'None']];
+ return `<div class="ev-stack">${tableHtml(['Check', {label:'Detail', num:1}], items.map(([a, b]) => [a, esc(b)]), {label: 'Data quality'})}
+ <p class="text-body-small text-muted-foreground">Technical reliability statistics are reviewed by authorised Cognia staff and are not shown on this dashboard.</p></div>`;
+}
+
+/* ---------- learner group review (temporary groups, educator confirms) ---------- */
+function openGroup(id) {
+ const admin = scopeAdmins()[0], ins = insights(admin).find(i => i.id === id); if (!ins) return;
+ const q = admin.form.qs[ins.qi], chosen = new Set(ins.students);
+ if (!dialog) { dialog = document.createElement('dialog'); dialog.className = 'dialog ev-dialog'; dialog.setAttribute('aria-labelledby', 'ev-group-title'); document.body.append(dialog); dialog.addEventListener('click', e => { if (e.target === dialog || e.target.closest('[data-close]')) dialog.close(); }); }
+ const reason = s => { const r = s.resp[ins.qi]; if (s.status !== 'sc' && s.status !== 'aw') return STATUS[s.status]; if (ins.kind === 'enrich') return `${total(s)} of ${admin.form.max} points`; return q.kind === 'mc' ? (r.opt != null && r.state === 'scored' ? 'Selected ' + letter(r.opt) + ' ' + q.options[r.opt].t : CELL[cellState(r, q)][1]) : cellLabel(r, q) + (r.text ? ': “' + r.text + '”' : ''); };
+ const list = admin.students.slice().sort((a, b) => (chosen.has(b.name) - chosen.has(a.name)) || a.name.localeCompare(b.name));
+ dialog.innerHTML = term(`<div class="dialog-header"><h2 class="dialog-title" id="ev-group-title">${ins.kind === 'enrich' ? 'Enrichment group' : 'Suggested group'}: ${esc(ins.title)}</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close" data-close>${icon('<path d="M18 6 6 18M6 6l12 12"/>')}</button><p class="dialog-description">${esc(ins.observed)} Each learner’s response is shown so you can check why they are included. Add or remove learners before you continue.</p></div>
+ <div class="dialog-body"><ul class="dialog-list" aria-label="Learners">${list.map(s => `<li><label class="dialog-list-item"><span class="ev-stack ev-tight"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(reason(s))}</span></span><input class="checkbox checkbox-circle" type="checkbox" value="${esc(s.name)}"${chosen.has(s.name) ? ' checked' : ''}></label></li>`).join('')}</ul>
+ <p class="text-body-small text-muted-foreground">This group is temporary. It is not saved to learner profiles and nothing is assigned until you confirm learners and sessions.</p><p class="text-body-small" role="alert" data-group-error></p></div>
+ <div class="dialog-footer"><span class="text-body-small" data-group-count></span><button class="btn btn-ghost btn-lg" type="button" data-close>Cancel</button><button class="btn btn-lg" type="button" data-group-go="${esc(id)}">Create follow-up assessment</button></div>`);
+ const count = () => { dialog.querySelector('[data-group-count]').textContent = plural(dialog.querySelectorAll('input:checked').length, 'learner') + ' selected'; };
+ dialog.onchange = count; count();
+ dialog.querySelector('[data-group-go]').onclick = () => {
+  const learners = [...dialog.querySelectorAll('input:checked')].map(i => i.value);
+  if (!learners.length) { dialog.querySelector('[data-group-error]').textContent = 'Select at least one learner.'; return; }
+  const edits = store.get(EDITS, {}), form = admin.form;
+  const record = {text: (ins.kind === 'enrich' ? 'Extend reasoning: ' : 'Check understanding: ') + (edits[id] || ins.action), learners, cls: V.cls, grade: String(form.grade), subject: form.subject, standard: q.std, standards: [q.std], dok: ins.kind === 'enrich' ? 3 : q.dok, purpose: ins.kind === 'enrich' ? 'extend' : 'understand',
+   sourceTitle: form.title + ', ' + form.date + ', ' + admin.version, sourceId: admin.id, question: q.prompt, observed: ins.observed, interpretation: ins.interpretation, suggestedItems: ins.followUp ? [ins.followUp] : [], covers: [STANDARDS[q.std], ins.followUp || q.prompt].filter(Boolean), createdAt: new Date().toISOString()};
+  store.set('capFollowUpV1', record);
+  try { sessionStorage.setItem('capFollowUpFlowV1', '1'); } catch {}
+  location.href = 'CAP-T04-Setup.dc.html?' + new URLSearchParams({create: 'scratch', followup: '1', grade: form.grade, subject: form.subject, title: (ins.kind === 'enrich' ? 'Extension: ' : 'Follow-up: ') + form.title, returnTo: 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: V.cls, form: form.id, tab: 'insights'})});
+ };
+ dialog.showModal();
+}
+
+/* ---------- events ---------- */
+function focusBody() { const b = host.querySelector('#ev-body'); b && b.querySelector('h2,h3,button')?.focus({preventScroll: true}); }
+function onClick(e) {
+ const el = e.target.closest('[data-ev]'); if (!el) return;
+ const [k, a, b, c] = el.dataset.ev.split(':');
+ const admin = scopeAdmins()[0];
+ if (k === 'tab') { V.tab = a; V.student = -1; V.opt = null; if (a !== 'items') V.std = ''; }
+ else if (k === 'sort') { V.dir = V.sort === a ? -V.dir : 1; V.sort = a; }
+ else if (k === 'q') { V.q = +a; V.opt = b != null ? +b : null; V.tab = 'items'; V.student = -1; }
+ else if (k === 'std') { V.std = a; if (a) { V.q = FORMS[V.form].qs.findIndex(q => q.std === a); V.tab = 'items'; } V.student = -1; }
+ else if (k === 'student' || k === 'work') { V.student = +a; draw(); if (b) host.querySelector('#ev-work-' + b)?.scrollIntoView({block: 'center'}); else host.querySelector('#ev-body h2')?.scrollIntoView({block: 'nearest'}); return; }
+ else if (k === 'back') { V.student = -1; }
+ else if (k === 'award') { const saved = store.get(SCORE_KEY, {}); saved[admin.id + ':' + a + ':' + b] = +c; store.set(SCORE_KEY, saved); draw(); host.querySelector('#ev-work-' + b)?.scrollIntoView({block: 'center'}); return; }
+ else if (k === 'score-next') { const s = admin && admin.students.find(x => x.status === 'aw'); if (s) { V.student = s.idx; draw(); host.querySelector('#ev-work-' + s.resp.findIndex(r => r.state === 'pending'))?.scrollIntoView({block: 'center'}); return; } }
+ else if (k === 'show') { const i = insights(admin).find(x => x.id === a); if (i) { V.q = i.qi; V.opt = i.kind === 'pattern' ? i.oi : null; V.tab = i.kind === 'enrich' ? 'responses' : 'items'; } draw(); host.querySelector(V.opt != null ? '#ev-opt-' + V.opt : '#ev-body')?.scrollIntoView({block: 'center'}); return; }
+ else if (k === 'group') { openGroup(a); return; }
+ else if (k === 'dismiss') { store.set(DISMISS, [...new Set([...dismissed(), a])]); }
+ else if (k === 'restore') { store.set(DISMISS, dismissed().filter(x => x !== a)); }
+ else if (k === 'edit') {
+  const cardEl = el.closest('[data-insight]'), p = cardEl.querySelector('[data-action-text]');
+  if (cardEl.querySelector('textarea')) return;
+  const box = document.createElement('div'); box.className = 'field';
+  box.innerHTML = `<label class="label" for="ev-edit-${hash(a)}">Suggested action</label><textarea class="textarea" id="ev-edit-${hash(a)}" rows="3">${esc(p.textContent)}</textarea><div class="ev-row"><button type="button" class="btn btn-sm" data-save>Save</button><button type="button" class="btn btn-ghost btn-sm" data-cancel>Cancel</button></div>`;
+  p.replaceWith(box); box.querySelector('textarea').focus();
+  box.querySelector('[data-save]').onclick = () => { const edits = store.get(EDITS, {}); edits[a] = box.querySelector('textarea').value.trim() || undefined; store.set(EDITS, edits); draw(); };
+  box.querySelector('[data-cancel]').onclick = () => draw();
+  return;
+ }
+ else if (k === 'open') { V.form = a; V.tab = 'summary'; }
+ else if (k === 'school') { V.school = a; V.cls = 'all'; V.tab = 'summary'; }
+ else if (k === 'cls') { V.cls = a; V.tab = ROLE === 'school' ? 'results' : 'summary'; }
+ else if (k === 'csv') { exportCsv(); return; }
+ draw(); if (k === 'tab' || k === 'back') host.querySelector('.ev-tabs [aria-pressed="true"]')?.focus();
+}
+function onChange(e) {
+ const k = e.target.dataset.filter; if (!k) return;
+ const v = e.target.value;
+ if (k === 'threshold') V.threshold = +v; else if (k === 'dim') V.dim = v;
+ else { V[k === 'grade' ? 'grade' : k] = k === 'grade' ? +v : v; if (k === 'cls' && ROLE === 'educator') V.form = (window.capEvidence.latestWithResults(v) || {form: FORMS.nl}).form.id; if (k === 'school' || k === 'grade') { V.cls = 'all'; V.form = formsForScope()[0]?.id || V.form; } V.student = -1; V.q = 0; V.opt = null; V.std = ''; }
+ draw(); host.querySelector('[data-filter="' + k + '"]')?.focus();
+ const url = new URL(location.href); if (ROLE === 'educator') { url.searchParams.set('class', V.cls); url.searchParams.set('form', V.form); } history.replaceState(null, '', url);
+}
+function exportCsv() {
+ const form = FORMS[V.form], admins = scopeAdmins(), cmp = comparable(admins), rows = rowsOf(cmp.main), st = stats(rows, form);
+ const scope = ROLE === 'educator' ? V.cls : (V.school === 'all' ? 'All schools' : V.school) + (V.cls === 'all' ? '' : ', ' + V.cls);
+ const data = [['Observed results (sample data)'], ['Assessment', form.title], ['Scope', scope], ['Grade', form.grade], ['Subject', form.subject], ['Date', form.date], ['Version', cmp.version], ['Questions', form.qs.length], ['Possible points', form.max],
+  ['Assigned', st.assigned], ['Started', st.started], ['Submitted', st.submitted], ['Fully scored', st.scored], ['Awaiting scoring', st.aw], ['Not started', st.ns], ['In progress', st.ip], [],
+  ['Score statistics use fully scored submissions only. Missing and unscored work is not counted as zero.'], ['Average points', st.scored ? one(st.avg) : ''], ['Median', st.scored ? one(st.median) : ''], ['Range', st.scored ? st.min + ' to ' + st.max : ''], [], ['Points earned', 'Students'], ...st.dist.map((c, v) => [v, c]), [],
+  ['Question', 'Standard', 'Possible points', 'Full credit', 'Partial credit', 'No credit', 'Unanswered'], ...form.qs.map((q, i) => { const s = questionStats(rows, form, i); return ['Q' + (i + 1), q.std, q.pts, s.full, s.partial, s.none, s.unanswered]; }), []];
+ if (ROLE === 'educator') { data.push(['Student', 'Status', 'Points earned']); rows.forEach(s => data.push([s.name, STATUS[s.status], s.status === 'sc' ? total(s) : ''])); }
+ else data.push(['Student-level and subgroup data are not included. Exports apply the same privacy rules as the report (simulated minimum group size ' + V.threshold + ').']);
+ data.push([], ['Limited evidence from ' + form.qs.length + ' questions. Consider alongside other classroom work. Results from different assessments or versions are not combined.']);
+ const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data.map(r => r.map(v => '"' + term(v).replaceAll('"', '""') + '"').join(',')).join('\r\n')], {type: 'text/csv'})); a.download = 'Observed-results-' + form.id + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function mount() {
+ const main = document.querySelector('main') || document.querySelector('.sg-head')?.parentElement; if (!main || main.querySelector('.ev-report')) return;
+ host = document.createElement('section'); host.className = 'ev-report'; host.setAttribute('aria-label', 'Observed results');
+ const empty = main.querySelector('.results-first-use');
+ main.replaceChildren(host); if (empty) main.prepend(empty);
+ host.addEventListener('click', onClick); host.addEventListener('change', onChange);
  draw();
+ if (params.has('score') && ROLE === 'educator') { host.querySelector('[data-ev="score-next"]')?.click(); return; }
+ if (params.has('question')) { V.tab = ['insights','responses'].includes(params.get('tab')) ? params.get('tab') : 'items'; draw(); host.querySelector(V.opt != null ? '#ev-opt-' + V.opt : '#ev-body')?.scrollIntoView({block: 'center'}); }
 }
-window.addEventListener('load',()=>setTimeout(mount,100));
+window.addEventListener('load', () => setTimeout(mount, 100));
 })();

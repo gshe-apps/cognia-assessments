@@ -37,14 +37,14 @@
      </div></section>
      <div class="fu-side">
       <section class="card fu-result" aria-labelledby="fu-result-title"><div class="card-content fu-card-body">
-       <div class="fu-card-head"><h2 class="text-body-base font-semibold" id="fu-result-title">Based on results</h2></div><p class="text-body-small">${esc(record.sourceTitle||cls)}</p><p>${esc(record.question||record.text||intent)}</p><p class="text-body-small text-muted-foreground">${learners.length} selected students · Review their responses before choosing the next task.</p><a class="btn btn-outline fu-center" href="${esc(returnTo)}">Review evidence</a>
+       <div class="fu-card-head"><h2 class="text-body-base font-semibold" id="fu-result-title">Based on results</h2></div><p class="text-body-small text-muted-foreground">${esc(record.sourceTitle||cls)}</p><p class="text-body-base">${esc(record.observed||record.question||record.text||intent)}</p>${record.interpretation?`<p class="text-body-small">Possible interpretation: ${esc(record.interpretation)}</p>`:''}<dl class="fu-meta">${record.standard?`<div><dt class="text-body-small text-muted-foreground">Standard</dt><dd class="text-body-small">${esc(record.standard)}</dd></div>`:''}${record.dok?`<div><dt class="text-body-small text-muted-foreground">DOK</dt><dd class="text-body-small">${esc(record.dok)}</dd></div>`:''}</dl>${(record.suggestedItems||[]).length?`<p class="text-body-small text-muted-foreground">Suggested item to include</p><p class="text-body-small">${esc(record.suggestedItems[0])}</p>`:''}<p class="text-body-small text-muted-foreground">Review the responses before choosing the next task. Nothing is assigned until you confirm learners and sessions.</p><a class="btn btn-outline fu-center" href="${esc(returnTo)}">Review responses</a>
       </div></section>
       <section class="card fu-learners" aria-labelledby="fu-learners-title"><div class="card-content fu-card-body">
        <h2 class="text-body-base font-semibold" id="fu-learners-title">Selected learners</h2>
-       <p class="text-body-small text-muted-foreground">${learners.length} learners from ${esc(cls)}</p>
-       <div class="fu-faces" aria-hidden="true">${faces}${more}</div>
-       <p class="text-body-small text-muted-foreground">Learners are preselected from this finding.</p>
-       <a class="btn btn-outline fu-center" href="${esc(returnTo)}">Review learners</a>
+       <p class="text-body-small text-muted-foreground">${learners.length} learners from ${esc(cls)}, a temporary group for this follow-up only</p>
+       ${learners.some(n=>typeof n==='string')?`<ul class="chip-list" aria-label="Selected learners">${learners.map(n=>`<li class="chip">${esc(n)}</li>`).join('')}</ul>`:`<div class="fu-faces" aria-hidden="true">${faces}${more}</div>`}
+       <p class="text-body-small text-muted-foreground">Chosen from the responses you reviewed. You can change them again before assigning.</p>
+       <a class="btn btn-outline fu-center" href="${esc(returnTo)}">Edit learners</a>
       </div></section>
      </div>
     </div>

@@ -631,7 +631,7 @@ window.cogniaFractionsTests=source=>{
  ['For every 2 cups of juice, use 3 cups of water. How much water for 4 cups of juice?',['6 cups','4 cups','5 cups','8 cups']]]]
  ];
  const questions=groups.flatMap(([skill,standard,prompts],g)=>prompts.map(([stem,options],i)=>{const correct=(g+i)%4;const shuffled=[...options];[shuffled[0],shuffled[correct]]=[shuffled[correct],shuffled[0]];return {id:'readiness-'+g+'-'+i,skill,standard,tier:'basic',type:'Multiple choice',stem,options:shuffled,correct,marks:1,origin:'cognia'};}));
- window.cogniaAssessmentForms.push({id:'math-readiness-check',title:'Math readiness check',grade:'6',subject:'Mathematics',standard:'6.RP.A.1',page:'CAP-T05-Questions.dc.html',topicIcon:'pie',description:'Check fraction skills before introducing ratios.',duration:20,questions,items:questions});
+ window.cogniaAssessmentForms.push({id:'math-readiness-check',title:'Grade 6 math check-in',grade:'6',subject:'Mathematics',standard:'6.RP.A.1',page:'CAP-T05-Questions.dc.html',topicIcon:'pie',description:'Check fraction skills before introducing ratios.',duration:20,questions,items:questions});
 })();
 
 /* Grade 6 subject-specific sample recommendations used by the overview. */

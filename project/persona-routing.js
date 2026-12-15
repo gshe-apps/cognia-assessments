@@ -79,3 +79,27 @@
  }
  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready); else ready();
 })();
+
+// 14 Dec: Professional learning lives in the account menu on educator screens, above My account. The Overview
+// opens its Professional learning sheet; other screens go to the Overview and open it there (?learning=1).
+(() => {
+ if (!/^CAP-T/.test(location.pathname.split('/').pop() || '')) return;
+ const add = () => document.querySelectorAll('.acctmenu').forEach(menu => {
+  if (menu.querySelector('[data-learning-open]')) return;
+  const account = [...menu.querySelectorAll(':scope > a')].find(a => a.textContent.trim() === 'My account');
+  if (!account) return;
+  const link = document.createElement('a');
+  link.href = 'CAP-T01-Overview.dc.html?learning=1';
+  link.dataset.learningOpen = '';
+  link.textContent = 'Professional learning';
+  account.before(link);
+ });
+ document.addEventListener('click', e => {
+  const link = e.target.closest('[data-learning-open]');
+  if (!link || !document.getElementById('professional-learning')) return;
+  e.preventDefault();
+  document.querySelector('.profile-trigger[aria-expanded="true"]')?.click();
+ });
+ const start = () => { add(); new MutationObserver(add).observe(document.body, { childList: true, subtree: true }); };
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

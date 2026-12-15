@@ -18,12 +18,12 @@
     </header>
     <div class="rf-sample" id="rf-sample" tabindex="-1">
      <div class="rf-cards">
-      ${card('blue', `<div class="rf-stack"><div class="rf-float rf-test"><div class="rf-test-head">${clipboard}<div><p class="font-semibold">Math readiness check</p><p class="rf-test-meta text-body-small text-muted-foreground"><span>12 items</span><span>20 min</span></p></div></div><div class="rf-test-foot text-body-small">${checkCircle}Assigned to 24 learners</div></div></div>`,
-        'Assess the class', 'Choose a short test to check which fraction skills learners can apply.')}
-      ${card('purple', `<div class="rf-float rf-skills"><p class="text-body-small font-semibold">Correct responses by skill</p>${skill('Equivalent fractions', 92)}${skill('Comparing fractions', 75)}</div>`,
-        'Spot the gap', 'Six learners consistently missed questions comparing fractions.')}
+      ${card('blue', `<div class="rf-stack"><div class="rf-float rf-test"><div class="rf-test-head">${clipboard}<div><p class="font-semibold">Grade 6 math check-in</p><p class="rf-test-meta text-body-small text-muted-foreground"><span>12 items</span><span>20 min</span></p></div></div><div class="rf-test-foot text-body-small">${checkCircle}Assigned to 24 learners</div></div></div>`,
+        'Assess the class', 'Choose a short test, assign it and score the responses.')}
+      ${card('purple', `<div class="rf-float rf-skills"><p class="text-body-small font-semibold">Example: item 4 responses</p>${skill('Option B, correct', 75)}${skill('Option A, 2/5', 25)}</div>`,
+        'Look at the evidence', 'See which answers learners chose, for example six who selected the same incorrect option.')}
       ${card('green', `<div class="rf-float rf-group"><div class="rf-faces">${faces}</div><p class="font-semibold">6 learners</p><p class="text-body-small text-muted-foreground">Comparing fractions</p></div>`,
-        'Target support', 'Use a number line with this group, then check again before moving on.')}
+        'Decide what to do next', 'Review the suggested group and activity, then create a follow-up if it fits.')}
       <span class="rf-step rf-step-1" aria-hidden="true">${arrow}</span><span class="rf-step rf-step-2" aria-hidden="true">${arrow}</span>
      </div>
     </div>
@@ -37,6 +37,9 @@
     const section = holder.firstElementChild;
     // The empty state replaces the class data under the Grade selector; the results hub re-renders, so keep it placed.
     const place = () => {
+      // 14 Dec: under the Results title and the Assessment and Class selectors (evidence report); the older hub as a fallback.
+      const selectors = document.querySelector(".ev-report > .ev-actions:nth-of-type(2)");
+      if (selectors) { if (selectors.nextElementSibling !== section) selectors.after(section); return; }
       const chart = document.querySelector(".rh-reference-chart"), head = chart && chart.querySelector(":scope > .rh-reference-class-heading");
       if (head && head.nextElementSibling !== section) head.after(section);
     };

@@ -3064,24 +3064,52 @@ svg:is(:has(> path[d="M12 16v-4"]), :has(> line[x1="12"][y1="16"][y2="12"])) { s
 /* 19 Nov: a row of metadata badges replaces dot and pipe separators (plugin Global rules). Layout only. */
 .cap-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 
-.ev-report{display:flex;flex-direction:column;gap:var(--space-4);width:100%;min-width:0;max-width:100%;color:var(--foreground);padding-bottom:var(--space-16);text-align:left}
-.ev-report :is(h1,h2,h3,p){margin:0}
-.ev-report :is(h2,h3,summary){font-size:var(--text-body-base);font-weight:600}
-.ev-report summary{cursor:pointer}
-.ev-report .card,.ev-stats{display:flex;flex-direction:column;gap:var(--space-4);padding:var(--space-6);border:0;border-radius:var(--radius);background:var(--card);box-shadow:none;min-width:0}
-.ev-actions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
-.ev-actions h1{margin-right:auto}
-.ev-actions label.field{display:grid;gap:var(--space-2);min-width:0}
-.ev-actions .select{width:auto;max-width:100%}
-.ev-stats,.ev-split{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:var(--space-4)}
-.ev-split{grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
-.ev-stats>div{display:grid;gap:var(--space-2)}
-.ev-bar{display:grid;grid-template-columns:var(--space-12) 1fr var(--space-8);align-items:center;gap:var(--space-3)}
-.ev-bar .progress-indicator{background:var(--accent-300)}
-.ev-scroll{overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:var(--radius)}
-.ev-report table{width:100%;border-collapse:collapse;font-size:var(--text-body-small)}
-.ev-report :is(th,td){padding:var(--space-3);text-align:start;border-bottom:1px solid var(--border)}
-.ev-report th{background:var(--muted);font-weight:600}
-.ev-report .btn{white-space:normal}
-html[data-results-user="new"] .rr-main:has(.results-first-use) .ev-report{display:none}
+/* 14 Dec: Observed Results report (evidence-report.js). Layout only: every surface, table, badge and control is a shared component. */
+.ev-report{display:flex;flex-direction:column;gap:var(--space-6);width:100%;min-width:0;max-width:100%;padding-bottom:var(--space-16);text-align:left}
+.ev-report :is(h1,h2,h3,p,dl,dd,figure,blockquote,ul){margin:0}
+.ev-actions{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center}
+.ev-head h1{margin-right:auto}
+.ev-filters{align-items:end}
+.ev-filters .field{min-width:min(100%,12rem)}
+.ev-stack{display:flex;flex-direction:column;gap:var(--space-4);min-width:0}
+.ev-tight{gap:var(--space-1)}
+.ev-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-width:0}
+.ev-spread{justify-content:space-between}
+.ev-tabs{overflow-x:auto;max-width:100%;align-self:flex-start}
+.ev-body{display:flex;flex-direction:column;gap:var(--space-6);min-width:0}
+.ev-dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));gap:var(--space-4)}
+.ev-dl-1{grid-template-columns:minmax(0,1fr)}
+.ev-dl>div{display:grid;gap:var(--space-1)}
+.ev-grid-main{display:grid;grid-template-columns:minmax(0,2fr) minmax(min(100%,18rem),1fr);gap:var(--space-6)}
+.ev-grid-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:var(--space-6)}
+.ev-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--space-4)}
+.ev-stats-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.ev-stat{display:grid;gap:var(--space-1);align-content:start}
+.ev-dist{display:grid;gap:var(--space-3)}
+.ev-dist-cols{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--space-2);align-items:end}
+.ev-dist-col{display:grid;justify-items:center;gap:var(--space-1)}
+.ev-dist-bar{width:100%;height:8rem;display:block}
+.ev-part{display:grid;gap:var(--space-1)}
+.ev-insight .ev-row:last-child{margin-top:auto}
+.ev-insight>.card-content{height:100%}
+.ev-legend{display:flex;flex-wrap:wrap;gap:var(--space-2);padding:0;list-style:none}
+.ev-matrix .ev-cell{padding-inline:0;height:auto}
+.ev-opt{display:grid;gap:var(--space-2)}
+.ev-history{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-6);align-items:start}
+.ev-history-note{order:-1}
+@media(min-width:90rem){.ev-history{grid-template-columns:minmax(0,1fr) 18rem}.ev-history-note{order:0}}
+.ev-history-cols{display:grid;grid-template-columns:repeat(var(--cols,3),minmax(12rem,1fr));gap:var(--space-4);overflow-x:auto}
+.ev-rubric{display:grid;gap:var(--space-1);padding-inline-start:var(--space-4)}
+.ev-dialog .dialog-list-item{justify-content:space-between}
+.ev-foot{max-width:60rem}
+html[data-results-user="new"] .ev-report > :not(.ev-actions:nth-of-type(-n+2),.results-first-use),html[data-results-user="new"] .ev-report > .ev-actions:first-of-type > :not(h1,a){display:none}
+.rr-main > .ev-report{padding-block-start:var(--space-8)}
+.ev-report > .results-first-use{margin-block-start:0}
 main:has(>.ev-report){overflow:auto;display:block;min-width:0}
+@media(max-width:62rem){.ev-grid-main{grid-template-columns:minmax(0,1fr)}}
+
+/* 14 Dec: Home assessment cards show participation and scoring, not benchmark trends. Layout only. */
+:where(:root:has(.home-previews)) .hp-part-actions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+:where(:root:has(.home-previews)) .hp-edu-part{display:flex;flex-direction:column;gap:var(--space-4);align-items:flex-start}
+:where(:root:has(.home-previews)) .hp-edu-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-6);inline-size:100%}
+:where(:root:has(.home-previews)) .hp-edu-stats>div{display:grid;gap:var(--space-1)}

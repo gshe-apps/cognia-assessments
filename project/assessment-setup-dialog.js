@@ -771,8 +771,10 @@
    const seen=new Set(followUp?.seenItems||[]);
    const unseen=test=>!(test.questions||[]).some(q=>seen.has(q.id));
    if(followUp){
-    const who=followUp.groupLabel?followUp.groupLabel+' (their average '+followUp.sourcePct+'%)':followUp.learners.length===1?followUp.learners[0]+' scored '+followUp.sourcePct+'%':followUp.learners.length+' learners below benchmark (class result '+followUp.sourcePct+'%)';
-    intentCard.querySelector('.cap-setup-intent-head').after(make(`<div class="alert alert-info" role="note">${icon('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>')}<div class="alert-title">Follow-up to ${esc(followUp.sourceTitle)}, ${esc(followUp.cls)}</div><div class="alert-description">${esc(who)}. ${followUp.why?esc(followUp.why):'Likely cause: '+esc(followUp.causeLabel.toLowerCase())+'.'} ${esc(followUp.aim)} Items ${followUp.learners.length===1?'this learner has':'these learners have'} already seen are left out.</div></div>`));
+    // 14 Dec: describe the group by the observed responses that formed it, never by a benchmark or an average.
+    const count=(followUp.learners||[]).length;
+    const who=followUp.observed?followUp.observed+' '+count+(count===1?' learner':' learners')+' selected for this follow-up':(followUp.groupLabel||count+(count===1?' learner':' learners'))+' selected from results';
+    intentCard.querySelector('.cap-setup-intent-head').after(make(`<div class="alert alert-info" role="note">${icon('<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="m19 9-5 5-4-4-3 3"/>')}<div class="alert-title">Follow-up to ${esc(followUp.sourceTitle)}, ${esc(followUp.cls)}</div><div class="alert-description">${esc(who)}. ${followUp.interpretation?'Possible interpretation: '+esc(followUp.interpretation):followUp.why?esc(followUp.why):''} ${esc(followUp.aim||'')} Items ${followUp.learners.length===1?'this learner has':'these learners have'} already seen are left out.</div></div>`));
     intentInput.value=followUp.text;
    }
    const library=()=>(window.cogniaAssessmentForms||[]).filter(form=>(form.questions||[]).length);

@@ -11254,3 +11254,40 @@ main:has(>.ev-report){overflow:auto;display:block;min-width:0}
 .follow-up-setup .fu-meta>div{display:grid;gap:var(--space-1)}
 .follow-up-setup .fu-meta dd{margin:0}
 .follow-up-setup .chip-list{padding:0;margin:0;list-style:none}
+
+/* 15 Dec 2026: Assessments schedule (assessments-schedule.js). Layout only: the calendar and the day panel at 2:1. */
+.as-schedule { gap:var(--space-6); }
+.as-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.as-toolbar .tab { gap:var(--space-2); }
+.as-filters { display:flex; flex-wrap:wrap; gap:var(--space-3); }
+.as-layout { display:grid; grid-template-columns:minmax(0,2fr) minmax(20rem,1fr); gap:var(--space-6); align-items:start; }
+.as-layout[data-expanded="true"] { grid-template-columns:minmax(0,1fr); }
+.as-calendar-content { display:grid; gap:var(--space-4); }
+.as-cal-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.as-cal-nav { display:flex; align-items:center; gap:var(--space-2); }
+.as-cal-nav h2 { margin-inline-end:var(--space-4); }
+.as-timetable { --od-hour-height:var(--space-16); padding:0; }
+.as-time-label { align-self:center; text-align:center; }
+.as-date { justify-content:center; }
+.as-event { inline-size:auto; text-align:start; cursor:pointer; }
+.as-event-time, .as-time, .as-learners { display:inline-flex; align-items:center; gap:var(--space-2); }
+.as-event-time .icon, .as-learners .icon { inline-size:var(--space-4); block-size:var(--space-4); }
+.as-month { --od-cal-height:auto; }
+.as-month .od-mcell { min-block-size:calc(var(--space-24) + var(--space-4)); }
+.as-month-event { inline-size:100%; text-align:start; cursor:pointer; }
+.as-day { display:grid; gap:var(--space-4); }
+.as-day-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-3); min-block-size:var(--space-10); }
+.as-day-list { display:grid; gap:var(--space-4); }
+.as-card-content { display:grid; gap:var(--space-4); }
+.as-card-foot .as-learners { margin-inline-end:auto; }
+.as-card-top, .as-card-foot { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); flex-wrap:wrap; }
+.as-card-title { display:grid; gap:var(--space-1); }
+.as-meta { display:flex; flex-wrap:wrap; column-gap:var(--space-4); row-gap:var(--space-1); margin:0; }
+.as-detail { display:grid; gap:var(--space-3); }
+.as-facts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); margin:0; }
+.as-facts dd { margin:0; }
+.as-dist { display:grid; gap:var(--space-2); }
+.as-dist-row { display:grid; grid-template-columns:5rem minmax(0,1fr) 6rem; align-items:center; gap:var(--space-3); }
+.as-dist-row span:last-child { text-align:end; }
+.as-footnote { display:flex; justify-content:space-between; gap:var(--space-4); }
+@media (max-width: 80rem) { .as-layout { grid-template-columns:minmax(0,1fr); } }

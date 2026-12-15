@@ -93,7 +93,11 @@ jobs:
           name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}
           path: _site
 
+      # The artifact API can lag a few seconds behind the upload; deploying at once
+      # intermittently fails with "No artifacts named github-pages-…".
+      - run: sleep 20
+
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_id }}-${{ github.run_attempt }}

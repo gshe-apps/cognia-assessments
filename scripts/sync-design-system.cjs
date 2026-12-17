@@ -73,7 +73,7 @@ for (const f of files) {
 }
 
 // Files in the reference copy that the plugin no longer has.
-const expected = new Set(files.filter(f => f.to.startsWith('design-system/cognia')).map(f => path.normalize(f.to)));
+const expected = new Set(files.filter(f => path.normalize(f.to).startsWith(path.normalize('design-system/cognia'))).map(f => path.normalize(f.to)));
 const stale = [];
 (function findStale(dir) {
   if (!fs.existsSync(dir)) return;

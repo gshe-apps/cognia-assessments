@@ -260,6 +260,20 @@
 .on-dark .btn-ghost :is(svg, .icon) { color: inherit; }
 
 .btn-destructive { background-color: var(--destructive); color: var(--primary-foreground); }
+/* Secondary: a grey fill for supporting actions that sit on a white or page surface without a primary border,
+   such as a Create action inside a search bar or suggested searches under it.
+   <button class="btn btn-secondary btn-lg">..</button>  <button class="btn btn-secondary btn-sm btn-pill">..</button> */
+.btn-secondary { background-color: var(--secondary); color: var(--secondary-foreground); }
+/* Inverse: the solid action on a solid accent surface (.card-themed-solid). White fill, foreground text. */
+/* Tinted button: takes a .tint-* light fill with foreground text, to tie a shortcut to a tile of the same tone ("2 need scoring" with Awaiting scoring). */
+.btn-tinted { background-color: var(--tint-light, var(--secondary)); color: var(--foreground); }
+.btn-themed { background-color: var(--accent-100); color: var(--foreground); }
+.btn-inverse { background-color: var(--primary-foreground); color: var(--foreground); }
+.btn-inverse:focus-visible { outline-color: var(--primary-foreground); }
+/* Link: an inline text action, such as "Change class" on a card. Foreground text, no fill, no padding;
+   underline on hover instead of the overlay. A trailing icon may take the theme colour (.icon-theme). <button class="btn btn-link">Change class Lucide chevron-down</button> */
+.btn-link { min-width: 0; height: auto; min-height: 0; padding: 0; background-color: transparent; color: var(--foreground); font-size: var(--text-body-base); }
+.btn-link:hover { background-image: none; text-decoration: underline; text-underline-offset: 4px; }
 .btn-outline.is-destructive,
 .btn-ghost.is-destructive { color: color-mix(in srgb, var(--destructive) 80%, var(--foreground)); }
 /* The icon follows the red label, including icon-only destructive buttons (an .icon is otherwise muted). */
@@ -305,6 +319,16 @@
 
 .card-themed { background-color: var(--accent-100); color: var(--foreground); }
 .card-themed .card-description { color: var(--foreground); }
+/* Solid themed: the one highlighted card in a set, such as the current step of a getting-started checklist.
+   --accent-300 fill with --primary-foreground text, icons and descriptions. Its action is .btn-inverse;
+   ghost buttons on it follow .on-dark. Use it once per set, only where --primary-foreground on --accent-300
+   meets 4.5:1 (Assessments, Learn); other themes use .card-themed. */
+.card-themed-solid { background-color: var(--accent-300); color: var(--primary-foreground); }
+.card-themed-solid :where(:not(.btn-inverse, .btn-inverse *)) { color: var(--primary-foreground); }
+.card-themed-solid :is(.card-description, .text-muted-foreground, .icon) { color: var(--primary-foreground); }
+.card-themed-solid .btn-inverse :is(svg, .icon) { color: inherit; }
+.card-themed-solid .btn-ghost { color: var(--primary-foreground); }
+.card-themed-solid .btn-ghost:hover { background-image: linear-gradient(var(--hover-overlay-inverse), var(--hover-overlay-inverse)); }
 
 /* Selected card: --accent-100 fill. Never a border, outline or ring to show selection. */
 .card-selected,
@@ -313,6 +337,34 @@
 :is([aria-selected="true"], [aria-pressed="true"], [aria-checked="true"]) > .card { background-color: var(--accent-100); color: var(--foreground); }
 .card-selected .card-description,
 .card:has(> :is(.checkbox, .radio):checked) .card-description { color: var(--foreground); }
+
+/* Banded card (components.md, Card, Banded): a tinted strip across the top of a card for its key and kind, such as
+   an item's standard code and item type. The band takes a .tint-* class (--accent-100 without one) and keeps its
+   tint when the card is selected. <article class="card card-banded"> div.card-band.tint-blue + .card-content </article> */
+.card-banded { padding-top: 0; overflow: hidden; }
+.card-band { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: 48px; padding: var(--space-3) var(--space-4); background-color: var(--tint-light, var(--accent-100)); color: var(--foreground); font-size: var(--text-body-small); }
+
+/* Ripple band: soft concentric arcs over the band's tint, for item cards. Decoration only; add it next to .card-band. */
+.card-band-ripple { background-image: repeating-radial-gradient(circle at 100% 0, transparent 0 var(--space-6), color-mix(in srgb, var(--card) 15%, transparent) var(--space-6) calc(var(--space-6) + 2px)); }
+/* Row banded card: the band runs down the left side of a full-width card, for list rows.
+   <article class="card card-banded card-banded-row"> div.card-band + .card-content </article> */
+.card-banded-row { flex-direction: row; gap: 0; padding: 0; }
+.card-banded-row > .card-band { flex: none; flex-direction: column; align-items: flex-start; justify-content: center; width: 144px; min-height: 0; }
+.card-banded-row > .card-content { display: flex; flex: 1; align-items: center; gap: var(--space-4); min-width: 0; padding: var(--space-4) var(--space-6); }
+
+/* Tinted card: a card filled with its .tint-* light colour, for summary tiles that carry a status tone
+   (submitted, awaiting scoring, most missed). Text stays --foreground; the tone shows in the icon chip and the progress bar.
+   <a class="card card-tinted tint-green"> icon-chip, label, value, .progress.progress-success, .btn.btn-link </a> */
+.card-tinted { background-color: var(--tint-light, var(--secondary)); color: var(--foreground); }
+.card-tinted .icon-chip { background-color: color-mix(in srgb, var(--tint-foreground, var(--foreground)) 15%, transparent); }
+.card-themed-solid .icon-chip { background-color: color-mix(in srgb, var(--primary-foreground) 18%, transparent); color: var(--primary-foreground); }
+.card-themed-solid .btn-link { color: var(--primary-foreground); }
+
+/* Floating action bar (components.md, Card, Floating action bar): a dark bar fixed to the bottom centre of the page,
+   for a selection count and its actions. It keeps --shadow-lg so it reads as lifted. Put .on-dark on it so ghost
+   buttons turn white; its main action is .btn-inverse.
+   <section class="card card-floating on-dark" aria-label="Selected items"> count, .btn.btn-ghost, .btn.btn-inverse </section> */
+.card-floating { position: fixed; left: 50%; bottom: var(--space-6); z-index: 40; flex-direction: row; align-items: center; gap: var(--space-2); max-width: calc(100% - var(--space-8)); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6); transform: translateX(-50%); background-color: var(--primary); color: var(--primary-foreground); box-shadow: var(--shadow-lg); }
 
 a.card-link { display: block; color: inherit; text-decoration: none; border-radius: var(--radius-xl); }
 a.card-link > .card { height: 100%; cursor: pointer; background-image: linear-gradient(var(--hover-fade), var(--hover-fade)); transition: --hover-fade var(--duration); }
@@ -357,6 +409,8 @@ a.card-link.card-link-raised:is(:hover, :focus-visible) > .card { box-shadow: va
 .badge-info        { background-color: var(--info-light); color: color-mix(in srgb, var(--info) 80%, var(--foreground)); }
 .badge-theme-solid { background-color: var(--accent-300); color: var(--primary-foreground); }
 .badge-theme-light { background-color: var(--accent-100); color: var(--secondary-foreground); }
+/* Status dot: a small dot in the badge text colour before the label, for status pills such as Scheduled, Needs scoring and Completed. */
+.badge-dot::before { content: ""; inline-size: 6px; block-size: 6px; flex: none; border-radius: var(--rounded-full); background-color: currentColor; }
 
 /* ------------------------------------------------------------
    Form fields (forms.md, components.md Input, Select, Checkbox, Switch)
@@ -480,8 +534,25 @@ a.card-link.card-link-raised:is(:hover, :focus-visible) > .card { box-shadow: va
 }
 :is(.card, .popover, .menu, .hover-card, .command) .search-input { background-color: var(--secondary); }
 .search-input::-webkit-search-cancel-button { appearance: none; }
+/* Search bar: the page's main search with its shortcut and one action inside a white bar with card corners
+   (12px), 64px tall with the 48px field and action inside, such as "Search items, tests or learners" with Create test on an Overview.
+   <div class="search search-bar" role="search"> svg.search-icon + input.search-input + .kbd-group + a.btn.btn-secondary </div> */
+.search-bar { gap: var(--space-2); padding: var(--space-2) var(--space-2) var(--space-2) 0; border-radius: var(--radius-xl); background-color: var(--card); }
+.search-bar .search-input { flex: 1; min-width: 0; background-color: transparent; }
+.search-bar > :is(.kbd-group, .btn) { flex: none; }
+.search-bar .search-input:not(:placeholder-shown) ~ .kbd-group { display: none; }
 .search-input:not(:placeholder-shown) { padding-right: var(--space-12); }
 .search .search-clear { position: absolute; top: 50%; right: var(--space-2); transform: translateY(-50%); }
+/* Search bar with a leading picker: a 16px Lucide icon and an inline select (such as Intent or Keywords) take the
+   search icon's place; the clear button sits in line, just before the action.
+   <div class="search search-bar" role="search"> span.search-bar-lead (svg + select.select.select-inline)
+     + input.input.search-input + span.tooltip-wrap.search-clear + button.btn.btn-lg </div> */
+.search-bar-lead { display: inline-flex; flex: none; align-self: stretch; align-items: center; gap: var(--space-1); padding-left: var(--space-4); }
+.search-bar-lead > .select { align-self: stretch; }
+.search-bar-lead > svg { width: 16px; height: 16px; flex: none; color: var(--muted-foreground); }
+.search-bar .search-bar-lead ~ .search-input { padding-left: var(--space-2); }
+.search-bar .search-clear { position: static; flex: none; transform: none; }
+.search-bar .search-input:not(:placeholder-shown) { padding-right: var(--space-2); }
 
 /* AI search ("Ask a question"): a Lucide sparkles submit button inside the
    field on the right, in --ai-accent. The clear button moves to its left.
@@ -643,6 +714,18 @@ a.card-link.card-link-raised:is(:hover, :focus-visible) > .card { box-shadow: va
    no outline on any pill; the selected pill is --secondary instead of solid --primary.
    <div class="tabs-list tabs-list-secondary" role="group"> <button class="tab" aria-pressed="true"> */
 .tabs-list-secondary .tab { border-color: transparent; }
+/* Segmented tabs: views of one page on a --secondary track; the selected tab is a --card pill with no outline.
+   <div class="tabs-list tabs-list-segmented" role="tablist"> <button class="tab" role="tab" aria-selected="true"> */
+.tabs-list-segmented { gap: var(--space-1); padding: var(--space-1); border-radius: var(--rounded-full); background-color: var(--secondary); }
+.tabs-list-segmented .tab { min-height: 40px; border-color: transparent; font-size: var(--text-body-base); font-weight: 400; }
+.tabs-list-segmented .tab:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [aria-checked="true"]),
+.tabs-list-segmented .tab:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [aria-checked="true"]):hover { border-color: transparent; background-color: var(--card); background-image: none; color: var(--foreground); }
+/* Vertical list: a single-choice column for drilling down, such as Grade then Subject in a class picker.
+   Full-width rows with no outline, left-aligned Body Base text; hover is the 10% overlay, the selected row
+   keeps the solid primary fill.
+   <div class="tabs-list tabs-list-vertical" role="group" aria-label="Grade"> <button class="tab" aria-pressed="true"> */
+.tabs-list-vertical { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: var(--space-1); }
+.tabs-list-vertical .tab { justify-content: flex-start; min-height: 40px; border-color: transparent; border-radius: var(--radius); font-size: var(--text-body-base); font-weight: 400; text-align: start; white-space: normal; }
 .tabs-list-secondary .tab:is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [aria-checked="true"]) {
   border-color: transparent;
   background-color: var(--secondary);
@@ -1072,6 +1155,12 @@ a.dialog-list-item:focus-visible { outline: 2px solid var(--ring); outline-offse
      <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/>
      <circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg>
      <span class="progress-ring-label" aria-hidden="true">3/4</span></span>  (--value is 0 to 100, no unit) */
+/* Progress tones: the indicator takes a status colour; .progress-inverse sits on a solid themed card. */
+.progress-success .progress-indicator { background-color: var(--success); }
+.progress-warning .progress-indicator { background-color: var(--warning); }
+.progress-destructive .progress-indicator { background-color: var(--destructive); }
+.progress-inverse { background-color: color-mix(in srgb, var(--primary-foreground) 30%, transparent); }
+.progress-inverse .progress-indicator { background-color: var(--primary-foreground); }
 .progress-ring { --ring-tone: var(--muted-foreground); position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; }
 .progress-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .progress-ring circle { fill: none; stroke-width: 3; }
@@ -1137,6 +1226,39 @@ a.dialog-list-item:focus-visible { outline: 2px solid var(--ring); outline-offse
 .empty-state p { margin: 0; font-size: var(--text-body-base); color: var(--muted-foreground); }
 .empty-state > .empty-media { margin-bottom: var(--space-2); }
 .empty-state > .btn { margin-top: var(--space-4); }
+/* First-visit empty state (components.md, Empty, First visit): the one empty state with an illustration, for a page
+   the person has not used yet. A white card holding three tilted pastel tiles (.empty-tile with a .tint-* class, the
+   middle one with a 32px Lucide icon), a Heading title, a description and up to two actions (outline, then solid).
+   <div class="empty-state empty-state-hero"> .empty-tiles > span.empty-tile.tint-purple + span.empty-tile.tint-blue (svg)
+     + span.empty-tile.tint-green, h2.empty-title, p, .empty-actions > .btn.btn-outline.btn-lg + .btn.btn-lg </div> */
+.empty-state-hero { background-color: var(--card); }
+.empty-state-floating { background-color: transparent; }
+.empty-state-hero > p { max-width: 36rem; }
+.empty-state-hero > .empty-title { font-size: var(--text-heading); }
+.empty-tiles { display: flex; align-items: center; justify-content: center; gap: var(--space-2); margin-bottom: var(--space-6); }
+.empty-tile { display: inline-flex; align-items: center; justify-content: center; width: 96px; height: 120px; border-radius: var(--radius-xl); background-color: var(--tint, var(--accent-100)); color: var(--tint-foreground, var(--foreground)); }
+.empty-tile:first-child:not(:only-child) { transform: rotate(-8deg) translateY(var(--space-1)); }
+.empty-tile:last-child:not(:only-child) { transform: rotate(8deg) translateY(var(--space-1)); }
+.empty-tile svg { width: 32px; height: 32px; color: inherit; }
+.empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-4); }
+
+/* Tints (components.md, Tints): pastel fills for illustration tiles, icon chips and card bands, mixed from existing
+   tokens. --tint is the stronger fill (tiles), --tint-light the paler one (chips, bands), --tint-foreground the icon. */
+.tint-purple { --tint: color-mix(in srgb, var(--accent-200) 50%, var(--card)); --tint-light: color-mix(in srgb, var(--accent-100) 60%, var(--card)); --tint-foreground: var(--accent-400); }
+.tint-blue { --tint: color-mix(in srgb, var(--info) 22%, var(--card)); --tint-light: var(--info-light); --tint-foreground: var(--info); }
+.tint-green { --tint: color-mix(in srgb, var(--success) 22%, var(--card)); --tint-light: var(--success-light); --tint-foreground: var(--success); }
+/* Accent tints: four light, subtle steps of the product accent (never --accent-400 or darker), for sets of
+   cards that need gentle variety in one colour, such as the header bands of item cards. */
+.tint-accent-1 { --tint: var(--accent-100); --tint-light: var(--accent-100); --tint-foreground: var(--accent-400); }
+.tint-accent-2 { --tint: color-mix(in srgb, var(--accent-100) 55%, var(--card)); --tint-light: color-mix(in srgb, var(--accent-100) 55%, var(--card)); --tint-foreground: var(--accent-400); }
+.tint-accent-3 { --tint: color-mix(in srgb, var(--accent-200) 30%, var(--card)); --tint-light: color-mix(in srgb, var(--accent-200) 30%, var(--card)); --tint-foreground: var(--accent-400); }
+.tint-accent-4 { --tint: color-mix(in srgb, var(--accent-300) 14%, var(--card)); --tint-light: color-mix(in srgb, var(--accent-300) 14%, var(--card)); --tint-foreground: var(--accent-400); }
+.tint-orange { --tint: color-mix(in srgb, var(--warning) 28%, var(--card)); --tint-light: var(--warning-light); --tint-foreground: var(--warning); }
+.tint-red { --tint: color-mix(in srgb, var(--destructive) 22%, var(--card)); --tint-light: var(--destructive-light); --tint-foreground: var(--destructive); }
+/* Icon chip: a 40px tinted square (8px corners) behind a 20px Lucide icon, leading a tip or feature card.
+   <span class="icon-chip tint-green" aria-hidden="true">Lucide svg</span> */
+.icon-chip { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: var(--radius); background-color: var(--tint-light, var(--secondary)); color: var(--tint-foreground, var(--muted-foreground)); }
+.icon-chip svg { width: 20px; height: 20px; color: inherit; }
 
 .toast {
   display: flex; align-items: flex-start; gap: var(--space-3);
@@ -1253,6 +1375,14 @@ a.dialog-list-item:focus-visible { outline: 2px solid var(--ring); outline-offse
 .chart-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--text-body-small); color: var(--muted-foreground); }
 .chart-legend li { display: inline-flex; align-items: center; gap: var(--space-2); }
 .chart-swatch { width: 10px; height: 10px; border-radius: var(--radius); background-color: var(--swatch, var(--chart-3)); flex: none; }
+/* Bar chart bars: --accent-100 columns, the chosen one --accent-300, work still being scored hatched. */
+.chart-bar { border-radius: var(--radius) var(--radius) 0 0; background-color: var(--accent-100); }
+.chart-bar-current { background-color: var(--accent-300); }
+.chart-bar-soft { background-color: var(--accent-200); }
+.chart-bar-muted { background-color: var(--secondary); }
+.chart-bar-pending, .chart-swatch-pending { background-color: var(--card); background-image: repeating-linear-gradient(135deg, var(--border) 0 1px, transparent 1px 6px); }
+.chart-tooltip.chart-tooltip-inverse { background-color: var(--primary); color: var(--primary-foreground); }
+.chart-tooltip-inverse .btn-link { color: var(--primary-foreground); }
 .chart-tooltip { padding: var(--space-2) var(--space-3); border-radius: var(--radius); background-color: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-md); font-size: var(--text-body-small); }
 
 /* Collapsible: <details class="collapsible"><summary class="collapsible-trigger">..</summary> content </details> */
@@ -1343,6 +1473,10 @@ a.dialog-list-item:focus-visible { outline: 2px solid var(--ring); outline-offse
 .item { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border-radius: var(--radius); color: inherit; text-decoration: none; }
 .item-outline { border: 1px solid var(--border); }
 .item-muted { background-color: var(--secondary); }
+/* Status label: a small semibold label in the tone of its .tint-* class, heading an item such as a learning priority. */
+.status-label { font-size: var(--text-body-small); font-weight: 600; color: color-mix(in srgb, var(--tint-foreground, var(--foreground)) 75%, var(--foreground)); }
+/* Soft item: a paler grey than .item-muted, for stacked cards inside a card such as Learning priorities. */
+.item-soft { background-color: color-mix(in srgb, var(--secondary) 45%, var(--card)); }
 a.item, button.item { cursor: pointer; background-image: linear-gradient(var(--hover-fade), var(--hover-fade)); transition: --hover-fade var(--duration); }
 a.item:hover, button.item:hover { --hover-fade: var(--hover-overlay); }
 .item-media { display: inline-flex; flex: none; }
@@ -1457,3 +1591,6 @@ a.item:hover, button.item:hover { --hover-fade: var(--hover-overlay); }
   * { transition: none; }
   .carousel-viewport { scroll-behavior: auto; }
 }
+
+/* Hatched surface: fine diagonal lines for days that hold no sessions, such as weekends and days outside the month in a calendar. */
+.hatched { background-image: repeating-linear-gradient(135deg, transparent 0 6px, color-mix(in srgb, var(--border) 70%, transparent) 6px 7px); }

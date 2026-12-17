@@ -108,9 +108,9 @@ HTML prototypes have no React, so they use `assets/components.css`: one class pe
 
 | shadcn | Plain HTML class |
 |---|---|
-| `<Button>` / `variant="outline"` / `"ghost"` / `"destructive"` | `.btn` / `.btn-outline` / `.btn-ghost` / `.btn-destructive`; destructive state `.is-destructive` |
+| `<Button>` / `variant="outline"` / `"ghost"` / `"destructive"` / `"secondary"` / inverse | `.btn` / `.btn-outline` / `.btn-ghost` / `.btn-destructive` / `.btn-secondary` / `.btn-inverse`; destructive state `.is-destructive` |
 | `size="lg"` / `"sm"` / `"xs"` / `"icon"` | `.btn-lg` / `.btn-sm` / `.btn-xs` / `.btn-icon` |
-| `<Card>`, ghost, themed, clickable | `.card`, `.card-ghost`, `.card-themed`, `a.card-link > .card` |
+| `<Card>`, ghost, themed, solid themed, clickable | `.card`, `.card-ghost`, `.card-themed`, `.card-themed-solid`, `a.card-link > .card` |
 | `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | `.card-header`, `.card-title`, `.card-description`, `.card-content`, `.card-footer` |
 | `<Badge variant="...">` | `.badge` + `.badge-secondary`, `-outline`, `-success`, `-warning`, `-destructive`, `-info`, `-theme-solid`, `-theme-light` |
 | `<Input>`, `<Textarea>`, `<Select>` | `.input`, `.textarea`, `.select` inside `.select-wrap` |
@@ -155,6 +155,9 @@ Buttons trigger actions. Use them for form submissions, confirmations, and decis
 | Outline | `outline` | Supporting actions alongside a primary button |
 | Ghost | `ghost` | Low emphasis actions, inline controls, icon-only buttons |
 | Destructive | `destructive` | Delete, remove, or irreversible actions only |
+| Secondary | `secondary` (`.btn-secondary`) | A supporting action on a white or page surface that needs a fill rather than an outline: the Create action inside a search bar, suggested searches under it (with `.btn-pill`) |
+| Inverse | `.btn-inverse` | The solid action on a Solid themed card: white fill, foreground text |
+| Link | `link` (`.btn-link`) | An inline text action, such as "Change class" on a card: foreground text, no fill or padding, underline on hover; a trailing icon may use `.icon-theme` |
 
 **Sizes**
 
@@ -242,6 +245,9 @@ Cards group related content and actions into a single container.
 | Ghost | `bg-transparent py-0 rounded-none` + `px-0` on CardHeader and CardContent | Always used for graph cards, subtle grouping |
 | Themed | `rounded-xl` + `style={{ backgroundColor: 'var(--accent-100)' }}` | Explicitly requested product-accented surfaces |
 | Selected | `rounded-xl bg-[var(--accent-100)]` (plain HTML `.card-selected`) | A card the user has picked: selectable option cards, chosen plans, chosen item banks |
+| Solid themed | `rounded-xl bg-[var(--accent-300)] text-[var(--primary-foreground)]` (plain HTML `.card-themed-solid`) | The one highlighted card in a set, such as the current step of a getting-started checklist. Its descriptions and icons are `--primary-foreground`, its action is an Inverse button. Once per set, and only in themes where white on `--accent-300` meets 4.5:1 (Assessments, Learn) |
+| Banded | plain HTML `.card.card-banded` > `.card-band.tint-*` + `.card-content` | A card in a grid whose key and kind lead it, such as an item card: a tinted strip across the top (48px, `--tint-light` of a Tint, `--accent-100` without one) holds the code on the left and the kind on the right in Body Small. The band keeps its tint when the card is selected; the card body takes the `--accent-100` selected fill |
+| Floating action bar | plain HTML `.card.card-floating.on-dark` | A selection bar fixed to the bottom centre of the page (`z-40`, 24px from the bottom): `--primary` fill, `--primary-foreground` text, `--shadow-lg`. Holds the selection count, a ghost Clear button and one `.btn-inverse` action. Show it only while something is selected |
 
 **Rules**
 - Cards use a 12px corner radius (`rounded-xl`, or `var(--radius-xl)` in plain CSS). Tables share it (see Table). Every other component keeps 8px (`rounded-lg`).
@@ -290,6 +296,30 @@ Cards group related content and actions into a single container.
 ```
 
 ---
+
+### Tints
+
+Pastel fills for illustration tiles, icon chips and card bands, mixed from existing tokens (no new colours). Add one class to the element: `.tint-purple` (`--accent-200`/`--accent-100`, icon `--accent-400`, so it follows the product theme), `.tint-blue` (`--info`), `.tint-green` (`--success`), `.tint-orange` (`--warning`). Each sets `--tint` (stronger, for tiles), `--tint-light` (paler, for chips and bands) and `--tint-foreground` (the icon).
+
+Tinted button `.btn-tinted` with a `.tint-*` class: a light status-tone fill with foreground text, to link a shortcut to the tile of the same tone. Status label `.status-label` with a `.tint-*` class: a small semibold label in that tone, heading an item.
+
+Status dot `.badge-dot` on a badge: a small dot in the badge colour before its label. Hatched surface `.hatched`: fine diagonal lines for calendar days that hold no sessions.
+
+Floating empty state `.empty-state-floating` with `.empty-state-hero`: the hero sizes without the card background, so it floats on the page.
+
+Soft item `.item-soft`: a paler grey than `.item-muted` for items stacked inside a card, such as Learning priorities.
+
+Segmented tabs `.tabs-list-segmented`: page views on a --secondary track, the selected tab a --card pill with no outline (Results: Summary, Learners, Items).
+
+Tinted card `.card-tinted` with a `.tint-*` class (`.tint-green`, `.tint-orange`, `.tint-red`): a summary tile filled with the tint's light colour. Text stays foreground; the status tone shows in its icon chip and a toned progress bar (`.progress-success`, `.progress-warning`, `.progress-destructive`, or `.progress-inverse` on a solid themed card). Themed button `.btn-themed`: an --accent-100 button with foreground text for a highlighted shortcut such as "3 need scoring". Chart bars `.chart-bar`, `.chart-bar-current`, `.chart-bar-soft` (accent-200, for a distribution with no current bar), `.chart-bar-muted` (grey, for the bars around one highlighted bar), `.chart-bar-pending` (hatched, for work still being scored, with `.chart-swatch-pending` in the legend) and `.chart-tooltip-inverse` (a dark tooltip).
+
+Ripple band `.card-band-ripple`: add it to a `.card-band` for soft concentric arcs over the tint. Decoration only. Row banded card `.card-banded-row`: the band runs down the left side of a full-width card (144px wide) for list rows, and the `.card-content` lays out in a row.
+
+Accent tints `.tint-accent-1` to `.tint-accent-4`: four light, subtle steps of the product accent (`--accent-100`, then `--accent-100`, `--accent-200` and `--accent-300` mixed into the card colour). Use them where a set of cards needs gentle variety in one colour, such as item card header bands. Never use `--accent-400` or darker as a fill.
+
+- Tints are decoration and grouping only. Never use them for status (use Badge) or as the only way to tell things apart.
+- Text on a tint is `--foreground`; icons use `--tint-foreground`.
+- **Icon chip** (`span.icon-chip.tint-*`): a 40px tinted square with 8px corners behind a 20px Lucide icon, leading a tip or feature card (title in Body Strong, description in Body Small muted).
 
 ### Icon
 
@@ -447,6 +477,10 @@ Field fill follows the surface: white (`--primary-foreground`) on the grey page 
   )}
 </div>
 ```
+
+**Search bar**: the page's main search, with its keyboard shortcut (`Kbd`) and one Secondary action inside the bar. A white bar with card corners (12px, `rounded-xl`) and no shadow: the 48px field and the 48px action sit 8px inside the bar, so it is 64px tall; the shortcut hides once the user types. Plain HTML: `div.search.search-bar[role=search]` > `svg.search-icon` + `input.search-input` + `.kbd-group` + `.btn.btn-secondary.btn-lg`.
+
+**Search bar with a leading picker**: when the search can be read more than one way (Intent or Keywords), a 16px Lucide icon and an inline select (`.select.select-inline` with a visually hidden label) take the search icon's place, inside `span.search-bar-lead`. The clear button sits in line just before the action. When the bar is the page's one main task its action may be the solid button. Plain HTML: `div.search.search-bar[role=search]` > `span.search-bar-lead` (svg + select) + `input.input.search-input` + `span.tooltip-wrap.search-clear` + `.btn.btn-lg`.
 
 **Plain HTML**: `div.search.search-lg[role=search]` (or `.search-md`, `.search-sm`) > `svg.search-icon` + `input.input.search-input[type=search]` + `span.tooltip-wrap.search-clear` > `button.btn.btn-ghost.btn-icon.btn-sm` + `span.tooltip`.
 
@@ -836,6 +870,8 @@ TabsTrigger: "h-8 rounded-full border border-[color-mix(in_srgb,var(--primary)_3
 // ToggleGroupItem in a settings form
 "... border-transparent data-[state=on]:bg-secondary data-[state=on]:text-secondary-foreground"
 ```
+
+**Vertical list**: a single-choice column for drilling down inside a dialog, such as Grade then Subject in a class picker. Full-width rows, no outline, left-aligned Body Base (16px regular), 8px corners, 40px tall; hover is the 10% overlay and the selected row is solid primary. Plain HTML: `.tabs-list.tabs-list-vertical[role=group]` > `button.tab[aria-pressed]`. A final pick with a value per row (Class and learners) stays a `.dialog-list` of radios.
 
 **Plain HTML**: `.tabs-list.tabs-list-secondary[role=group]` > `button.tab[aria-pressed]`. Never put `.tabs-list-secondary` on a `role=tablist`: tabs and view switchers (My assessments / Assessment library) use the solid primary pill.
 
@@ -1307,7 +1343,7 @@ The empty state for a list, table, panel or page. Every empty state in every pro
 **Rules**
 - Show the empty state in place of the content. A table with no rows is never shown: replace the whole table (header row included) with the empty state.
 - Name what is missing and why ("No tests match these filters"), then say what to do next.
-- Do not use illustrations, stacked cards or animation; the icon is the only graphic.
+- Do not use illustrations, stacked cards or animation; the icon is the only graphic. The one exception is the First visit empty state below.
 
 ```tsx
 <Empty className="rounded-xl bg-card/50 py-16 px-6 gap-2">
@@ -1321,6 +1357,8 @@ The empty state for a list, table, panel or page. Every empty state in every pro
 ```
 
 **Plain HTML**: `div.empty-state` > `span.empty-media` (Lucide svg) + `.empty-title` + `p` + optional `button.btn.btn-lg`.
+
+**First visit** (`.empty-state.empty-state-hero`): for a page or library the person has not used yet (no search, nothing created). A white card in place of the content: three tilted tiles (`.empty-tiles` > three `span.empty-tile.tint-*`, 96 by 120px, 12px corners, the outer two turned 8 degrees; the middle one holds a 32px Lucide icon), a Heading title (24px semibold), a one or two sentence description and up to two actions in `.empty-actions` (outline, then solid). Optional tip cards may follow below it: a row of three cards, each with an Icon chip (see Tints), a Body Strong title and a Body Small description. Once the person has searched or created something, use the plain empty state.
 ### Field
 
 Groups a label, control, hint and error (see Input and forms.md). `<Field><FieldLabel>..</FieldLabel><Input /><FieldDescription>..</FieldDescription><FieldError>..</FieldError></Field>`.

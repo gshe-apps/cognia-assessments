@@ -60,11 +60,98 @@
    </div>
   </article>`);
  }
+ /* 17 Dec: returning Overview from the designer's mock-up. Three tiles (To score, This week, New results), Latest results
+    with the points distribution and one observed pattern, and Up next from the class schedule (class-schedule.js).
+    Shown only in the Existing user state; the New user cards stay as they are. */
+ const ICON = {
+  score: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+  cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-3M13 17V9M18 17v-6"/>',
+  up: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>'
+ };
+ const DAY = d => new Date(d + 'T12:00:00');
+ const fmt = (d, o) => DAY(d).toLocaleDateString('en-US', o);
+ const iso = d => d.toISOString().slice(0, 10);
+ const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+ function renderOvx(host) {
+  const E = window.capEvidence, C = window.capClassSchedule; if (!E || !C) return;
+  const c = C.cls, admin = E.latestWithResults(c), form = admin.form, st = E.stats(admin.students, form);
+  const pendQ = form.qs.findIndex(q => q.kind === 'written');
+  const today = DAY(C.today), wd = (today.getDay() + 6) % 7;
+  const weekEnd = iso(new Date(today.getTime() + (6 - wd) * 864e5)), weekStart = iso(new Date(today.getTime() - wd * 864e5));
+  const week = C.sessions.filter(s => s.status === 'scheduled' && s.date >= weekStart && s.date <= weekEnd && s.date >= C.today);
+  const next = week[0];
+  const pct = Math.round(100 * st.avg / form.max), peak = Math.max(1, ...st.dist);
+  const ins = E.insights(admin).filter(i => i.kind === 'pattern').sort((a, b) => b.students.length - a.students.length)[0];
+  const opt = ins ? form.qs[ins.qi].options[ins.oi].t : '';
+  const res = (tab, extra = {}) => E.resultsHref(c, form.id, tab) + (Object.keys(extra).length ? '&' + new URLSearchParams(extra) : '');
+  const days = [0, 1, 2].map(n => iso(new Date(today.getTime() + n * 864e5)));
+  const rows = days.flatMap(d => { const list = C.sessions.filter(s => s.date === d); return list.length ? list.map(s => ({d, s})) : [{d}]; });
+  const mode = st.dist.indexOf(peak), days5 = Array.from({length: 5}, (_, i) => iso(new Date(today.getTime() + (i - wd) * 864e5)));
+  const upcoming = C.sessions.filter(s => s.status === 'scheduled' && s.date >= C.today).slice(0, 3);
+  const nextLabel = next ? (next.date === C.today ? 'today' : fmt(next.date, {weekday: 'short', month: 'short', day: 'numeric'})) : '';
+  const face = i => `<span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i};--portrait-row:${i % 2}"></span>`;
+  host.innerHTML = `
+  <div class="ovx-tiles">
+   <article class="card card-themed-solid ovx-tile">
+    <span class="ovx-tile-head"><span class="text-body-base">To score</span><span class="ovx-flag text-body-small font-semibold"><span class="chart-swatch" style="--swatch: var(--warning)" aria-hidden="true"></span>Needs you</span></span>
+    <span class="ovx-tile-body"><span class="ovx-tile-value"><strong class="text-heading font-semibold">${st.pending} ${st.pending === 1 ? 'response' : 'responses'}</strong><span class="asf-faces" aria-hidden="true">${[0, 3].slice(0, Math.max(1, st.aw)).map(face).join('')}</span></span>
+     <span class="ovx-meta text-body-base"><span>${esc(form.title)}</span>${pendQ >= 0 ? `<span>Q${pendQ + 1}</span>` : ''}</span></span>
+    <a class="btn btn-inverse btn-lg ovx-wide" href="${esc(res('', {score: 1}))}">Score now ${arrow}</a>
+   </article>
+   <article class="card ovx-tile">
+    <span class="ovx-tile-head"><span class="text-body-base">This week</span><a class="icon-chip tint-blue" href="CAP-T03-Assessments.dc.html" aria-label="Open the calendar">${svg(ICON.cal)}</a></span>
+    <span class="ovx-tile-body"><strong class="text-heading font-semibold">${week.length} scheduled</strong>
+     ${next ? `<span class="ovx-meta text-body-base text-muted-foreground"><span>Next: ${nextLabel}</span><span>${hm(next.start)}</span></span>` : '<span class="text-body-base text-muted-foreground">Nothing else this week</span>'}</span>
+    <div class="ovx-week" role="list" aria-label="This week">${days5.map(d => { const has = C.sessions.some(s => s.date === d && s.status === 'scheduled'); return `<a role="listitem" class="ovx-wk${d === C.today ? ' is-today' : ''}" href="CAP-T03-Assessments.dc.html" aria-label="${fmt(d, {weekday: 'long', month: 'long', day: 'numeric'})}${has ? ', session scheduled' : ''}"><span class="text-body-small">${fmt(d, {weekday: 'narrow'})}</span><strong class="text-body-base font-semibold">${DAY(d).getDate()}</strong><span class="ovx-wk-dot${has ? ' on' : ''}" aria-hidden="true"></span></a>`; }).join('')}</div>
+   </article>
+   <article class="card ovx-tile">
+    <span class="ovx-tile-head"><span class="text-body-base">New results</span><span class="icon-chip" aria-hidden="true">${svg(ICON.chart)}</span></span>
+    <span class="ovx-tile-body"><strong class="text-heading font-semibold">1 assessment</strong>
+     <span class="ovx-meta text-body-base text-muted-foreground"><span>${esc(form.title)}</span><span>${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></span></span>
+    <div class="ovx-guide"><div class="ovx-guide-row text-body-small"><span class="text-muted-foreground">Fully scored</span><span class="font-semibold">${st.scored} of ${st.assigned}</span></div><div class="progress" role="progressbar" aria-label="Fully scored" aria-valuenow="${Math.round(100 * st.scored / st.assigned)}" aria-valuemin="0" aria-valuemax="100" style="--value: ${Math.round(100 * st.scored / st.assigned)}%"><div class="progress-indicator"></div></div>
+     <a class="btn btn-link ovx-link" href="${esc(res(''))}">View results ${arrow}</a></div>
+   </article>
+  </div>
+  <div class="ovx-main">
+   <article class="card ovx-latest">
+    <header class="card-content ovx-head"><h2 class="text-body-base font-semibold">Latest results <span class="badge badge-secondary">${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></h2>
+     <a class="btn btn-link ovx-link" href="${esc(res(''))}">Open results ${arrow}</a></header>
+    <div class="card-content ovx-latest-body">
+     <div class="ovx-latest-copy"><h3 class="text-heading font-semibold">${esc(form.title)}</h3>
+      <p class="ovx-meta text-body-base text-muted-foreground"><span>${esc(c)}</span><span>${esc(form.subject)}</span><span>${esc(admin.version || "Version A")}</span></p>
+      <dl class="ovx-stats">
+       <div><dt class="text-body-base text-muted-foreground">of points earned</dt><dd><strong class="text-heading font-semibold">${pct}%</strong></dd></div>
+       <div><dt class="text-body-base text-muted-foreground">average score</dt><dd><strong class="text-heading font-semibold">${(st.avg).toFixed(1)}</strong> <span class="text-body-base">of ${form.max}</span></dd></div>
+       <div><dt class="text-body-base text-muted-foreground">fully scored</dt><dd><strong class="text-heading font-semibold">${st.scored}</strong> <span class="text-body-base">of ${st.assigned}</span></dd></div>
+      </dl></div>
+     <figure class="ovx-dist"><figcaption class="text-body-small text-muted-foreground">Learners by points earned</figcaption>
+      <div class="ovx-bars" role="img" aria-label="${esc(st.dist.map((n, v) => `${n} learners earned ${v} points`).join(', '))}">${st.dist.map((n, v) => `<span class="ovx-bar-col">${v === mode ? `<span class="ovx-bar-n text-body-small font-semibold" aria-hidden="true">${n}</span>` : ''}<span class="chart-bar ${v === mode ? 'chart-bar-current' : 'chart-bar-muted'} ovx-bar" style="--h:${Math.round(100 * n / peak)}"></span></span>`).join('')}</div>
+      <div class="ovx-axis text-body-small text-muted-foreground" aria-hidden="true">${st.dist.map((_, v) => `<span>${v}</span>`).join('')}</div></figure>
+    </div>
+    ${ins ? `<div class="card-content ovx-insight"><span class="icon-chip tint-orange" aria-hidden="true">${svg(ICON.bulb)}</span><p class="text-body-base"><strong class="font-semibold">${ins.students.length} of ${st.scored} learners selected ${esc(opt)} on Q${ins.qi + 1}.</strong> <span class="text-muted-foreground">Consider reviewing their responses.</span></p>
+     <a class="btn btn-link ovx-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">Show me where ${arrow}</a></div>` : ''}
+   </article>
+   <article class="card ovx-next">
+    <header class="card-content ovx-head"><h2 class="text-body-base font-semibold">Up next</h2><a class="btn btn-link ovx-link" href="CAP-T03-Assessments.dc.html">Calendar ${arrow}</a></header>
+    <ul class="card-content ovx-days">${upcoming.map(s => `<li class="ovx-day">
+     <span class="ovx-date${s.date === C.today ? ' is-today' : ''}"><span class="text-body-small">${fmt(s.date, {weekday: 'short'})}</span><strong class="text-body-base font-semibold">${DAY(s.date).getDate()}</strong></span>
+     <span class="ovx-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="ovx-meta text-body-small text-muted-foreground"><span>${hm(s.start)} – ${hm(s.end)}</span><span>${esc(s.cls)}</span></span></span>
+     ${s.date === C.today ? '<span class="ovx-today text-body-small font-semibold"><span class="chart-swatch" style="--swatch: var(--accent-300)" aria-hidden="true"></span>Today</span>' : '<span class="text-body-small text-muted-foreground">Scheduled</span>'}</li>`).join('')}</ul>
+   </article>
+  </div>`;
+
+ }
  function apply() {
   // 15 Dec: both states now share the Overview cards in CAP-T01 (designer reference); the inline script draws each state.
+  // 17 Dec: the Existing user state shows the returning Overview (.ovx) after those cards; CSS hides them in that state.
   const flow = document.getElementById('first-assessment-flow'); if (!flow) return;
   flow.hidden = false; const host = document.getElementById('overview-returning'); if (host) host.hidden = true;
   window.capOverviewRefresh?.();
+  let ovx = document.querySelector('.ovx');
+  if (!ovx) { ovx = document.createElement('section'); ovx.className = 'ovx'; ovx.setAttribute('aria-label', 'Your classes this week'); flow.after(ovx); }
+  renderOvx(ovx);
  }
  function init() {
   if (!document.querySelector('.results-user-switch')) {

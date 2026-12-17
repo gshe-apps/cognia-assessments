@@ -262,7 +262,7 @@ function recurring(admin, picked, tag) {
 
 /* ---------- shared API (Overview and other screens read the same numbers) ---------- */
 const adminsFor = (school, cls) => ADMINS.filter(a => a.school === school && a.cls === cls).sort((a, b) => b.form.iso.localeCompare(a.form.iso));
-window.capEvidence = {FORMS, STANDARDS, ADMINS, SCHOOLS, MY_SCHOOL, MY_CLASSES, STATUS, stats, insights, questionStats, standardStats, adminsFor, total,
+window.capEvidence = {FORMS, STANDARDS, ADMINS, SCHOOLS, MY_SCHOOL, MY_CLASSES, STATUS, stats, insights, questionStats, standardStats, adminsFor, total, yearOf,
  latestWithResults: cls => adminsFor(MY_SCHOOL, cls).find(a => stats(a.students, a.form).scored),
  resultsHref: (cls, fid, tab) => 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: cls, form: fid, ...(tab ? {tab} : {})})};
 if (!MOUNT) return;

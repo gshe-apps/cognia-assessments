@@ -86,13 +86,17 @@
   <section class="ref-section" id="buttons">
     <h2 class="text-heading">Buttons</h2>
     <div class="ref-stack">
-      <p class="text-body-small text-muted-foreground"><code>.btn</code> solid, <code>.btn-outline</code>, <code>.btn-ghost</code>, <code>.btn-destructive</code>. Use <code>.btn-lg</code> (48px) by default.</p>
+      <p class="text-body-small text-muted-foreground"><code>.btn</code> solid, <code>.btn-outline</code>, <code>.btn-ghost</code>, <code>.btn-destructive</code>, <code>.btn-secondary</code>. Use <code>.btn-lg</code> (48px) by default.</p>
       <div class="ref-row">
         <button class="btn btn-lg">Save changes</button>
         <button class="btn btn-outline btn-lg">Cancel</button>
         <button class="btn btn-ghost btn-lg">Learn more</button>
         <button class="btn btn-destructive btn-lg">Delete record</button>
+        <button class="btn btn-secondary btn-lg">Create test</button>
+        <button class="btn btn-secondary btn-sm btn-pill">Equivalent fractions</button>
+        <button class="btn btn-link">Change class</button>
       </div>
+      <div class="search search-bar" role="search"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="search-input" type="search" placeholder="Search items, tests or learners" aria-label="Search items, tests or learners"><span class="kbd-group" aria-hidden="true"><kbd class="kbd">Ctrl</kbd><kbd class="kbd">K</kbd></span><button class="btn btn-secondary btn-lg">Create test</button></div>
       <div class="ref-row">
         <button class="btn btn-lg"><svg><use href="#i-plus"/></svg>Add item</button>
         <button class="btn btn-outline btn-lg">Continue<svg><use href="#i-arrow"/></svg></button>
@@ -128,12 +132,20 @@
         <div class="card-header"><h3 class="card-title">Themed</h3><p class="card-description">Selected or highlighted.</p></div>
         <div class="card-content text-body-small">Re-skins with the product theme.</div>
       </div>
+      <div class="card card-themed-solid">
+        <div class="card-header"><h3 class="card-title">Solid themed</h3><p class="card-description">The one highlighted card in a set.</p></div>
+        <div class="card-footer"><button class="btn btn-inverse btn-sm">Create test</button></div>
+      </div>
       <a class="card-link" href="#cards">
         <div class="card">
           <div class="card-header"><h3 class="card-title">Clickable</h3><p class="card-description">The whole card is a link.</p></div>
           <div class="card-content text-body-small">Lifts to a medium shadow on hover.</div>
         </div>
       </a>
+      <article class="card card-banded">
+        <div class="card-band tint-blue"><span class="font-semibold">6.NS.C.6</span><span>Multiple choice</span></div>
+        <div class="card-content text-body-small">Banded: a tinted strip for the card's key and kind.</div>
+      </article>
       <div class="card card-ghost">
         <div class="card-header"><h3 class="card-title">Ghost</h3><p class="card-description">Always used for graph cards.</p></div>
         <div class="card-content"><span class="icon-accent"><svg class="icon"><use href="#i-chart"/></svg></span></div>
@@ -196,8 +208,15 @@
     </div>
   </section>
 
+  <section class="ref-section" id="floating-bar">
+    <h2 class="text-heading">Floating action bar</h2>
+    <p class="text-body-small text-muted-foreground">Fixed to the bottom centre while something is selected (shown in place here). Ghost buttons follow .on-dark; the action is Inverse.</p>
+    <section class="card card-floating on-dark" style="position:static;transform:none" aria-label="Selected items"><span class="text-body-base font-semibold">2 items selected</span><button class="btn btn-ghost" type="button">Clear</button><button class="btn btn-inverse" type="button">Create test</button></section>
+  </section>
+
   <section class="ref-section" id="search">
     <h2 class="text-heading">Search input</h2>
+    <div class="search search-bar" role="search"><span class="search-bar-lead"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg><label class="sr-only" for="ref-mode">Search by</label><select class="select select-inline" id="ref-mode"><option>Intent</option><option>Keywords</option></select></span><input class="input search-input" type="search" placeholder="Describe what you want to assess" aria-label="Describe what you want to assess"><span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><span class="tooltip" role="tooltip">Clear search</span></span><button class="btn btn-lg" type="submit">Find items</button></div>
     <p class="text-body-small text-muted-foreground">A normal input with round corners, a white fill, no border, no shadow, the search icon on the left and a clear button once there is a value. Large (48px) by default, medium (40px) in toolbars, small (32px) in compact panels.</p>
     <div class="ref-grid-2">
       <div class="ref-stack"><div class="search search-lg search-ai" role="search"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="input search-input" type="search" aria-label="Ask a question or search" placeholder="Ask a question or search"><span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><span class="tooltip" role="tooltip">Clear search</span></span><span class="tooltip-wrap search-action"><button class="btn btn-ghost btn-icon btn-sm" type="submit" aria-label="Ask Cognia AI"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/><path d="M20 3v4"/><path d="M22 5h-4"/><path d="M4 17v2"/><path d="M5 18H3"/></svg></button><span class="tooltip" role="tooltip">Ask Cognia AI</span></span></div><div class="search search-md" role="search"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="input search-input" type="search" aria-label="Search schools" placeholder="Search schools" value="Baldwin"><span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><span class="tooltip" role="tooltip">Clear search</span></span></div><div class="search search-sm" role="search"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="input search-input" type="search" aria-label="Search learners" placeholder="Search learners"><span class="tooltip-wrap search-clear"><button class="btn btn-ghost btn-icon btn-sm" type="button" aria-label="Clear search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button><span class="tooltip" role="tooltip">Clear search</span></span></div></div>
@@ -263,6 +282,8 @@
 
     <h2 class="text-heading">Empty state</h2>
     <div class="card"><div class="empty-state"><p>No results found.</p><button class="btn btn-lg">Add record</button></div></div>
+    <div class="empty-state empty-state-hero"><div class="empty-tiles" aria-hidden="true"><span class="empty-tile tint-purple"></span><span class="empty-tile tint-blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span><span class="empty-tile tint-green"></span></div><h3 class="empty-title">Find your first questions</h3><p>First visit: describe what you want to assess, or browse the library.</p><div class="empty-actions"><button class="btn btn-outline btn-lg" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>Write your own</button><button class="btn btn-lg" type="button">Browse library</button></div></div>
+    <div class="card"><div class="card-content" style="display:flex;gap:16px;align-items:flex-start"><span class="icon-chip tint-purple" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg></span><span><span class="text-body-base font-semibold" style="display:block">Tip card with an icon chip</span><span class="text-body-small text-muted-foreground">Tints: purple, blue, green and orange.</span></span></div></div>
   </section>
 
   <section class="ref-section" id="overlays">
@@ -327,6 +348,7 @@
           <div class="button-group" role="group" aria-label="Navigate"><button class="btn btn-outline">Previous</button><button class="btn btn-outline">Next</button></div>
           <div class="button-group button-group-segmented" role="group" aria-label="Item order"><button class="btn btn-ghost" aria-pressed="true">As created</button><button class="btn btn-ghost" aria-pressed="false">Shuffle</button></div>
           <div class="tabs-list tabs-list-secondary" role="group" aria-label="Attempts"><button class="tab" aria-pressed="true">1</button><button class="tab" aria-pressed="false">2</button><button class="tab" aria-pressed="false">3</button></div>
+          <div class="tabs-list tabs-list-vertical" role="group" aria-label="Grade"><button class="tab" aria-pressed="false">Grade 5</button><button class="tab" aria-pressed="true">Grade 6</button><button class="tab" aria-pressed="false">Grade 7</button></div>
           <button class="toggle" aria-pressed="true" aria-label="Bold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/></svg></button>
           <button class="toggle toggle-outline" aria-pressed="false">Show answers</button>
           <div class="tabs-list" role="group" aria-label="View"><button class="tab" aria-pressed="true">Week</button><button class="tab" aria-pressed="false">Month</button></div>

@@ -1161,6 +1161,7 @@ a.dialog-list-item:focus-visible { outline: 2px solid var(--ring); outline-offse
 .progress-destructive .progress-indicator { background-color: var(--destructive); }
 .progress-inverse { background-color: color-mix(in srgb, var(--primary-foreground) 30%, transparent); }
 .progress-inverse .progress-indicator { background-color: var(--primary-foreground); }
+.progress-accent .progress-indicator { background-color: var(--accent-300); }
 .progress-ring { --ring-tone: var(--muted-foreground); position: relative; display: inline-grid; place-items: center; flex: none; width: 40px; height: 40px; }
 .progress-ring > svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .progress-ring circle { fill: none; stroke-width: 3; }

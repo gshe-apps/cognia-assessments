@@ -91,56 +91,54 @@
   const mode = st.dist.indexOf(peak), days5 = Array.from({length: 5}, (_, i) => iso(new Date(today.getTime() + (i - wd) * 864e5)));
   const upcoming = C.sessions.filter(s => s.status === 'scheduled' && s.date >= C.today).slice(0, 3);
   const nextLabel = next ? (next.date === C.today ? 'today' : fmt(next.date, {weekday: 'short', month: 'short', day: 'numeric'})) : '';
-  const face = i => `<span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i};--portrait-row:${i % 2}"></span>`;
+  const live = C.sessions.find(s => s.date === C.today && s.status === 'scheduled'), liveN = live ? (live.submitted || 0) : 0, liveOf = live ? live.learners : 0;
+  const ahead = C.sessions.filter(s => s.status === 'scheduled' && s.date > C.today && s.date <= iso(new Date(today.getTime() + 7 * 864e5))).slice(0, 3);
+  const missing = Math.max(0, st.assigned - st.submitted), awaiting = Math.max(0, st.submitted - st.scored);
+  const up = svg(ICON.up), bell = svg('<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>');
+  const face = i => `<span class="avatar asf-face ovx-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i};--portrait-row:${i % 2}"></span>`;
+  const ring = p => `<svg class="ovx-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" pathLength="100" class="ovx-ring-track"/><circle cx="24" cy="24" r="19" pathLength="100" class="ovx-ring-fill" style="stroke-dasharray:${p} 100"/></svg>`;
+  const tile = (tone, href, label, value, line, side) => `<a class="card ovx-tile ovx-tone-${tone}" href="${esc(href)}"><span class="ovx-tile-copy"><span class="text-body-small font-semibold">${label}</span><strong class="text-heading font-semibold">${value}</strong><span class="ovx-meta text-body-small">${line}</span></span><span class="ovx-tile-side">${side}</span><span class="ovx-tile-go">${up}</span></a>`;
+  const seg = (n, cls) => n ? `<div class="ovx-seg-part ${cls}" style="flex-grow:${n}"></div>` : '';
   host.innerHTML = `
   <div class="ovx-tiles">
-   <article class="card card-themed-solid ovx-tile">
-    <span class="ovx-tile-head"><span class="text-body-base">To score</span><span class="ovx-flag text-body-small font-semibold"><span class="chart-swatch" style="--swatch: var(--warning)" aria-hidden="true"></span>Needs you</span></span>
-    <span class="ovx-tile-body"><span class="ovx-tile-value"><strong class="text-heading font-semibold">${st.pending} ${st.pending === 1 ? 'response' : 'responses'}</strong><span class="asf-faces" aria-hidden="true">${[0, 3].slice(0, Math.max(1, st.aw)).map(face).join('')}</span></span>
-     <span class="ovx-meta text-body-base"><span>${esc(form.title)}</span>${pendQ >= 0 ? `<span>Q${pendQ + 1}</span>` : ''}</span></span>
-    <a class="btn btn-inverse btn-lg ovx-wide" href="${esc(res('', {score: 1}))}">Score now ${arrow}</a>
-   </article>
-   <article class="card ovx-tile">
-    <span class="ovx-tile-head"><span class="text-body-base">This week</span><a class="icon-chip tint-blue" href="CAP-T03-Assessments.dc.html" aria-label="Open the calendar">${svg(ICON.cal)}</a></span>
-    <span class="ovx-tile-body"><strong class="text-heading font-semibold">${week.length} scheduled</strong>
-     ${next ? `<span class="ovx-meta text-body-base text-muted-foreground"><span>Next: ${nextLabel}</span><span>${hm(next.start)}</span></span>` : '<span class="text-body-base text-muted-foreground">Nothing else this week</span>'}</span>
-    <div class="ovx-week" role="list" aria-label="This week">${days5.map(d => { const has = C.sessions.some(s => s.date === d && s.status === 'scheduled'); return `<a role="listitem" class="ovx-wk${d === C.today ? ' is-today' : ''}" href="CAP-T03-Assessments.dc.html" aria-label="${fmt(d, {weekday: 'long', month: 'long', day: 'numeric'})}${has ? ', session scheduled' : ''}"><span class="text-body-small">${fmt(d, {weekday: 'narrow'})}</span><strong class="text-body-base font-semibold">${DAY(d).getDate()}</strong><span class="ovx-wk-dot${has ? ' on' : ''}" aria-hidden="true"></span></a>`; }).join('')}</div>
-   </article>
-   <article class="card ovx-tile">
-    <span class="ovx-tile-head"><span class="text-body-base">New results</span><span class="icon-chip" aria-hidden="true">${svg(ICON.chart)}</span></span>
-    <span class="ovx-tile-body"><strong class="text-heading font-semibold">1 assessment</strong>
-     <span class="ovx-meta text-body-base text-muted-foreground"><span>${esc(form.title)}</span><span>${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></span></span>
-    <div class="ovx-guide"><div class="ovx-guide-row text-body-small"><span class="text-muted-foreground">Fully scored</span><span class="font-semibold">${st.scored} of ${st.assigned}</span></div><div class="progress" role="progressbar" aria-label="Fully scored" aria-valuenow="${Math.round(100 * st.scored / st.assigned)}" aria-valuemin="0" aria-valuemax="100" style="--value: ${Math.round(100 * st.scored / st.assigned)}%"><div class="progress-indicator"></div></div>
-     <a class="btn btn-link ovx-link" href="${esc(res(''))}">View results ${arrow}</a></div>
-   </article>
+   ${tile(4, res('', {score: 1}), 'To score', st.pending, '<span>responses waiting</span>', `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>`)}
+   ${tile(3, 'CAP-T03-Assessments.dc.html', 'In progress', live ? `${liveN} of ${liveOf}` : '0', `<span>${esc(live ? live.title : 'Nothing running now')}</span>`, live ? ring(Math.round(100 * liveN / liveOf)) : '')}
+   ${tile(2, res('', {status: 'missing'}), 'Not submitted', missing, `<span>${missing === 1 ? 'learner' : 'learners'} to follow up</span>`, `<span class="icon-chip ovx-chip" aria-hidden="true">${bell}</span>`)}
+   ${tile(1, 'CAP-T21-AssessmentLibrary.dc.html?view=mine', 'Ready to assign', 1, '<span>saved test</span><span>Fractions check</span>', `<span class="icon-chip ovx-chip" aria-hidden="true">${svg(ICON.cal)}</span>`)}
   </div>
   <div class="ovx-main">
    <article class="card ovx-latest">
-    <header class="card-content ovx-head"><h2 class="text-body-base font-semibold">Latest results <span class="badge badge-secondary">${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></h2>
-     <a class="btn btn-link ovx-link" href="${esc(res(''))}">Open results ${arrow}</a></header>
+    <header class="ovx-band ovx-tone-4"><div class="ovx-band-copy"><p class="ovx-meta ovx-kicker text-body-small"><span>Latest results</span><span>${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></p>
+      <h2 class="text-heading font-semibold">${esc(form.title)}</h2><p class="ovx-meta text-body-small"><span>${esc(c)}</span><span>${esc(form.subject)}</span><span>${esc(admin.version || 'Version A')}</span></p></div>
+     <a class="btn btn-inverse" href="${esc(res(''))}">Open results ${arrow}</a></header>
     <div class="card-content ovx-latest-body">
-     <div class="ovx-latest-copy"><h3 class="text-heading font-semibold">${esc(form.title)}</h3>
-      <p class="ovx-meta text-body-base text-muted-foreground"><span>${esc(c)}</span><span>${esc(form.subject)}</span><span>${esc(admin.version || "Version A")}</span></p>
+     <div class="ovx-latest-copy">
       <dl class="ovx-stats">
-       <div><dt class="text-body-base text-muted-foreground">of points earned</dt><dd><strong class="text-heading font-semibold">${pct}%</strong></dd></div>
-       <div><dt class="text-body-base text-muted-foreground">average score</dt><dd><strong class="text-heading font-semibold">${(st.avg).toFixed(1)}</strong> <span class="text-body-base">of ${form.max}</span></dd></div>
-       <div><dt class="text-body-base text-muted-foreground">fully scored</dt><dd><strong class="text-heading font-semibold">${st.scored}</strong> <span class="text-body-base">of ${st.assigned}</span></dd></div>
-      </dl></div>
-     <figure class="ovx-dist"><figcaption class="text-body-small text-muted-foreground">Learners by points earned</figcaption>
-      <div class="ovx-bars" role="img" aria-label="${esc(st.dist.map((n, v) => `${n} learners earned ${v} points`).join(', '))}">${st.dist.map((n, v) => `<span class="ovx-bar-col">${v === mode ? `<span class="ovx-bar-n text-body-small font-semibold" aria-hidden="true">${n}</span>` : ''}<span class="chart-bar ${v === mode ? 'chart-bar-current' : 'chart-bar-muted'} ovx-bar" style="--h:${Math.round(100 * n / peak)}"></span></span>`).join('')}</div>
+       <div><dd><strong class="text-heading font-semibold">${pct}%</strong></dd><dt class="text-body-small text-muted-foreground">of points earned</dt></div>
+       <div><dd><strong class="text-heading font-semibold">${(st.avg).toFixed(1)}</strong> <span class="text-body-small text-muted-foreground">of ${form.max}</span></dd><dt class="text-body-small text-muted-foreground">average score</dt></div>
+       <div><dd><strong class="text-heading font-semibold">${st.scored}</strong> <span class="text-body-small text-muted-foreground">of ${st.assigned}</span></dd><dt class="text-body-small text-muted-foreground">fully scored</dt></div>
+      </dl>
+      <div class="ovx-completion"><div class="ovx-guide-row text-body-small"><span class="font-semibold">Completion</span><span class="text-muted-foreground">${st.assigned} assigned</span></div>
+       <div class="ovx-seg" role="img" aria-label="${st.scored} fully scored, ${awaiting} awaiting scoring, ${missing} not submitted">${seg(st.scored, 'is-scored')}${seg(awaiting, 'is-awaiting')}${seg(missing, 'is-missing')}</div>
+       <ul class="ovx-legend text-body-small text-muted-foreground" role="list"><li><span class="chart-swatch" style="--swatch: var(--accent-300)" aria-hidden="true"></span><strong class="font-semibold">${st.scored}</strong> fully scored</li><li><span class="chart-swatch" style="--swatch: var(--accent-200)" aria-hidden="true"></span><strong class="font-semibold">${awaiting}</strong> awaiting scoring</li><li><span class="chart-swatch" style="--swatch: var(--secondary)" aria-hidden="true"></span><strong class="font-semibold">${missing}</strong> not submitted</li></ul></div>
+     </div>
+     <figure class="ovx-dist"><figcaption class="text-body-small text-muted-foreground">Learners by points earned (scored only)</figcaption>
+      <div class="ovx-bars" role="img" aria-label="${esc(st.dist.map((n, v) => `${n} learners earned ${v} points`).join(', '))}">${st.dist.map((n, v) => `<span class="ovx-bar-col">${v === mode ? `<span class="ovx-bar-n text-body-small font-semibold" aria-hidden="true">${n}</span>` : ''}<span class="chart-bar ${v === mode ? 'chart-bar-current' : 'chart-bar-soft'} ovx-bar" style="--h:${Math.max(3, Math.round(100 * n / peak))}"></span></span>`).join('')}</div>
       <div class="ovx-axis text-body-small text-muted-foreground" aria-hidden="true">${st.dist.map((_, v) => `<span>${v}</span>`).join('')}</div></figure>
     </div>
-    ${ins ? `<div class="card-content ovx-insight"><span class="icon-chip tint-orange" aria-hidden="true">${svg(ICON.bulb)}</span><p class="text-body-base"><strong class="font-semibold">${ins.students.length} of ${st.scored} learners selected ${esc(opt)} on Q${ins.qi + 1}.</strong> <span class="text-muted-foreground">Consider reviewing their responses.</span></p>
+    ${ins ? `<div class="ovx-insight"><span class="icon-chip ovx-chip" aria-hidden="true">${svg(ICON.bulb)}</span><p class="text-body-small"><strong class="font-semibold">${ins.students.length} of ${st.scored} learners selected ${esc(opt)} on Q${ins.qi + 1}.</strong> <span class="text-muted-foreground">Consider reviewing their responses.</span></p>
      <a class="btn btn-link ovx-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">Show me where ${arrow}</a></div>` : ''}
    </article>
    <article class="card ovx-next">
-    <header class="card-content ovx-head"><h2 class="text-body-base font-semibold">Up next</h2><a class="btn btn-link ovx-link" href="CAP-T03-Assessments.dc.html">Calendar ${arrow}</a></header>
-    <ul class="card-content ovx-days">${upcoming.map(s => `<li class="ovx-day">
-     <span class="ovx-date${s.date === C.today ? ' is-today' : ''}"><span class="text-body-small">${fmt(s.date, {weekday: 'short'})}</span><strong class="text-body-base font-semibold">${DAY(s.date).getDate()}</strong></span>
+    <header class="ovx-band ovx-tone-1"><div class="ovx-band-copy"><p class="ovx-kicker text-body-small">Up next</p><h2 class="text-heading font-semibold">${ahead.length} scheduled</h2><p class="text-body-small text-muted-foreground">Next 7 days</p></div></header>
+    <ul class="card-content ovx-days">${ahead.map((s, i) => `<li class="ovx-day">
+     <span class="ovx-date${i === 0 ? ' is-next' : ''}"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'})}</span><strong class="text-heading font-semibold">${DAY(s.date).getDate()}</strong></span>
      <span class="ovx-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="ovx-meta text-body-small text-muted-foreground"><span>${hm(s.start)} – ${hm(s.end)}</span><span>${esc(s.cls)}</span></span></span>
-     ${s.date === C.today ? '<span class="ovx-today text-body-small font-semibold"><span class="chart-swatch" style="--swatch: var(--accent-300)" aria-hidden="true"></span>Today</span>' : '<span class="text-body-small text-muted-foreground">Scheduled</span>'}</li>`).join('')}</ul>
+     <a class="btn btn-outline btn-icon btn-sm btn-pill" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(s.id)}" aria-label="Open ${esc(s.title)}">${up}</a></li>`).join('')}</ul>
+    <div class="card-content ovx-next-foot"><a class="btn btn-link ovx-link" href="CAP-T03-Assessments.dc.html">View in Assign &amp; Schedule ${arrow}</a></div>
    </article>
   </div>`;
+
 
  }
  function apply() {

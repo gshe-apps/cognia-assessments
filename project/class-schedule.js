@@ -17,7 +17,7 @@
    S('2026-12-14', 'decimals', 'Decimals', 'completed', 540, 600, {standard: '6.NS.B.3'}),
    S('2026-12-15', 'exit-ticket', 'Exit ticket', 'completed', 840, 900, {standard: '6.NS.C.6', items: 3}),
    S('2026-12-03', 'integers-exit-ticket', 'Integers exit ticket', 'completed', 780, 840, {standard: '6.NS.C.7', items: 3}),
-   S('2026-12-17', 'equivalent-fractions', 'Equivalent fractions', 'scheduled', 600, 660, {standard: '6.NS.A.1'}),
+   S('2026-12-17', 'equivalent-fractions', 'Equivalent fractions', 'scheduled', 600, 660, {standard: '6.NS.A.1', submitted: 14}),
    S('2026-12-18', 'ratio-reasoning', 'Ratio reasoning', 'scheduled', 540, 600, {standard: '6.RP.A.3'}),
    S('2026-12-21', 'decimals-check', 'Decimals check', 'scheduled', 660, 720, {standard: '6.NS.B.3'}),
    S('2026-12-22', 'fractions-follow-up', 'Fractions follow-up', 'scheduled', 600, 660, {standard: '6.NS.C.6', items: 4})

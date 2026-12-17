@@ -75,12 +75,6 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
               <div class="ov-start-step-end ov-start-locked"><p class="text-body-small text-muted-foreground"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>Opens after step 2</p><span class="ov-start-slots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
             </div></li>
           </ol>
-          <div class="card"><div class="card-content ov-start-results">
-            <span class="item-media item-media-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg></span>
-            <div class="ov-start-results-copy"><h2 class="text-body-base font-semibold">Your results will show here</h2><p class="text-body-base text-muted-foreground">Results appear here as soon as learners submit.</p></div>
-            <span class="badge badge-secondary">No results yet</span>
-            <button type="button" class="btn btn-ghost ov-start-preview" data-worked-example aria-haspopup="dialog" aria-controls="first-worked-example">Preview an example<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button>
-          </div></div>
         </div>
       </section>
       <div class="ob-2 overview-focus-header"><div class="overview-title-group"><h1 class="text-heading font-semibold">Welcome, Sara</h1></div></div>
@@ -609,9 +603,7 @@ class Component extends DCLogic {
     const g=page.querySelector('[data-ov-find-grade]');if(g&&g.value!==String(saved.grade))g.value=String(saved.grade);
     const kbd=page.querySelector('[data-ov-kbd]'),mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);if(kbd&&mac&&kbd.textContent!=='⌘')kbd.textContent='⌘';
     const ex=page.querySelector('[data-ov-examples]'),t=topics[saved.subject]||[],list=[t[0],saved.cls,t[1],t[2]].filter(Boolean),sig=list.join('|');
-    if(ex&&ex.dataset.sig!==sig){ex.dataset.sig=sig;ex.innerHTML=list.map(x=>x===saved.cls
-      ?'<a class="btn btn-secondary btn-sm btn-pill" href="CAP-T11-Classes.dc.html?'+esc(new URLSearchParams({class:x}))+'">'+esc(x)+'</a>'
-      :'<button type="button" class="btn btn-secondary btn-sm btn-pill" data-ov-example="'+esc(x)+'">'+esc(x)+'</button>').join('')}
+    if(ex&&ex.dataset.sig!==sig){ex.dataset.sig=sig;ex.innerHTML=list.map(x=>{const intent=x===saved.cls?'Quick '+saved.subject.toLowerCase().replace(/^english language arts$/,'English language arts')+' check for '+x+' on what we covered this week':'Check whether '+saved.cls+' learners understand '+x.charAt(0).toLowerCase()+x.slice(1);return '<button type="button" class="btn btn-secondary btn-sm btn-pill" data-ov-example="'+esc(intent)+'">'+esc(x)+'</button>'}).join('')}
   }
 
   /* Search: a number finds that grade, a class code ("8B") finds that class, other words match the start of a word. */
@@ -657,7 +649,7 @@ class Component extends DCLogic {
   }
   document.addEventListener('click',e=>{
     const o=e.target.closest('[data-ov-picker-open]');if(o){openPicker(o);return}
-    const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');f.querySelector('#ov-start-q').value=ex.dataset.ovExample;f.requestSubmit();return}
+    const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;
     if(e.target===d||e.target.closest('[data-ov-picker-close]')){d.close();return}
     const g=e.target.closest('[data-ov-grade]');if(g){draft.grade=+g.dataset.ovGrade;renderPicker();d.querySelector('[data-ov-grade="'+draft.grade+'"]')?.focus();return}

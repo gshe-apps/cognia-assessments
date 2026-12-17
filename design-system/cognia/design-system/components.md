@@ -305,6 +305,8 @@ Tinted button `.btn-tinted` with a `.tint-*` class: a light status-tone fill wit
 
 Status dot `.badge-dot` on a badge: a small dot in the badge colour before its label. Hatched surface `.hatched`: fine diagonal lines for calendar days that hold no sessions.
 
+Card tiles `.empty-tiles-cards` on `.empty-tiles`: the three tiles become white mini cards (border, medium shadow) that preview the library: outer cards tilt and tuck behind a raised middle card holding an Icon chip. Fill them with `.empty-tile-label`, `.empty-tile-line` (`.is-short`, `.is-accent`), `.empty-tile-option` (`.is-on`).
+
 Floating empty state `.empty-state-floating` with `.empty-state-hero`: the hero sizes without the card background, so it floats on the page.
 
 Soft item `.item-soft`: a paler grey than `.item-muted` for items stacked inside a card, such as Learning priorities.

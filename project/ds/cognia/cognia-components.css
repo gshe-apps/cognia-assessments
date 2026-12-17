@@ -1240,6 +1240,24 @@ a.dialog-list-item:focus-visible { outline: 2px solid var(--ring); outline-offse
 .empty-tile:first-child:not(:only-child) { transform: rotate(-8deg) translateY(var(--space-1)); }
 .empty-tile:last-child:not(:only-child) { transform: rotate(8deg) translateY(var(--space-1)); }
 .empty-tile svg { width: 32px; height: 32px; color: inherit; }
+/* Card tiles (.empty-tiles-cards): the three tiles become white mini cards that preview what the library holds.
+   Outer cards tilt and tuck behind the raised middle card, which holds an .icon-chip. Inside a card:
+   .empty-tile-label (small muted caption), .empty-tile-line (grey skeleton bar, .is-short / .is-accent),
+   .empty-tile-option (radio dot plus line, .is-on fills it). */
+.empty-tiles-cards { gap: 0; }
+.empty-tiles-cards > .empty-tile { position: relative; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: var(--space-2); width: 112px; height: 148px; padding: var(--space-4) var(--space-3); border: 1px solid var(--border); background-color: var(--card); color: var(--foreground); box-shadow: var(--shadow-md); text-align: left; }
+.empty-tiles-cards > .empty-tile:first-child:not(:only-child) { transform: rotate(-8deg) translate(var(--space-4), var(--space-3)); }
+.empty-tiles-cards > .empty-tile:last-child:not(:only-child) { transform: rotate(8deg) translate(calc(-1 * var(--space-4)), var(--space-3)); }
+.empty-tiles-cards > .empty-tile:nth-child(2):not(:last-child) { z-index: 10; align-items: center; justify-content: center; gap: var(--space-4); transform: translateY(calc(-1 * var(--space-2))); }
+.empty-tiles-cards .icon-chip { width: 40px; height: 40px; }
+.empty-tiles-cards .icon-chip svg { width: 20px; height: 20px; }
+.empty-tile-label { font-size: var(--text-body-small); line-height: 1; color: var(--muted-foreground); }
+.empty-tile-line { display: block; inline-size: 100%; block-size: 6px; border-radius: var(--rounded-full); background-color: var(--secondary); }
+.empty-tile-line.is-short { inline-size: 60%; }
+.empty-tile-line.is-accent { background-color: var(--accent-100); }
+.empty-tile-option { display: flex; align-items: center; gap: var(--space-2); }
+.empty-tile-option::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: var(--rounded-full); border: 1px solid var(--border); background-color: var(--card); }
+.empty-tile-option.is-on::before { border-color: var(--accent-300); background-color: var(--accent-300); }
 .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-2); margin-top: var(--space-4); }
 
 /* Tints (components.md, Tints): pastel fills for illustration tiles, icon chips and card bands, mixed from existing

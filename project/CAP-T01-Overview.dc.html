@@ -654,7 +654,7 @@ class Component extends DCLogic {
       +'<span class="badge badge-secondary" aria-label="'+c.n+' learners">'+c.n+'</span><input class="radio" type="radio" name="ov-class" value="'+esc(c.name)+'"'+(c.name===draft.cls?' checked':'')+'></label></li>').join(''):'<li>'+none+'</li>';
     const ok=gs.length&&ss.length&&cs.length;
     d.querySelector('[data-ov-sum]').textContent=ok?draft.cls+', '+draft.subject:'Nothing matches your search';
-    d.querySelector('[data-ov-sum-meta]').textContent=ok?learners(draft)+' learners. Used to suggest tests. You can change this any time.':'Try a grade, a subject or a class such as 8B.';
+    d.querySelector('[data-ov-sum-meta]').textContent=ok?learners(draft)+' learners. Used to suggest assessments. You can change this any time.':'Try a grade, a subject or a class such as 8B.';
   }
   function openPicker(from){
     const d=document.getElementById('ov-class-picker');if(!d)return;

@@ -35,8 +35,9 @@
   return true;
  }
 
- function presetRoster(stamp, roster) {
-  try { sessionStorage.setItem(ROSTER, JSON.stringify({cls: roster.cls, learners: roster.learners, at: stamp})); } catch {}
+ // Tied to the staged assessment, so a later journey with another assessment gets the screen's own default class.
+ function presetRoster(stamp, roster, model = active()) {
+  try { sessionStorage.setItem(ROSTER, JSON.stringify({cls: roster.cls, learners: roster.learners, at: stamp, model})); } catch {}
  }
 
  window.capOverviewPresetRoster = presetRoster;

@@ -199,7 +199,7 @@
   if (kind === 'ready') {
    const rd = M.ready[0]; if (!rd || !window.capRestoreWork) return;
    e.preventDefault();
-   window.capOverviewPresetRoster?.('ready:' + rd.id, {cls: M.c, learners: window.capOverviewRoster?.(M.c, M.st.assigned) || []});
+   window.capOverviewPresetRoster?.('ready:' + rd.id, {cls: M.c, learners: window.capOverviewRoster?.(M.c, M.st.assigned) || []}, rd.model.active);
    window.capRestoreWork(rd.id, null, 'CAP-T08-AudienceDelivery.dc.html?roster=1');
    return;
   }

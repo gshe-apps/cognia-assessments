@@ -24,7 +24,9 @@
     try { preset = JSON.parse(sessionStorage.getItem('capAssignRosterV1') || 'null'); } catch {}
     let stored;
     try { stored = JSON.parse(localStorage.getItem(key)); } catch {}
-    if (followUp?.learners?.length || !preset?.learners?.length || !(new URLSearchParams(location.search).has('roster') || stored?.presetAt === preset.at)) preset = null;
+    let activeId = '';
+    try { activeId = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))?.active || ''; } catch {}
+    if (followUp?.learners?.length || !preset?.learners?.length || preset.model !== activeId || !(new URLSearchParams(location.search).has('roster') || stored?.presetAt === preset.at)) preset = null;
     if (preset) classes.unshift({ id: 'pre', name: preset.cls, students: preset.learners });
     // Profile photos for some learners, as on the Classes screen; everyone else shows initials.
     const photos = { 'Aiden Brooks': 'learner-jack-alfredo.png', 'Chloe Martin': 'learner-maria-gonzalez.png', 'Emma Lewis': 'learner-kathrine-benedict.png' };

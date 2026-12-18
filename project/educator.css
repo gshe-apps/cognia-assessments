@@ -7961,7 +7961,12 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .od-ep-more .icon { inline-size:var(--space-4); block-size:var(--space-4); }
 .od-ep-more:focus-visible { outline:2px solid var(--ring); outline-offset:2px; border-radius:var(--radius); }
 .od-ep-scheduled .dialog-footer { justify-content:flex-end; }
-@media(max-width:600px) { .od-ep-people { grid-template-columns:1fr; } .od-ep-when { flex-direction:column; align-items:flex-start; gap:var(--space-3); } .od-ep-when-rule { display:none; } }
+/* 18 Dec: a session in progress (Overview In progress) adds a progress bar and a status per learner. */
+.od-ep-live .od-ep-when { flex-wrap:wrap; }
+.od-ep-live .od-ep-when > .progress { order:1; flex-basis:100%; }
+.od-ep-live .od-ep-people { grid-template-columns:repeat(2, minmax(0,1fr)); }
+.od-ep-live .od-ep-person .badge { margin-inline-start:auto; }
+@media(max-width:600px) { .od-ep-people, .od-ep-live .od-ep-people { grid-template-columns:1fr; } .od-ep-when { flex-direction:column; align-items:flex-start; gap:var(--space-3); } .od-ep-when-rule { display:none; } }
 /* 30 Nov: Results views (Overview, Classes, Learners). Layout only. */
 .rh-toolbar { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-4); }
 .rh-panel { display:grid; gap:var(--space-12); min-width:0; }
@@ -12350,30 +12355,36 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-view="summar
 .ovx-day { gap:var(--space-4); }
 .ovx-day:first-child { padding-block-start:var(--space-1); }
 .ovx-today { display:inline-flex; align-items:center; gap:var(--space-2); }
-.ovx-stats dt { white-space:nowrap; }
 /* 17 Dec: returning Overview, third designer pass (tinted tiles, banded cards). */
 .ovx-tone-4 { --ovx-bg:var(--accent-400); --ovx-fg:var(--primary-foreground); }
 .ovx-tone-3 { --ovx-bg:var(--accent-300); --ovx-fg:var(--primary-foreground); }
 .ovx-tone-2 { --ovx-bg:var(--accent-200); --ovx-fg:var(--primary-foreground); }
 .ovx-tone-1 { --ovx-bg:var(--accent-100); --ovx-fg:var(--foreground); }
 .ovx-tone-4, .ovx-tone-3, .ovx-tone-2, .ovx-tone-1 { background-color:var(--ovx-bg); color:var(--ovx-fg); background-image:repeating-radial-gradient(circle at 100% 0, transparent 0 18px, color-mix(in srgb, var(--ovx-fg) 12%, transparent) 18px 19px); background-repeat:no-repeat; background-size:60% 100%; background-position:100% 0; }
+/* 18 Dec: Overview hierarchy (handover). To score is the one dark tile, the other tiles are soft lavender, Latest results
+   has a light lavender band and Up next stays white. The arcs are their own layer at 15%, so text and fills keep full strength. */
+.ovx-tone-dark { --ovx-bg:var(--accent-400); --ovx-fg:var(--primary-foreground); --ovx-sub:var(--accent-100); --ovx-arc:var(--primary-foreground); }
+.ovx-tone-soft { --ovx-bg:color-mix(in srgb, var(--accent-100) 35%, var(--card)); --ovx-fg:var(--foreground); --ovx-sub:var(--muted-foreground); }
+.ovx-tone-band { --ovx-bg:var(--accent-100); --ovx-fg:var(--foreground); --ovx-arc:var(--accent-300); }
+.ovx-tone-dark, .ovx-tone-soft, .ovx-tone-band { background-color:var(--ovx-bg); color:var(--ovx-fg); }
+.ovx-deco { --ovx-arcs:repeating-radial-gradient(circle at 100% 0, transparent 0 18px, color-mix(in srgb, var(--ovx-arc) 15%, transparent) 18px 20px); background-image:var(--ovx-arcs); background-size:60% 100%; background-position:100% 0; background-repeat:no-repeat; }
 .ovx-tiles { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--space-3); }
 .ovx-tile { position:relative; display:flex; flex-direction:row; align-items:flex-end; justify-content:space-between; gap:var(--space-3); min-block-size:132px; padding:var(--space-4) var(--space-4) var(--space-6); color:var(--ovx-fg); text-decoration:none; overflow:hidden; }
-.ovx-tile:hover { background-image:repeating-radial-gradient(circle at 100% 0, transparent 0 18px, color-mix(in srgb, var(--ovx-fg) 12%, transparent) 18px 19px), linear-gradient(var(--hover-overlay), var(--hover-overlay)); }
+.ovx-tile:hover { background-image:linear-gradient(var(--hover-overlay), var(--hover-overlay)); }
+.ovx-tile:active { background-image:linear-gradient(var(--hover-overlay), var(--hover-overlay)), linear-gradient(var(--hover-overlay), var(--hover-overlay)); }
+.ovx-tone-dark.ovx-tile:is(:hover, :active) { background-image:var(--ovx-arcs, none), linear-gradient(var(--hover-overlay-inverse), var(--hover-overlay-inverse)); background-size:60% 100%, 100% 100%; background-position:100% 0, 0 0; }
 .ovx-tile :is(span, strong) { color:inherit; }
-.ovx-tile-copy { display:flex; flex-direction:column; gap:var(--space-1); align-self:stretch; justify-content:space-between; }
+.ovx-tile-copy { min-inline-size:0; display:flex; flex-direction:column; gap:var(--space-1); align-self:stretch; justify-content:space-between; }
 .ovx-tile-copy > strong { margin-block-start:var(--space-4); }
-.ovx-tile-copy .ovx-meta { opacity:.85; }
+.ovx-tile-copy .ovx-meta { color:var(--ovx-sub); }
 .ovx-tile-side { display:flex; align-items:center; }
 .ovx-tile-go { position:absolute; inset-block-start:var(--space-4); inset-inline-end:var(--space-4); display:inline-flex; }
 .ovx-tile-go svg { inline-size:var(--space-4); block-size:var(--space-4); }
-.ovx-faces .ovx-face { inline-size:var(--space-10); block-size:var(--space-10); outline:2px solid var(--ovx-bg); }
-.ovx-ring { inline-size:var(--space-12); block-size:var(--space-12); transform:rotate(-90deg); }
-.ovx-ring circle { fill:none; stroke-width:5; }
-.ovx-ring-track { stroke:color-mix(in srgb, var(--primary-foreground) 25%, transparent); }
-.ovx-ring-fill { stroke:var(--primary-foreground); stroke-linecap:round; }
+.ovx-faces .ovx-face { inline-size:var(--space-8); block-size:var(--space-8); outline:2px solid var(--ovx-bg); }
+.ovx-ring { --ring-tone:var(--accent-300); inline-size:var(--space-10); block-size:var(--space-10); }
 .ovx-chip { inline-size:var(--space-10); block-size:var(--space-10); border-radius:var(--radius-xl); background-color:var(--card); color:var(--foreground); }
-.ovx-tone-2 .ovx-chip { background-color:color-mix(in srgb, var(--primary-foreground) 22%, transparent); color:var(--primary-foreground); }
+.ovx-tone-dark .ovx-chip { background-color:color-mix(in srgb, var(--primary-foreground) 16%, transparent); color:var(--primary-foreground); }
+.ovx-tile-side { gap:var(--space-3); }
 .ovx-chip svg { inline-size:var(--space-4); block-size:var(--space-4); }
 .ovx-main { grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:var(--space-3); align-items:stretch; }
 .ovx-latest, .ovx-next { display:flex; flex-direction:column; overflow:hidden; padding:0; gap:0; }
@@ -12401,10 +12412,16 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-view="summar
 .ovx-insight { display:flex; align-items:center; gap:var(--space-3); margin:0 var(--space-6) var(--space-6); padding:var(--space-3) var(--space-4); border:0; border-radius:var(--radius-lg); background-color:var(--accent-100); }
 .ovx-insight p { flex:1; margin:0; }
 .ovx-insight .ovx-chip { inline-size:var(--space-8); block-size:var(--space-8); border-radius:var(--radius); }
-.ovx-days { display:grid; gap:0; padding:var(--space-2) var(--space-6); }
-.ovx-day { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-4) 0; }
+.ovx-days { display:grid; gap:0; padding:0 var(--space-6); }
+.ovx-day { display:block; padding:0; }
 .ovx-day + .ovx-day { border-block-start:1px solid var(--border); }
-.ovx-day:first-child { padding-block-start:var(--space-4); }
+.ovx-day:first-child { padding-block-start:0; }
+.ovx-day-link { display:flex; align-items:center; gap:var(--space-4); padding-block:var(--space-4); color:inherit; text-decoration:none; }
+.ovx-day-link:hover .ovx-day-copy > :first-child { text-decoration:underline; }
+.ovx-day-link:focus-visible { outline:2px solid var(--ring); outline-offset:2px; border-radius:var(--radius); }
+.ovx-day-go { display:inline-flex; flex:none; color:var(--muted-foreground); }
+.ovx-day-go svg { inline-size:var(--space-4); block-size:var(--space-4); }
+.ovx-next .ovx-band { padding-block-end:var(--space-2); }
 .ovx-day-copy { display:grid; flex:1; gap:var(--space-1); }
 .ovx-date { inline-size:var(--space-12); block-size:var(--space-12); border-radius:var(--radius-lg); background-color:color-mix(in srgb, var(--accent-100) 50%, var(--card)); color:var(--foreground); gap:0; }
 .ovx-date > span { color:var(--foreground); }
@@ -12412,6 +12429,7 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-view="summar
 .ovx-date.is-next > span { color:var(--primary-foreground); }
 .ovx-next-foot { margin-block-start:auto; padding:0 var(--space-6) var(--space-6); }
 @media (max-width:1100px) { .ovx-tiles { grid-template-columns:repeat(2, minmax(0, 1fr)); } .ovx-main, .ovx-latest-body { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width:640px) { .ovx-tiles { grid-template-columns:minmax(0, 1fr); } .ovx-band, .ovx-insight { flex-wrap:wrap; } .ovx-insight p { flex:1 1 200px; } }
 /* 17 Dec: Results tabs (Learners, Questions, Evidence by standard, History) from the designer mock-ups. */
 html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .ev-report { display:none; }
 .rx-head { align-items:center; }
@@ -13172,3 +13190,16 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 /* 18 Dec: Create test → Continue opens the new booklet; leave room so the floating step bar never covers the pages. */
 .rj-details.bv2-booklet:not(.booklet-modal-preview) { padding-block-end:calc(var(--space-16) * 2); }
 .rj-details.bv2-booklet .bv2-stats dd { white-space:nowrap; }
+
+/* 18 Dec 2026: Assign & Schedule inside an Overview dialog (overview-assign.js). The embedded screens drop their
+   app shell; the dialog fills the viewport so the two-column assign screen keeps its layout. */
+:root[data-cap-embed] :is(.shell-header, .shell-footer, .results-user-switch, .tf-step-heading) { display:none; }
+.ov-assign-dialog { inline-size:min(1280px, calc(100vw - var(--space-8))); block-size:calc(100dvh - var(--space-8)); max-inline-size:none; max-block-size:none; padding-block-end:0; gap:var(--space-2); }
+.ov-assign-frame { flex:1; inline-size:100%; min-block-size:0; border:0; }
+
+/* 18 Dec 2026: Overview Not submitted dialog (overview-returning.js). */
+.ovx-dialog { inline-size:min(560px, calc(100vw - var(--space-8))); max-block-size:calc(100dvh - var(--space-8)); }
+.ovx-facts { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-4); margin:0; }
+.ovx-facts dd { margin:0; }
+.ovx-dialog .item-group { margin:0; padding:0; }
+@media (max-width:640px) { .ovx-facts { grid-template-columns:minmax(0, 1fr); } }

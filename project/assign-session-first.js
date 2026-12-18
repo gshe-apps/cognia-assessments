@@ -19,6 +19,13 @@
     // 14 Dec: in the Results follow-up flow, the follow-up's learners come first as their own class, all preselected.
     const followUp = (() => { try { return sessionStorage.getItem('capFollowUpFlowV1') === '1' ? JSON.parse(localStorage.getItem('capFollowUpV1') || 'null') : null; } catch { return null; } })();
     if (followUp?.learners?.length) classes.unshift({ id: 'fu', name: followUp.cls || 'Follow-up learners', students: followUp.learners });
+    // 18 Dec: Overview opens this screen (?roster=1) with its class or learners already picked (capAssignRosterV1 {cls, learners, at}).
+    let preset = null;
+    try { preset = JSON.parse(sessionStorage.getItem('capAssignRosterV1') || 'null'); } catch {}
+    let stored;
+    try { stored = JSON.parse(localStorage.getItem(key)); } catch {}
+    if (followUp?.learners?.length || !preset?.learners?.length || !(new URLSearchParams(location.search).has('roster') || stored?.presetAt === preset.at)) preset = null;
+    if (preset) classes.unshift({ id: 'pre', name: preset.cls, students: preset.learners });
     // Profile photos for some learners, as on the Classes screen; everyone else shows initials.
     const photos = { 'Aiden Brooks': 'learner-jack-alfredo.png', 'Chloe Martin': 'learner-maria-gonzalez.png', 'Emma Lewis': 'learner-kathrine-benedict.png' };
     const students = classes.flatMap((c) => c.students.map((name, i) => ({ id: c.id + ':' + i, name, classId: c.id, support: c.id === '5a' && [1, 4].includes(i) })));
@@ -28,13 +35,13 @@
     try { tests = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))?.tests; } catch {}
     tests = tests?.length ? tests.map((t) => ({ id: t.id, title: t.title || 'Untitled test' })) : [{ id: 'test-1', title: 'Fractions check' }];
 
-    let data;
-    try { data = JSON.parse(localStorage.getItem(key)); } catch {}
+    let data = stored;
     if (followUp?.learners?.length && data?.followUpAt !== followUp.createdAt) data = null;
+    if (preset && data?.presetAt !== preset.at) data = null;
     if (!data || !Array.isArray(data.sessions) || !data.sessions.length || data.allocationVersion !== 1) {
-      const startClass = followUp?.learners?.length ? 'fu' : '5a', firstClass = students.filter((s) => s.classId === startClass).map((s) => s.id);
+      const startClass = followUp?.learners?.length ? 'fu' : preset ? 'pre' : '5a', firstClass = students.filter((s) => s.classId === startClass).map((s) => s.id);
       data = {
-        allocationVersion: 1, classId: startClass, classIds: [startClass], recipients: firstClass, followUpAt: followUp?.learners?.length ? followUp.createdAt : undefined,
+        allocationVersion: 1, classId: startClass, classIds: [startClass], recipients: firstClass, followUpAt: followUp?.learners?.length ? followUp.createdAt : undefined, presetAt: preset?.at,
         sessions: [{ id: 'session-1', name: 'Session 1', opens: today + 'T09:00', due: today + 'T15:00', customRecipients: true, recipients: firstClass }],
         attempts: '1', time: 'None', accommodations: false,
       };

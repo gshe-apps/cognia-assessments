@@ -155,9 +155,7 @@
     return {intent:next, sentence, missing, note};
   }
   // The suggestion box markup, shared by Tests and Test setup (Items renders the same structure from its template).
-  const suggestHtml = (s, esc) => '<div class="alert alert-info cap-intent-suggest" role="status"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>'
-    + '<div class="alert-title">Suggested intent</div><div class="alert-description ib-alert-body"><p class="text-body-small font-semibold">' + esc(s.sentence) + '</p><p class="text-body-small">' + esc(s.note) + '</p>'
-    + '<div class="ib-inline-actions"><button type="button" class="btn btn-sm" data-use-suggestion>Use this</button><button type="button" class="btn btn-ghost btn-sm" data-dismiss-suggestion>Dismiss</button></div></div></div>';
+  const suggestHtml = (s, esc) => '<div class="cap-suggest-line" role="status"><span class="text-body-small text-muted-foreground">Try</span><span class="text-body-small font-semibold cap-suggest-text">' + esc(s.sentence) + '</span><span class="cap-suggest-acts"><button type="button" class="btn btn-ghost btn-sm" data-use-suggestion>Use this</button><button type="button" class="btn btn-ghost btn-sm" data-dismiss-suggestion>Dismiss</button></span></div>';
 
   const placeholder = 'For example: Grade 5 maths, do my learners understand equivalent fractions?';
   // 9 Dec 2026: a fuller coverage profile for a test against an intent: the standards it matches, each focus area with

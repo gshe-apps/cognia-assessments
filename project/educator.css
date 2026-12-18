@@ -13109,7 +13109,6 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 .cap-intent-pill svg { inline-size:var(--space-4); block-size:var(--space-4); stroke:var(--accent-300); }
 .tests-discovery-page .cap-test-tiles:has(.cap-tcard) { grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--space-4); }
 .tests-discovery-page .cap-test-tiles > li > .card.cap-tcard { display:flex; flex-direction:column; gap:0; padding:0; overflow:hidden; }
-.cap-tcard.is-top { outline:2px solid var(--accent-300); outline-offset:-2px; }
 .cap-tcard-band { position:relative; display:grid; gap:var(--space-3); padding:var(--space-4) var(--space-4) var(--space-4) var(--space-5, 20px); background-color:color-mix(in srgb, var(--accent-100) 65%, var(--card)); }
 .cap-tcard-band::before { content:""; position:absolute; inset:0; background-image:repeating-radial-gradient(circle at 135% 50%, transparent 0 34px, var(--card) 34px 36px); opacity:0.15; pointer-events:none; }
 .cap-tcard.is-weak .cap-tcard-band { background-color:color-mix(in srgb, var(--accent-100) 30%, var(--secondary)); }
@@ -13140,7 +13139,6 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 @media (max-width: 1279px) { .tests-discovery-page .cap-test-tiles:has(.cap-tcard) { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 1023px) { .tests-discovery-page .cap-test-tiles:has(.cap-tcard) { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) { .tests-discovery-page .cap-test-tiles:has(.cap-tcard) { grid-template-columns:minmax(0, 1fr); } }
-.cap-tcard.is-top { outline-offset:0; }
 .cap-find-search .cap-intent-pill { position:absolute; inset-block-start:50%; inset-inline-end:var(--space-12, 48px); transform:translateY(-50%); }
 .cap-find-search:has(.cap-intent-pill) .search-input { padding-inline-end:calc(var(--space-16, 64px) * 3); }
 /* Even cards: every row in the grid stretches, the title takes up to two lines and the footer sits at the bottom. */
@@ -13148,3 +13146,8 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 .tests-discovery-page .cap-test-tiles:has(.cap-tcard) > li > .card { flex:1; }
 .cap-tcard-copy h3 { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
 .cap-tcard-meta { flex-wrap:nowrap; overflow:hidden; white-space:nowrap; }
+/* 18 Dec: intent suggestions and cautions are one quiet line under the search bar, with Use this and Dismiss. */
+.cap-suggest-line { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-2); margin-block-start:var(--space-2); }
+.cap-suggest-text { min-inline-size:0; }
+.cap-suggest-acts { display:inline-flex; gap:var(--space-1); }
+.cap-suggest-acts .btn { font-weight:600; }

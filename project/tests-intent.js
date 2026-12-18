@@ -140,7 +140,7 @@
   // 3 and 4: recommended tests, the overall match summary and the evaluation panel.
   function recommended(list) {
     const i = intent(), r = E().rankTests(i, list);
-    const summary = r.matches.some(ev=>suitability(E().profile(i,ev.test)).ready) ? '' : `<div class="alert ${r.matches.length ? 'alert-warning' : 'alert-info'}" role="status">${icons.warn}<div class="alert-title">${r.matches.length ? 'Review suitability before choosing a test' : 'No test on this topic yet'}</div><div class="alert-description ib-alert-body"><p class="text-body-small">${esc(r.matches.length?"Focus coverage alone does not confirm suitability. Check the standard, evidence and required thinking.":r.summary)}</p><div class="ib-inline-actions">${r.matches.length ? `<button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(r.matches[0].test.id)}">Adapt the closest test</button>` : ''}<a class="btn btn-outline btn-sm" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find items</a><button type="button" class="btn btn-outline btn-sm" data-create-test data-intent-create>Create a new test</button><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Refine your intent</button></div></div></div>`;
+    const summary = state.reviewDismissed || r.matches.some(ev=>suitability(E().profile(i,ev.test)).ready) ? '' : `<div class="cap-suggest-line" role="status"><span class="text-body-small text-muted-foreground cap-suggest-text">${esc(r.matches.length ? 'No test fully fits your intent. Check the standard and thinking required before you assign.' : r.summary)}</span><span class="cap-suggest-acts"><button type="button" class="btn btn-ghost btn-sm" data-dismiss-review>Dismiss</button></span></div>`;
     const cards = r.matches.map(ev => [ev, matchOf(ev.test, ev).pct]).sort((a, b) => b[1] - a[1]).map(([ev], k) => tile3(ev.test, {ev, top:k === 0})).join('');
     return {summary:'', alert:summary, cards, count:r.matches.length, empty:!r.matches.length};
   }
@@ -191,7 +191,7 @@
       const isBaseline = /^grade\s*\d{1,2} mathematics baseline$/i.test(text);
       write(Object.assign({goal:'', grade:'', subject:''}, parsed, {text, baseline:isBaseline}));
       ctx.applyFilters?.(intent(), overviewGrade ? (parsed.grade || parsed.askedGrade || overviewGrade) : isBaseline ? (parsed.grade || parsed.askedGrade) : '');
-      Object.assign(state, {editing:false, draft:null, askError:false, loading:true, evalId:null, dismissed:false});
+      Object.assign(state, {editing:false, draft:null, askError:false, loading:true, evalId:null, dismissed:false, reviewDismissed:false});
       ctx.useRecommended(); ctx.rerender();
       setTimeout(() => { state.loading = false; ctx.rerender(); }, 450);
     });
@@ -208,6 +208,7 @@
     root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
+      if (t.hasAttribute('data-dismiss-review')) { state.reviewDismissed = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-refine')) { const f = document.getElementById('tests-intent-text'); if (f) { f.focus(); f.select(); } return; }
       if (t.hasAttribute('data-find-clear')) { Object.assign(state, {mode:'intent', draft:''}); ctx.setTerm?.('', true); ctx.rerender(); focusIntent(); return; }
       if (t.dataset.intentExample != null) { state.draft = t.dataset.intentExample; const f = document.getElementById('tests-intent-text'); if (f) { f.value = state.draft; f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }

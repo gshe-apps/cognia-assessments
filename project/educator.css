@@ -13169,3 +13169,6 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 .cap-tcard-status.is-warn svg { stroke:var(--warning); }
 /* 18 Dec: Add your items — no outer container, white item cards, ghost filter button. */
 .ctf-res { background-color:var(--card); }
+/* 18 Dec: Create test → Continue opens the new booklet; leave room so the floating step bar never covers the pages. */
+.rj-details.bv2-booklet:not(.booklet-modal-preview) { padding-block-end:calc(var(--space-16) * 2); }
+.rj-details.bv2-booklet .bv2-stats dd { white-space:nowrap; }

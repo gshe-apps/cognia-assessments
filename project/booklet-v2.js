@@ -58,7 +58,7 @@
       <div class="bv2-pills">${[x.grade ? `Grade ${x.grade}` : '', x.subject || 'Mathematics', x.standard].filter(Boolean).map(p => `<span class="bv2-pill text-body-base">${esc(p)}</span>`).join('')}</div>
       ${d.description ? `<p class="text-body-base bv2-desc">${esc(d.description)}</p>` : ''}
       <dl class="bv2-stats">${[[qs.length, qs.length === 1 ? 'item' : 'items'], [pts, pts === 1 ? 'point' : 'points'], [`DOK ${dok}`, 'depth']].map(([n, l]) => `<div><dt class="sr-only">${l}</dt><dd class="text-heading font-semibold">${n}</dd><dd class="text-body-base">${l}</dd></div>`).join('')}</dl>
-      <p class="text-body-base bv2-publisher"><span class="bv2-mark" aria-hidden="true">C</span><span class="bv2-meta">${meta([`Published by ${esc(source)}`, 'Version 2', 'Updated Dec 2026'])}</span></p></div>`;
+      <p class="text-body-base bv2-publisher"><span class="bv2-mark" aria-hidden="true">C</span><span class="bv2-meta">${(source === 'Your' ? meta(['Draft', 'In My Tests']) : meta([`Published by ${esc(source)}`, 'Version 2', 'Updated Dec 2026']))}</span></p></div>`;
     const right = `<div class="bv2-stack">
       ${intent ? `<section aria-labelledby="bv2-intent">${kicker('Your intent', 'bv2-intent')}<div class="bv2-tint bv2-intent">${chip(I.target)}<div><p class="text-body-base font-semibold">${esc(intent)}</p><p class="text-body-base text-muted-foreground">From your search in Assessment Builder</p></div></div>
         <p class="bv2-matchline"><span class="text-heading font-semibold">${matched.size} of ${qs.length}</span><span class="text-body-base text-muted-foreground">${qs.length === 1 ? 'item matches' : 'items match'} your intent</span></p>

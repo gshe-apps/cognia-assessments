@@ -242,7 +242,7 @@
     const settings = {attempts: S.attempts, timeLimit: S.limit, itemOrder: S.order, answerOrder: S.answers, results: S.results, calculator: S.calc, tools: Object.keys(S.tools).filter(k => S.tools[k])};
     const model = {title, active: id, origin: 'builder', intent: {text: S.intent.trim()}, tests: [{id, title, grade: S.grade, subject: S.subject === 'English' ? 'English' : 'Mathematics', standard: S.std, page: 'CAP-T05-Questions.dc.html', intent: S.intent.trim(), settings, state: {chosen: questions.map(q => q.id), written: {}, edits: {}}, questions}]};
     try { localStorage.setItem('cogniaAssessmentTestsV1', JSON.stringify(model)); localStorage.removeItem('cogniaDeliverySessions'); sessionStorage.removeItem(KEY); } catch {}
-    location.assign('CAP-T06-Review.dc.html');
+    location.assign('CAP-T06-Review.dc.html?stage=details');
   }
 
   function bind() {

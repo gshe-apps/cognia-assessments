@@ -1,6 +1,6 @@
 /* 14 Dec: Create test, from the designer's mock-up. When Test setup shows "Create your own test" (and when Tests →
    Create test opens it with own=1), the page becomes "Create test": a 3-step stepper, a Test details card (name,
-   grade, subject, standard, what to assess, learning objective) and a Test settings card (timing
+   grade, subject, standard, what to assess) and a Test settings card (timing
    and attempts, learner tools, order and results), with Cancel and "Find matching items" underneath.
    The existing setup fields are moved into the new cards, so validation and submit are unchanged. The new setting
    controls mirror the existing ones (data-page-setting), which the setup still reads when it continues. */
@@ -28,16 +28,6 @@
   let draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT) || '{}') || {}; } catch {}
   if (fromItems) { try { const model = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}'); draft = {intent: model.intent?.text || ''}; } catch { draft = {}; } }
-  // Learning objectives for the sample standards; other standards get two general ones.
-  const OBJECTIVES = {
-    '4.NF.A.1': ['Recognise and generate equivalent fractions', 'Explain why two fractions are equivalent using a model'],
-    '4.NF.A.2': ['Compare two fractions with different numerators and denominators', 'Compare fractions using a number line and explain their reasoning'],
-    '4.NF.B.3': ['Add and subtract fractions with like denominators', 'Decompose a fraction into a sum of fractions'],
-    '5.NF.A.1': ['Add and subtract fractions with unlike denominators', 'Use equivalent fractions to find a common denominator'],
-    '5.NF.A.2': ['Solve word problems that add and subtract fractions', 'Check whether an answer to a fraction word problem is reasonable'],
-    '5.NF.B.4': ['Multiply a fraction by a whole number or a fraction', 'Model fraction multiplication with an area model'],
-    '5.NF.B.6': ['Solve real-world problems that multiply fractions', 'Explain the size of a product compared with its factors'],
-  };
 
   // The existing setting controls the setup reads on continue.
   const orig = key => document.getElementById('cap-page-' + key);
@@ -61,7 +51,6 @@
         <div class="separator" role="none"></div>
         <div class="field ct-assess"><label class="label ct-assess-label" for="ct-intent">${tile(I.target)}<span class="text-body-base font-semibold">What would you like to assess?</span></label>
           <textarea class="textarea" id="ct-intent" rows="3" placeholder="For example: Can learners compare fractions using a number line and explain their reasoning?">${esc(draft.intent || '')}</textarea></div>
-        <div class="ct-objective"><button type="button" class="btn btn-ghost btn-sm" data-ct-objective aria-haspopup="menu" aria-expanded="false" aria-controls="ct-objective-menu">${I.list}Choose a learning objective</button><div class="menu ct-objective-menu" id="ct-objective-menu" role="menu" hidden></div></div>
       </div></section>
       <section class="card ct-card" aria-labelledby="ct-settings-title"><div class="card-content ct-body">
         <div class="ct-card-head">${tile(I.sliders)}<div class="ct-card-title"><h2 class="text-body-base font-semibold" id="ct-settings-title">Test settings</h2></div><button type="button" class="btn btn-ghost btn-sm" data-ct-reset>${I.reset}Reset</button></div>
@@ -116,25 +105,12 @@
       if (b.hasAttribute('data-ct-reset')) {
         Object.entries(s).forEach(([k, v]) => setOrig(k, v)); syncFromOrig(); live.textContent = 'Test settings reset to the defaults'; return;
       }
-      if (b.hasAttribute('data-ct-objective')) {
-        const menu = cards.querySelector('#ct-objective-menu'), open = menu.hidden;
-        if (open) {
-          const sel = document.getElementById('cap-standard-select'), code = sel?.value || '', topic = ((sel?.selectedOptions[0]?.textContent || '').split(' - ')[1] || 'this standard').toLowerCase();
-          const objectives = OBJECTIVES[code] || [`Show understanding of ${topic}`, `Apply ${topic} to a new problem and explain their reasoning`];
-          menu.innerHTML = objectives.map(o => `<button type="button" class="menu-item" role="menuitem" data-ct-pick="${esc('Can learners ' + o[0].toLowerCase() + o.slice(1) + '?')}">${esc(o)}</button>`).join('');
-        }
-        menu.hidden = !open; b.setAttribute('aria-expanded', String(open));
-        if (open) menu.querySelector('button')?.focus();
-        return;
-      }
-      if (b.dataset.ctPick) { const t = cards.querySelector('#ct-intent'); t.value = b.dataset.ctPick; cards.querySelector('#ct-objective-menu').hidden = true; cards.querySelector('[data-ct-objective]').setAttribute('aria-expanded', 'false'); t.focus(); return; }
       if (b.hasAttribute('data-ct-cancel')) { leave(); return; }
       if (b.hasAttribute('data-ct-next')) {
         saveDraft();
         document.querySelector('[data-entry-progress] [type="submit"]')?.click();
       }
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = cards.querySelector('#ct-objective-menu'); if (!m.hidden) { m.hidden = true; cards.querySelector('[data-ct-objective]').setAttribute('aria-expanded', 'false'); cards.querySelector('[data-ct-objective]').focus(); } } });
   }
 
   function saveDraft() {

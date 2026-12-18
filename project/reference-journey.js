@@ -37,7 +37,8 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
  const previewId=new URLSearchParams(location.search).get('previewTest'),previewOnly=!!previewId||libraryPreview;
  const m=previewOnly?structuredClone(model()):model();
  /* 18 Dec: a test made in Create test opens in the new booklet too, not only the library preview. */
- const useV2=!!window.capBookletV2&&(libraryPreview||m.origin==='builder');
+ /* 18 Dec (designer): every test booklet uses the v2 design. */
+const useV2=!!window.capBookletV2;
  if(previewId){m.tests=m.tests.filter(test=>test.id===previewId);m.active=previewId;page.classList.add('booklet-modal-preview');document.documentElement.classList.add('booklet-preview-document');}
  let t=previewOnly?m.tests[0]:active(m);if(!t)return;
  const original=page.querySelector('.reviewgrid aside section'),instructions=original.querySelector('#instructions'),time=original.querySelector('#timeLimit'),reviewed=original.querySelector('#reviewed');

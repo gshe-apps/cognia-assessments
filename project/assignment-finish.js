@@ -167,6 +167,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
 
  function openSuccess(){
+  // 18 Dec: the Overview Review and assign journey shows its own Done state (overview-journey.js).
+  if(window.capOverviewJourneyDone?.())return;
   // Inside an Overview dialog: Overview closes the dialog and moves its own progress on.
   if(document.documentElement.hasAttribute('data-cap-embed')){const delivery=read('cogniaDeliverySessions',d),first=[...(delivery.sessions||[])].filter(s=>s.opens).sort((a,b)=>a.opens.localeCompare(b.opens))[0];parent.postMessage({type:'cap-assigned',title:m.title||t.title||'Your assessment',cls:classLabel(delivery),opens:first?.opens||'',due:first?.due||''},location.origin);return;}
   if(document.querySelector('.as-created-dialog'))return;

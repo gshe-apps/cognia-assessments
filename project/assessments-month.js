@@ -118,18 +118,19 @@
     if (s.status === 'scoring') {
      const sc = scoring(s);
      guide = `<div class="asx-guide"><div class="asx-guide-row text-body-small"><span class="text-muted-foreground">Responses scored</span><span class="font-semibold">${sc.n} left to score</span></div><div class="progress progress-warning" role="progressbar" aria-label="Responses scored" aria-valuenow="${sc.pct}" aria-valuemin="0" aria-valuemax="100" style="--value: ${sc.pct}%"><div class="progress-indicator"></div></div></div>`;
-     action = `<a class="btn asx-wide" href="${esc(hrefOf(s))}">Score ${plural(sc.n, 'response')} ${svg(I.arrow)}</a>`;
+     action = `Score ${plural(sc.n, 'response')}`;
     } else if (s.status === 'completed') {
      guide = `<div class="asx-guide"><div class="asx-guide-row text-body-small"><span class="text-muted-foreground">Fully scored</span><span class="font-semibold">All ${s.learners} scored</span></div><div class="progress progress-success" role="progressbar" aria-label="Fully scored" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="--value: 100%"><div class="progress-indicator"></div></div></div>`;
-     action = `<a class="btn btn-secondary asx-wide" href="${esc(hrefOf(s))}">View results ${svg(I.arrow)}</a>`;
+     action = 'View results';
     } else {
      guide = `<p class="asx-assigned text-body-base text-muted-foreground"><span class="asf-faces" aria-hidden="true">${[0, 1, 2, 3].map(i => `<span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${(i * 3) % 5};--portrait-row:${i % 2}"></span>`).join('')}<span class="avatar avatar-sm card asf-count text-body-small font-semibold">+${s.learners - 4}</span></span><span>${s.learners} learners assigned</span></p>`;
-     action = `<a class="btn btn-secondary asx-wide" href="${esc(hrefOf(s))}">Edit schedule ${svg(I.arrow)}</a>`;
+     action = 'Edit schedule';
     }
     return `<article class="card asx-scard"><div class="card-content asx-scard-body">
      <div class="asx-scard-top"><span class="badge badge-dot ${t.badge}">${t.label}</span><span class="asx-meta asx-when text-body-small text-muted-foreground">${svg(I.clock)}<span>${when}</span><span>${hm(s.start)}</span></span></div>
-     <div><h3 class="text-body-base font-semibold">${esc(s.title)}</h3><p class="asx-meta text-body-base text-muted-foreground"><span>${esc(s.subject)}</span><span>${esc(s.cls)}</span><span>${plural(s.tests, 'test')}</span></p></div>
-     ${guide}${action}</div></article>`;
+     <div><h3 class="text-body-base font-semibold"><a class="asx-scard-link" href="${esc(hrefOf(s))}" aria-label="${esc(s.title)}, ${esc(action)}">${esc(s.title)}</a></h3><p class="asx-meta text-body-base text-muted-foreground"><span>${esc(s.subject)}</span><span>${esc(s.cls)}</span><span>${plural(s.tests, 'test')}</span></p></div>
+     ${guide}</div></article>`;
+    // 18 Dec (designer): no buttons in the cards; the whole card opens what the status needs (score, results or schedule).
    }
    function side() {
     const need = sessions().filter(s => s.status === 'scoring' && shown(s)), day = on(sel).filter(s => s.status !== 'scoring' || !need.includes(s)).filter(shown);
@@ -158,7 +159,7 @@
       <div class="asx-aside">${side()}</div>
      </div>`;
     window.capMountAssessmentCreateMenu?.(page);
-    const trig = page.querySelector('#create-assessment-trigger'); if (trig) trig.className = 'btn btn-pill';
+    const trig = page.querySelector('#create-assessment-trigger'); if (trig) trig.className = 'btn btn-ghost';
     if (focus) page.querySelector(focus)?.focus();
    }
    page.addEventListener('click', e => {

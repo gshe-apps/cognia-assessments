@@ -13203,3 +13203,181 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 .ovx-facts dd { margin:0; }
 .ovx-dialog .item-group { margin:0; padding:0; }
 @media (max-width:640px) { .ovx-facts { grid-template-columns:minmax(0, 1fr); } }
+/* 18 Dec: Step 3 "See your results" (designer's mock-up): faint rings top-right and two pale preview tiles, no lock line. */
+.ov-start-results-card { position:relative; overflow:hidden; }
+.ov-start-results-card > .card-content { position:relative; }
+.ov-start-rings { position:absolute; inset-block-start:calc(var(--space-16) * -5); inset-inline-end:calc(var(--space-16) * -5); inline-size:calc(var(--space-16) * 10); aspect-ratio:1; border-radius:var(--radius-full, 9999px); background:repeating-radial-gradient(circle, transparent 0 var(--space-12), var(--accent-300) var(--space-12) calc(var(--space-12) + 1px)); opacity:.15; pointer-events:none; }
+.ov-start-peek { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-3); }
+.ov-start-peek-tile { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg); background-color:var(--muted); }
+.ov-start-peek-label { text-transform:uppercase; letter-spacing:.04em; color:var(--muted-foreground); }
+.ov-start-peek-sub { display:flex; align-items:center; gap:var(--space-3); }
+.ov-start-peek-ring { flex:none; inline-size:var(--space-8); block-size:var(--space-8); border-radius:var(--radius-full, 9999px); background:radial-gradient(circle, transparent 0 calc(50% - var(--space-1)), var(--secondary) calc(50% - var(--space-1) + 0.5px)); }
+.ov-start-peek-lines { display:grid; flex:1; gap:var(--space-2); }
+.ov-start-peek-lines i { display:block; block-size:var(--space-2); border-radius:var(--radius-full, 9999px); background-color:var(--secondary); }
+.ov-start-peek-lines i:last-child { inline-size:60%; }
+.ov-start-peek-bars { display:flex; align-items:flex-end; gap:var(--space-2); block-size:var(--space-8); }
+.ov-start-peek-bars i { flex:1; border-radius:var(--radius-sm); background-color:var(--accent-100); }
+.ov-start-peek-bars i:nth-child(1), .ov-start-peek-bars i:nth-child(6) { block-size:20%; }
+.ov-start-peek-bars i:nth-child(2) { block-size:55%; }
+.ov-start-peek-bars i:nth-child(3) { block-size:35%; }
+.ov-start-peek-bars i:nth-child(4) { block-size:100%; }
+.ov-start-peek-bars i:nth-child(5) { block-size:85%; }
+/* Change class: a ghost button that lifts to white on hover, per the designer. */
+.ov-start-step .ov-start-change { margin-inline-start:calc(var(--space-3) * -1); }
+.ov-start-step .ov-start-change:hover { background-color:var(--card); }
+/* Overview search: no focus ring around the inner input, per the designer; the caret and the white bar show focus. */
+.ov-start-find .search-input:focus-visible { outline:none; }
+/* 18 Dec: Review and assign journey from Overview (overview-journey.js). The journey header replaces each screen's
+   own heading; Confirm and Done follow the designer's mock-ups (review-assign-3-confirm-v4, assigned-done). */
+.cap-root .tf-page.ovj-page .tf-hero, .cap-root .ovj-page > .tf-top, .cap-root .ovj-page > .head { display:none; }
+.ovj-heading { margin-block:var(--space-8) var(--space-6); }
+.ovj-heading .ctf-heading-title { gap:var(--space-3); }
+.ovj-host { display:flex; flex-direction:column; gap:var(--space-6); inline-size:min(100%, 1200px); margin-inline:auto; padding-block:var(--space-8) calc(var(--space-16) * 2); }
+.ovj-host .ovj-heading { margin:0; }
+.ovj-card { overflow:hidden; padding:var(--space-4); }
+.ovj-band { position:relative; display:grid; grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr); align-items:center; gap:var(--space-8); overflow:hidden; padding:var(--space-10) var(--space-12); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--accent-100) 45%, var(--card)); }
+.ovj-rings { position:absolute; inset-block-start:50%; inset-inline-end:calc(var(--space-16) * -1); inline-size:calc(var(--space-16) * 10); aspect-ratio:1; translate:0 -50%; border-radius:var(--radius-full, 9999px); background:repeating-radial-gradient(circle, transparent 0 var(--space-12), color-mix(in srgb, var(--accent-200) 50%, transparent) var(--space-12) calc(var(--space-12) + 1px)); pointer-events:none; }
+.ovj-band-main, .ovj-when { position:relative; display:flex; flex-direction:column; gap:var(--space-4); }
+.ovj-kicker { margin:0; text-transform:uppercase; letter-spacing:.08em; color:var(--foreground); }
+.ovj-chips { display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.ovj-chips li { padding:var(--space-1) var(--space-4); border-radius:var(--radius-full, 9999px); background-color:var(--card); }
+.ovj-class { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg); background-color:var(--card); }
+.ovj-class > div { flex:1; min-inline-size:0; }
+.ovj-class p { margin:0; }
+.ovj-more { background-color:var(--secondary); }
+.ovj-when { padding:var(--space-6); border-radius:var(--radius-lg); background-color:var(--card); }
+.ovj-line { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0; padding:0; list-style:none; text-align:center; }
+.ovj-line li { position:relative; display:flex; flex-direction:column; align-items:center; gap:var(--space-1); }
+.ovj-line li + li::before { content:""; position:absolute; inset-block-start:var(--space-2); inset-inline-end:calc(50% + var(--space-4)); inline-size:calc(100% - var(--space-8)); block-size:2px; border-radius:var(--radius-full, 9999px); background-color:var(--accent-100); }
+.ovj-dot { inline-size:var(--space-4); block-size:var(--space-4); margin-block-end:var(--space-2); border-radius:var(--radius-full, 9999px); background:radial-gradient(circle, var(--card) 0 calc(50% - 2px), var(--accent-300) calc(50% - 1.5px)); }
+.ovj-line .is-now .ovj-dot { background:var(--accent-300); }
+.ovj-window { margin:0; padding-block-start:var(--space-4); text-align:center; background:linear-gradient(var(--border), var(--border)) top / 100% 1px no-repeat; }
+.ovj-cols { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); padding:var(--space-6) var(--space-6) var(--space-4); }
+.ovj-col { display:flex; flex-direction:column; gap:var(--space-4); padding-inline:var(--space-5, 20px); }
+.ovj-col:first-child { padding-inline-start:0; }
+.ovj-col:last-child { padding-inline-end:0; }
+.ovj-col + .ovj-col { background:linear-gradient(var(--border), var(--border)) left / 1px 100% no-repeat; }
+.ovj-col-head { display:flex; align-items:center; gap:var(--space-3); }
+.ovj-col-head h2 { flex:1; margin:0; }
+.ovj-tile { display:inline-flex; flex:none; align-items:center; justify-content:center; inline-size:var(--space-10); block-size:var(--space-10); border-radius:var(--radius-md, var(--radius)); background-color:color-mix(in srgb, var(--accent-100) 45%, var(--card)); }
+.ovj-tile svg { inline-size:var(--space-5, 20px); block-size:var(--space-5, 20px); stroke:var(--accent-400); }
+.ovj-col dl { display:grid; gap:var(--space-3); margin:0; }
+.ovj-col dd { margin:0; }
+.ovj-note { display:flex; align-items:center; gap:var(--space-3); margin:0 var(--space-6); padding-block:var(--space-5, 20px); background:linear-gradient(var(--border), var(--border)) top / 100% 1px no-repeat; }
+.ovj-note-icon svg { inline-size:var(--space-4); block-size:var(--space-4); stroke:var(--success); }
+.ovj-foot { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin:var(--space-2) calc(var(--space-4) * -1) calc(var(--space-4) * -1); padding:var(--space-6) var(--space-10); background-color:var(--muted); }
+.ovj-done { display:flex; flex-direction:column; align-items:center; gap:var(--space-4); inline-size:min(100%, 720px); margin-inline:auto; padding-block:var(--space-12); text-align:center; }
+.ovj-done h1, .ovj-done p { margin:0; }
+.ovj-done-check { display:inline-flex; align-items:center; justify-content:center; inline-size:var(--space-16); block-size:var(--space-16); border-radius:var(--radius-full, 9999px); background-color:var(--success-light); }
+.ovj-done-check svg { inline-size:var(--space-6); block-size:var(--space-6); stroke:var(--success); }
+.ovj-code { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); inline-size:100%; margin-block-start:var(--space-4); padding:var(--space-6) var(--space-6); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--accent-100) 55%, var(--card)); text-align:start; }
+.ovj-code p { margin:0; }
+.ovj-code-value { letter-spacing:.12em; }
+.ovj-done-acts { display:flex; flex-wrap:wrap; justify-content:center; gap:var(--space-3); }
+@media (max-width:1023px) { .ovj-band { grid-template-columns:minmax(0, 1fr); padding:var(--space-6); } .ovj-cols { grid-template-columns:repeat(2, minmax(0, 1fr)); row-gap:var(--space-6); } .ovj-col { padding-inline:0 var(--space-4); } .ovj-col + .ovj-col { background:none; } }
+.ovj-code .ovj-copy, .ovj-code .ovj-copy:hover { background-color:var(--card); }
+/* Journey: no floating step bar; ghost Save and Continue at the bottom right of the page. */
+html:is(.ovj-review, .ovj-assign) .cap-root .tf-page :is(.tf-bottom, .actionbar) { display:none; }
+.ovj-actions { display:flex; justify-content:flex-end; gap:var(--space-3); margin-block-start:var(--space-6); }
+.rj-details.bv2-booklet.ovj-page:not(.booklet-modal-preview) { padding-block-end:var(--space-12); }
+/* 18 Dec: the Tests search bar is the same component and size as Item Library's, with Find tests inside the bar. */
+.cap-find-search.search-bar .cap-intent-pill { position:static; flex:none; transform:none; }
+.cap-find-search.search-bar:has(.cap-intent-pill) .search-input { padding-inline-end:0; }
+/* Assign & Schedule session cards: the whole card is the link (stretched title link), no buttons inside. */
+.asx-scard { position:relative; }
+.asx-scard-link { color:inherit; text-decoration:none; }
+.asx-scard-link::after { content:""; position:absolute; inset:0; border-radius:inherit; }
+.asx-scard:hover { background-color:color-mix(in srgb, var(--accent-100) 25%, var(--card)); }
+.asx-scard:focus-within { outline:2px solid var(--ring); outline-offset:2px; }
+.asx-scard-link:focus-visible { outline:none; }
+/* 18 Dec: page titles sit at the same top on Item Library, Assessment Builder, Assign & Schedule and Results. */
+.asx-head { align-items:flex-start; }
+/* 18 Dec (designer, booklet v2 round 2): header view switch, overview inside list, scoring strip, item types,
+   learner window, answer key card and suggested items. The side tabs stay on the right of the booklet. */
+.bv2-booklet .tests-detail-actions { display:flex; align-items:center; gap:var(--space-4); }
+.bv2-cover .bv2-rings { background-image:repeating-radial-gradient(circle at 100% 0%, transparent 0 47px, var(--foreground) 47px 48px); -webkit-mask-image:radial-gradient(circle at 100% 0%, #000 0 45%, transparent 70%); mask-image:radial-gradient(circle at 100% 0%, #000 0 45%, transparent 70%); }
+.bv2-cover .bv2-stats { grid-template-columns:repeat(4, minmax(0, 1fr)); background-color:var(--card); }
+.bv2-cover .bv2-pill { background-color:var(--card); outline:0; }
+.bv2-foot { margin-block-start:auto; padding-block-start:var(--space-6); }
+.bv2-two { display:grid; gap:var(--space-1); }
+.bv2-clip { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bv2-plain .bv2-row + .bv2-row { border-block-start:0; }
+.bv2-auto svg, .bv2-tags .badge svg { inline-size:var(--space-3); block-size:var(--space-3); }
+.bv2-sep::before { content:"\00B7"; margin-inline:var(--space-1); }
+.bv2-strip { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); margin:0; border-radius:var(--radius-xl); background-color:var(--muted); }
+.bv2-strip > div { display:grid; gap:var(--space-1); padding:var(--space-4) var(--space-4); }
+.bv2-strip > div + div { border-inline-start:1px solid var(--card); }
+.bv2-strip dd { margin:0; }
+.bv2-typebar { display:flex; gap:var(--space-1); block-size:var(--space-2); }
+.bv2-typebar span { border-radius:var(--rounded-full); }
+.bv2-type-0 { background-color:var(--accent-400); }
+.bv2-type-1 { background-color:var(--accent-300); }
+.bv2-type-2 { background-color:var(--accent-200); }
+.bv2-legend { display:flex; flex-wrap:wrap; gap:var(--space-6); margin:0; padding:0; list-style:none; }
+.bv2-legend li { display:inline-flex; align-items:center; gap:var(--space-2); }
+.bv2-dot { inline-size:var(--space-2); block-size:var(--space-2); border-radius:var(--rounded-full); }
+.bv2-match .bv2-matchline { align-items:baseline; }
+.bv2-calc .tab { cursor:pointer; }
+.bv2-toggle .switch { cursor:pointer; }
+.bv2-window { overflow:hidden; border-radius:var(--radius-xl); background-color:var(--muted); }
+.bv2-window-bar { display:flex; align-items:center; justify-content:space-between; padding:var(--space-3) var(--space-4); background-color:var(--card); }
+.bv2-dots { display:inline-flex; gap:var(--space-2); }
+.bv2-dots i { inline-size:var(--space-2); block-size:var(--space-2); border-radius:var(--rounded-full); background-color:var(--secondary); }
+.bv2-window-body { display:grid; justify-items:start; gap:var(--space-4); padding:var(--space-8) var(--space-10); }
+.bv2-window-body .bv2-kicker { color:var(--foreground); }
+.bv2-pill-card { display:inline-flex; align-items:center; gap:var(--space-2); background-color:var(--card); outline:0; }
+.bv2-pill-card svg { inline-size:var(--space-4); block-size:var(--space-4); stroke:var(--accent-400); }
+.bv2-tools { display:grid; gap:var(--space-3); justify-self:stretch; padding:var(--space-4) var(--space-4); border-radius:var(--radius-xl); background-color:var(--card); }
+.bv2-start { pointer-events:none; padding-inline:var(--space-12); }
+.bv2-live { display:flex; align-items:center; gap:var(--space-2); }
+.bv2-live svg, .bv2-order svg { inline-size:var(--space-4); block-size:var(--space-4); flex:none; }
+.bv2-live svg { stroke:var(--accent-400); }
+.bv2-note { display:grid; gap:var(--space-2); padding:var(--space-4) var(--space-6); border-radius:var(--radius-xl); background-color:var(--muted); }
+.bv2-counts { display:flex; flex-wrap:wrap; gap:var(--space-6); }
+.bv2-counts strong { color:var(--foreground); }
+.bv2-qlist { gap:var(--space-1); }
+.bv2-q { padding:var(--space-4) var(--space-4); background-color:transparent; }
+.bv2-q.is-on { background-color:color-mix(in srgb, var(--accent-100) 45%, var(--card)); }
+.bv2-q.is-on .bv2-num { background-color:var(--accent-400); color:var(--primary-foreground); }
+.bv2-q.is-on .bv2-qmeta { color:var(--muted-foreground); }
+.bv2-order { display:flex; align-items:center; gap:var(--space-3); }
+.bv2-browse-link { justify-self:start; margin-block-start:auto; }
+.bv2-qcard { display:grid; gap:var(--space-4); padding:var(--space-6) var(--space-8); border-radius:var(--radius-xl); background-color:var(--muted); }
+.bv2-qcard .bv2-tags { align-items:center; gap:var(--space-4); }
+.bv2-qcard .bv2-stem { font-size:var(--text-heading); }
+.bv2-qcard .bv2-option { background-color:color-mix(in srgb, var(--card) 55%, var(--muted)); }
+.bv2-qcard .bv2-option.is-correct { outline:0; background-color:color-mix(in srgb, var(--accent-100) 60%, var(--card)); }
+.bv2-qcard .bv2-letter { inline-size:var(--space-8); block-size:var(--space-8); background-color:var(--card); }
+.bv2-qcard .bv2-option.is-correct .bv2-letter { background-color:var(--card); color:var(--foreground); }
+.bv2-why { background-color:var(--card); }
+.bv2-suggest { padding:var(--space-4) var(--space-6); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--accent-100) 30%, var(--card)); }
+@media (max-width: 1023px) {
+  .bv2-booklet .tests-detail-actions { flex-wrap:wrap; margin-inline-start:0; }
+  .bv2-cover .bv2-stats, .bv2-strip { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+.bv2-stack-fill { display:flex; flex-direction:column; }
+.bv2-nowrap { white-space:nowrap; }
+.bv2-qlist { gap:var(--space-2); }
+.bv2-qlist .bv2-q { padding:var(--space-4) var(--space-4); }
+.bv2-qlist .bv2-q .bv2-grow { gap:var(--space-1); }
+/* 18 Dec round 3: side tabs back, tighter pages, more room on the right page. */
+.bv2-booklet .bv2-page { padding:var(--space-8); gap:var(--space-4); }
+.bv2-booklet .bv2-spread > .bv2-page:last-child { padding-inline:var(--space-6) var(--space-8); }
+.bv2-cover .bv2-rings { opacity:.15; }
+.bv2-publisher { font-size:var(--text-body-small); }
+.bv2-publisher .bv2-mark { inline-size:var(--space-6); block-size:var(--space-6); }
+.bv2-qstem { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bv2-qlist { gap:var(--space-1); }
+.bv2-qlist .bv2-q { align-items:center; padding:var(--space-3) var(--space-4); }
+.bv2-qcard { gap:var(--space-4); padding:var(--space-6); }
+.bv2-qcard .bv2-stem { font-size:var(--text-body-base); font-weight:600; }
+.bv2-qcard .bv2-options { gap:var(--space-2); }
+.bv2-qcard .bv2-option { padding:var(--space-2) var(--space-3); }
+.bv2-window-body { padding:var(--space-6) var(--space-8); }
+/* 18 Dec round 3 (Overview): Change class goes plain white on hover; Review and assign goes black with white
+   text and icon; the returning view's learner line sits on a very light grey. */
+.ov-start-step .ov-start-change:hover { background-color:var(--card); background-image:none; color:var(--foreground); box-shadow:none; }
+.ov-start-step [data-ov-assign]:hover { background-color:var(--primary); background-image:none; color:var(--primary-foreground); }
+.ov-start-step [data-ov-assign]:hover svg { stroke:currentColor; }
+.ovx-insight { background-color:color-mix(in srgb, var(--muted) 60%, var(--card)); }
+.bv2-qlist .bv2-qmeta { flex-wrap:nowrap; overflow:hidden; white-space:nowrap; }

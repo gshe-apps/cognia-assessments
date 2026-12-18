@@ -325,10 +325,10 @@
     const ctx = tab === 'history' ? meta([cls, form.subject, 'This school year', `${n} assessments`]) : tab === 'summary' ? '' : meta([form.title, d.admin.version, shortDate(form.date), `${form.qs.length} questions`]);
     const body = {summary, learners: learnersTab, questions: questionsTab, standards: standardsTab, history: historyTab}[tab];
     root.innerHTML = `<div class="rx-head"><h1 class="text-heading font-semibold">Results</h1>
-      <div class="rx-controls">${st.pending ? `<button type="button" class="btn btn-lg btn-tinted tint-orange" data-rx-act="score">${st.pending} need scoring${svg(I.arrow)}</button>` : ''}<label class="sr-only" for="rx-class">Class</label><select class="select" id="rx-class" data-native>${classOpts}</select>
-        <label class="sr-only" for="rx-range">Period</label><select class="select" id="rx-range" data-native><option>This school year</option><option>This term</option></select></div></div>
+      <div class="rx-controls">${st.pending ? `<button type="button" class="btn btn-lg btn-tinted tint-orange" data-rx-act="score">${st.pending} need scoring${svg(I.arrow)}</button>` : ''}</div></div>
       <div class="rx-subhead"><div class="tabs-list tabs-list-segmented" role="tablist" aria-label="Results views">${TABS.map(([k, t]) => `<button type="button" class="tab" role="tab" data-rx-tab="${k}" aria-selected="${k === tab}" tabindex="${k === tab ? 0 : -1}">${t}</button>`).join('')}</div>
-        <p class="text-body-small text-muted-foreground rx-context">${ctx}</p></div>
+        <p class="text-body-small text-muted-foreground rx-context">${ctx}</p><div class="rx-controls rx-filters"><label class="sr-only" for="rx-class">Class</label><select class="select" id="rx-class" data-native>${classOpts}</select>
+        <label class="sr-only" for="rx-range">Period</label><select class="select" id="rx-range" data-native><option>This school year</option><option>This term</option></select></div></div>
       ${main.dataset.rxReport ? '' : `<div class="rx-body rx-view-${tab}" role="tabpanel" aria-label="${esc(TABS.find(x => x[0] === tab)[1])}">${body(d)}</div>`}`;
   }
 

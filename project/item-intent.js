@@ -155,7 +155,7 @@
     return {intent:next, sentence, missing, note};
   }
   // The suggestion box markup, shared by Tests and Test setup (Items renders the same structure from its template).
-  const suggestHtml = (s, esc) => '<div class="cap-suggest-line" role="status"><span class="text-body-small text-muted-foreground">Try</span><span class="text-body-small font-semibold cap-suggest-text">' + esc(s.sentence) + '</span><span class="cap-suggest-acts"><button type="button" class="btn btn-ghost btn-sm" data-use-suggestion>Use this</button><button type="button" class="btn btn-ghost btn-sm" data-dismiss-suggestion>Dismiss</button></span></div>';
+  const suggestHtml = (s, esc) => '<div class="cap-suggest-line" role="status"><svg class="cap-strip-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg><span class="text-body-small cap-suggest-text"><span class="font-semibold">Try a clearer intent:</span> ' + esc(s.sentence) + '</span><span class="cap-suggest-acts"><button type="button" class="btn btn-link btn-sm cap-strip-act" data-use-suggestion>Update intent</button><button type="button" class="btn btn-ghost btn-sm cap-strip-dismiss" data-dismiss-suggestion>Dismiss</button></span></div>';
 
   const placeholder = 'For example: Grade 5 maths, do my learners understand equivalent fractions?';
   // 9 Dec 2026: a fuller coverage profile for a test against an intent: the standards it matches, each focus area with

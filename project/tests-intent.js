@@ -106,7 +106,12 @@
     'Written response':T3.pencil, 'Number line':'<path d="M3 12h18"/><path d="M7 9v6M12 9v6M17 9v6"/>'};
   const typeOf = q => { const t = String(q.type || q.format || 'Multiple choice'); return /text|written|essay|short|explain/i.test(t) ? 'Written response' : /fraction/i.test(t) ? 'Fraction input' : /line|plot/i.test(t) ? 'Number line' : 'Multiple choice'; };
   const kindOf = (f, n) => f.kind || (/warm/i.test(f.title) ? 'Warm-up' : /unit|end of/i.test(f.title) ? 'Unit test' : n <= 3 ? 'Exit ticket' : n <= 5 ? 'Quick check' : n <= 7 ? 'Practice set' : 'Unit test');
-  function matchOf(f, ev) { const qs = (f.questions || f.items || []).length, m = ev ? Math.min(qs, new Set(ev.rows.flatMap(r => r.items || [])).size) : 0; return {qs, matched:m, pct:qs ? Math.round(100 * m / qs) : 0}; }
+  function matchOf(f, ev) {
+    const qs = (f.questions || f.items || []).length, m = ev ? Math.min(qs, new Set(ev.rows.flatMap(r => r.items || [])).size) : 0, base = qs ? 100 * m / qs : 0;
+    // 18 Dec: 100% only when everything fits. Each part that doesn't (grade, standard, thinking level) takes 10% off.
+    let misses = 0; if (ev && intent()) { const p = E().profile(intent(), f); misses = [!p.ev.gradeMatch, p.stdStatus !== 'covered', p.dokFit !== 'covered'].filter(Boolean).length; }
+    return {qs, matched:m, misses, pct:Math.round(base * (1 - 0.1 * misses))};
+  }
   function reasonOf(ev, m) {
     const lower = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
     if (!ev.gradeMatch) return 'Written for Grade ' + ev.test.grade;
@@ -140,8 +145,13 @@
   // 3 and 4: recommended tests, the overall match summary and the evaluation panel.
   function recommended(list) {
     const i = intent(), r = E().rankTests(i, list);
-    const summary = state.reviewDismissed || r.matches.some(ev=>suitability(E().profile(i,ev.test)).ready) ? '' : `<div class="cap-suggest-line" role="status"><span class="text-body-small text-muted-foreground cap-suggest-text">${esc(r.matches.length ? 'No test fully fits your intent. Check the standard and thinking required before you assign.' : r.summary)}</span><span class="cap-suggest-acts"><button type="button" class="btn btn-ghost btn-sm" data-dismiss-review>Dismiss</button></span></div>`;
-    const cards = r.matches.map(ev => [ev, matchOf(ev.test, ev).pct]).sort((a, b) => b[1] - a[1]).map(([ev], k) => tile3(ev.test, {ev, top:k === 0})).join('');
+    const ranked = r.matches.map(ev => [ev, matchOf(ev.test, ev)]).sort((x, y) => y[1].pct - x[1].pct);
+    const fits = ranked.some(([, m]) => m.pct === 100), close = ranked.find(([ev, m]) => m.matched === m.qs && m.misses === 1 && !ev.gradeMatch);
+    const info = '<svg class="cap-strip-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>';
+    const action = close ? `<button type="button" class="btn btn-link btn-sm cap-strip-act" data-intent-grade="${esc(close[0].test.grade)}">Update intent to Grade ${esc(close[0].test.grade)}</button>` : '<button type="button" class="btn btn-link btn-sm cap-strip-act" data-create-test data-intent-create>Build from items</button>';
+    const summary = state.reviewDismissed || fits || !r.matches.length ? (r.matches.length ? '' : `<div class="cap-suggest-line" role="status">${info}<span class="text-body-small cap-suggest-text"><span class="font-semibold">No test on this topic yet.</span> ${esc(r.summary || '')}</span><span class="cap-suggest-acts"><button type="button" class="btn btn-link btn-sm cap-strip-act" data-create-test data-intent-create>Build from items</button></span></div>`)
+      : `<div class="cap-suggest-line" role="status">${info}<span class="text-body-small cap-suggest-text"><span class="font-semibold">No test fully fits your intent.</span> Check the standards and thinking required before you assign.</span><span class="cap-suggest-acts">${action}<button type="button" class="btn btn-ghost btn-sm cap-strip-dismiss" data-dismiss-review>Dismiss</button></span><span class="text-body-small text-muted-foreground cap-strip-meta">${r.matches.length} ${r.matches.length === 1 ? 'test' : 'tests'}<span class="cap-tcard-sep">Sorted by match</span></span></div>`;
+    const cards = ranked.map(([ev], k) => tile3(ev.test, {ev, top:k === 0})).join('');
     return {summary:'', alert:summary, cards, count:r.matches.length, empty:!r.matches.length};
   }
   function card(ev) { return tile(ev.test, {ev}); }
@@ -208,6 +218,7 @@
     root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
+      if (t.dataset.intentGrade) { const i = intent(); if (!i) return; const g = t.dataset.intentGrade; write(Object.assign({}, i, {grade:g, text:(i.text || '').replace(/grade\s*\d{1,2}/i, 'Grade ' + g)})); ctx.applyFilters?.(intent()); Object.assign(state, {evalId:null, reviewDismissed:false}); ctx.useRecommended(); ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-dismiss-review')) { state.reviewDismissed = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-refine')) { const f = document.getElementById('tests-intent-text'); if (f) { f.focus(); f.select(); } return; }
       if (t.hasAttribute('data-find-clear')) { Object.assign(state, {mode:'intent', draft:''}); ctx.setTerm?.('', true); ctx.rerender(); focusIntent(); return; }

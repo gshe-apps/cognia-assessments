@@ -129,7 +129,7 @@
     const lifecycle = f.lifecycle || 'Ready', draft = lifecycle === 'Draft' && !f.readOnly, weak = ev && m.pct < 75;
     const types = [...new Set(questions.map(typeOf))];
     const id = 'tests-tile-' + esc(f.id);
-    const body = ev ? `<p class="text-body-base text-muted-foreground cap-tcard-why">${svg(weak ? T3.info : T3.spark).replace('<svg', '<svg class="cap-tcard-whyicon"')}<span><span class="font-semibold cap-tcard-strong">${m.matched} of ${qs}</span> items match</span></p>`
+    const body = ev ? `<p class="text-body-base text-muted-foreground cap-tcard-why"><span class="icf-status ${m.matched === m.qs ? 'is-ok' : 'is-warn'} cap-tcard-status" aria-hidden="true">${svg(m.matched === m.qs ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M12 7v6"/><path d="M12 17h.01"/>')}</span><span><span class="font-semibold cap-tcard-strong">${m.matched} of ${qs}</span> items match</span></p>`
       : `<div class="cap-tcard-types">${types.map(t => `<span class="cap-tcard-type" title="${t}">${svg(TYPE_ICON[t])}</span>`).join('')}<span class="text-body-base text-muted-foreground">${types.length > 2 ? types.length + ' question types' : types.map((t, k) => k ? `<span class="cap-tcard-sep">${t}</span>` : t).join('')}</span></div>`;
     const action = draft && !opts.forcePreview ? `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign" data-use-banked="${esc(f.id)}" aria-label="Continue editing ${esc(f.title)}">Continue editing</button>`
       : `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign" data-start-form="${esc(f.id)}" aria-label="Assign ${esc(f.title)}">Assign</button>`;
@@ -137,7 +137,7 @@
       <div class="cap-tcard-band"><div class="cap-tcard-bandrow"><span class="text-body-base font-semibold">${esc(kindOf(f, qs))}</span><span class="cap-tcard-pill text-body-base${ev && !weak ? ' font-semibold' : ''}">${ev ? m.pct + '% match' : esc(draft ? 'Draft' : lifecycle)}</span></div></div>
       <div class="card-content cap-tcard-body"><div class="cap-tcard-copy"><h3 class="text-body-base font-semibold" id="${id}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground cap-tcard-meta">${['Grade ' + f.grade, ...stds, dok].filter(Boolean).map((x, k) => k ? `<span class="cap-tcard-sep">${esc(x)}</span>` : esc(x)).join('')}</p></div>
         ${body}
-        <div class="cap-tcard-foot"><span class="text-body-small text-muted-foreground">${svg(T3.layers)}${qs} ${qs === 1 ? 'item' : 'items'}</span><span class="text-body-small text-muted-foreground">${svg(T3.clock)}${minutes} min</span>
+        <div class="cap-tcard-foot"><span class="text-body-small text-muted-foreground">${svg(T3.layers)}${qs} ${qs === 1 ? 'item' : 'items'}</span>
           <span class="tooltip-wrap cap-tcard-eye"><button type="button" class="btn btn-secondary btn-icon btn-sm" data-eval-test="${esc(f.id)}" aria-label="Preview ${esc(f.title)}">${svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</button><span class="tooltip" role="tooltip">Preview</span></span>${action}</div>
       </div></article></li>`;
   }

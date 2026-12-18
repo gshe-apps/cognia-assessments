@@ -13161,3 +13161,9 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 .cap-suggest-acts .cap-strip-dismiss { font-weight:400; color:var(--muted-foreground); }
 .cap-strip-meta { flex:none; margin-inline-start:auto; white-space:nowrap; }
 @media (max-width: 1023px) { .cap-suggest-line { flex-wrap:wrap; } }
+/* Test cards: a green tick when every item matches, an orange ! when only some do (the same status dots as Write the question). */
+.cap-tcard-why { align-items:center; }
+.cap-tcard-status.icf-status { inline-size:var(--space-5, 20px); block-size:var(--space-5, 20px); }
+.cap-tcard-status.icf-status svg { inline-size:var(--space-3); block-size:var(--space-3); stroke-width:3; }
+.cap-tcard-status.is-ok svg { stroke:var(--success); }
+.cap-tcard-status.is-warn svg { stroke:var(--warning); }

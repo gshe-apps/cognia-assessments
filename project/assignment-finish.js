@@ -57,12 +57,14 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
  const tests=m.tests||[],t=tests.find(t=>t.id===m.active)||tests[0]||{},qs=tests.flatMap(t=>t.questions||[]),marks=qs.reduce((n,q)=>n+Number(q.marks||1),0),sessions=d.sessions||[],students=d.recipients?.length||0,settings=m.settings||{};
  const record=read('capFollowUpV1',null),followMeta=tests.find(test=>test.followUp)?.followUp,followUp=followMeta?{...(record?.sourceId===followMeta.sourceId?record:{}),...followMeta}:d.followUpAt&&d.followUpAt===record?.createdAt?record:null;
- const classLabel=delivery=>(delivery.classIds?.length?delivery.classIds:[delivery.classId]).map(id=>id==='fu'?followUp?.cls||'Follow-up learners':id==='5b'?'Grade 5B':'Grade 5A').join(', ');
+ let preset=null;try{preset=JSON.parse(sessionStorage.getItem('capAssignRosterV1')||'null')}catch{}
+ if(!d.presetAt||preset?.at!==d.presetAt||preset.model!==m.active)preset=null;
+ const classLabel=delivery=>(delivery.classIds?.length?delivery.classIds:[delivery.classId]).map(id=>id==='fu'?followUp?.cls||'Follow-up learners':id==='pre'?preset?.cls||'Selected learners':id==='5b'?'Grade 5B':'Grade 5A').join(', ');
  const className=event?.classLabel||classLabel(d);
  const svg=(path)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+path+'</svg>',icons={file:svg('<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z" /><path d="M14 2v5a1 1 0 0 0 1 1h5" /><path d="M10 9H8" /><path d="M16 13H8" /><path d="M16 17H8" />'),users:svg('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><path d="M16 3.128a4 4 0 0 1 0 7.744" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><circle cx="9" cy="7" r="4" />'),calendar:svg('<path d="M8 2v3" /><path d="M16 2v3" /><rect x="3" y="3" width="18" height="18" rx="2" /><path d="M3 9h18" />'),clock:svg('<circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" />'),check:svg('<path d="M20 6 9 17l-5-5" />'),circle:svg('<circle cx="12" cy="12" r="10" /><path d="m16 9-5.5 5.5L8 12" />'),pen:svg('<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /><path d="m15 5 4 4" />'),bookmark:svg('<path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z" />'),mail:svg('<path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" /><rect x="2" y="4" width="20" height="16" rx="2" />'),chart:svg('<path d="M3 3v16a2 2 0 0 0 2 2h16" /><path d="M18 17V9" /><path d="M13 17V5" /><path d="M8 17v-3" />')};
  const dates=value=>{if(!value)return 'Not set';const date=new Date(value.slice(0,10)+'T12:00:00');return Number.isNaN(date.getTime())?'Not set':new Intl.DateTimeFormat('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(date)};
  const questionRows=()=>qs.map((q,i)=>`<div class="af-question-row"><span>${i+1}</span><p>${esc(q.stem)}</p><span class="af-question-type badge badge-secondary">${esc(q.displayType||({'Text entry':'Short answer','Extended text':'Extended response'}[q.type]||q.type))}</span><span class="badge badge-secondary">${q.marks||1} ${(q.marks||1)===1?'point':'points'}</span></div>`).join('')||'<p class="af-muted">No questions have been added.</p>';
- const studentName=id=>{const names={'5a':['Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis'],'5b':['Finn Adams','Grace Chen','Hannah Davis','Isaac Evans'],fu:followUp?.learners||[]};const [c,i]=String(id).split(':');const learner=names[c]?.[i];return typeof learner==='string'?learner:learner?.name||id};
+ const studentName=id=>{const names={'5a':['Aiden Brooks','Amara Singh','Ben Clarke','Chloe Martin','Daniel Kim','Emma Lewis'],'5b':['Finn Adams','Grace Chen','Hannah Davis','Isaac Evans'],fu:followUp?.learners||[],pre:preset?.learners||[]};const [c,i]=String(id).split(':');const learner=names[c]?.[i];return typeof learner==='string'?learner:learner?.name||id};
  const audience=()=>`<div class="af-audience-grid"><div>${icons.users}<span><small>Class</small><b>${className}</b></span></div><div>${icons.users}<span><small>Students</small><b>${students} students</b></span></div>${sessions.map((s,i)=>`<div>${icons.calendar}<span><small>${sessions.length===1?'Session':'Session '+(i+1)}</small><b>${s.noLimit?'Any time':dates(s.opens)}</b></span></div><div>${icons.clock}<span><small>${sessions.length===1?'Time':'Time '+(i+1)}</small><b>${s.noLimit?'No time limit':esc(s.opens?.slice(11,16))+'–'+esc(s.due?.slice(11,16))}</b></span></div>${d.allocationVersion===1?`<div><span><small>Assigned to ${esc(s.name)}</small><b>${(s.recipients||[]).length} students</b><span>${(s.recipients||[]).map(id=>esc(studentName(id))).join(', ')}</span></span></div>`:''}`).join('')}</div>`;
  const studentCount=count=>count+' student'+(count===1?'':'s');
  const page=document.querySelector('main>.page');if(!page)return;page.classList.add('af-page');document.body.classList.add('af-body');
@@ -82,7 +84,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const edit=(label,href)=>`<a class="btn btn-ghost btn-icon rc-icon-action" href="${href}" aria-label="${label}" title="${label}">${icons.pen}</a>`;
   const idsFor=s=>d.allocationVersion===1?s.recipients||[]:d.recipients||[];
   const recipients=[...new Set(sessions.flatMap(idsFor))];
-  const classOf=id=>({fu:followUp?.cls||'Follow-up learners','5a':'Grade 5A','5b':'Grade 5B'}[String(id).split(':')[0]]||'Learners');
+  const classOf=id=>({fu:followUp?.cls||'Follow-up learners',pre:preset?.cls||'Selected learners','5a':'Grade 5A','5b':'Grade 5B'}[String(id).split(':')[0]]||'Learners');
   const grade=String(t.grade||'').replace(/^Grade\s+/i,'');
   const warn=svg('<path d="M10.3 3.9 2.1 18a2 2 0 0 0 1.7 3h16.4a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4m0 4h.01"/>');
   const eye=svg('<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>');
@@ -165,6 +167,8 @@ document.addEventListener('DOMContentLoaded',()=>{
  }
 
  function openSuccess(){
+  // Inside an Overview dialog: Overview closes the dialog and moves its own progress on.
+  if(document.documentElement.hasAttribute('data-cap-embed')){const delivery=read('cogniaDeliverySessions',d),first=[...(delivery.sessions||[])].filter(s=>s.opens).sort((a,b)=>a.opens.localeCompare(b.opens))[0];parent.postMessage({type:'cap-assigned',title:m.title||t.title||'Your assessment',cls:classLabel(delivery),opens:first?.opens||'',due:first?.due||''},location.origin);return;}
   if(document.querySelector('.as-created-dialog'))return;
   const dialog=document.createElement('dialog');
   dialog.className='as-created-dialog dialog dialog-success dialog-sm';

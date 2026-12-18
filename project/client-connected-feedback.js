@@ -184,7 +184,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    }
   }
   restore(id,null,stepTwo?'CAP-T06-Review.dc.html?stage=details':null,navigate);}
- window.capRestoreWork=restore;window.capOpenSaved=openSaved;window.capStartLibraryForm=(id,options)=>startForm(id,null,options);
+ window.capRestoreWork=restore;window.capReadyToAssign=()=>archive().filter(e=>e.status==='draft'&&e.model.tests.some(t=>t.questions?.length)&&!pending(e.model).length);window.capOpenSaved=openSaved;window.capStartLibraryForm=(id,options)=>startForm(id,null,options);
  window.capPreserveAssessment=preserveCurrent;
 
  if(page==='CAP-T03-Assessments.dc.html'){
@@ -260,6 +260,7 @@ document.addEventListener('DOMContentLoaded',()=>{
    if(window.capAssessmentSetup)sessionStorage.setItem('capCreateConfirmed:'+test.id,window.capAssessmentSetup.signature(test));
    sessionStorage.setItem('capLibraryReturn',/CAP-T0[5-9]-|CAP-T10-/.test(page)?'CAP-T21-AssessmentLibrary.dc.html':page);
   }catch{}
+  if(options.stay)return true;
   location.href=options.directAssignment?'CAP-T08-AudienceDelivery.dc.html':'CAP-T06-Review.dc.html?stage=details';
   return true;
  }
@@ -567,7 +568,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   // Interim purchase is independent of the illustrative Basic / Plus preview.
   document.querySelectorAll('.appt.d-In').forEach(el=>{if(localStorage.getItem('cogniaInterimPurchasedV1')!=='true')el.remove();});
   document.querySelectorAll('.appt.d-Sc').forEach(el=>{el.title='Screeners: availability and permissions pending';});
-  const entries=archive(),ready=entries.filter(e=>e.status==='draft'&&e.model.tests.some(t=>t.questions?.length)&&!pending(e.model).length);
+  const entries=archive(),ready=window.capReadyToAssign();
   if(page==='CAP-T01-Overview.dc.html'){
    const hero=document.querySelector('.reference-folder-content');if(hero){hero.querySelector('h2').textContent='Classroom assessments';hero.querySelector('.tag').textContent='Assessment Builder';hero.querySelector('p').textContent='Start with existing Cognia items and add questions where needed. Or choose a complete assessment from the library.';const create=hero.querySelector('.reference-create');create.lastChild.textContent='Build an assessment';if(!hero.querySelector('.client-library-link')){const link=document.createElement('a');link.className='client-library-link';link.href='CAP-T21-AssessmentLibrary.dc.html';link.innerHTML='Browse ready-to-use assessments <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>';hero.append(link);}}
    const draft=entries.find(e=>e.status==='draft'),row=document.querySelector('.reference-draft-row');if(draft&&row){row.querySelector('.reference-row-copy b').textContent=draft.title;row.querySelector('.reference-row-copy p').textContent=draft.model.tests.length+' tests with '+draft.model.tests.reduce((n,t)=>n+(t.questions?.length||0),0)+' questions';row.querySelector('.tag').textContent='Saved in this browser';row.querySelectorAll('a').forEach(a=>{a.dataset.restoreWork=draft.id;});}document.querySelectorAll('.reference-sectionhead a').forEach(a=>{if(/drafts/i.test(a.textContent))a.href='CAP-T03-Assessments.dc.html?view=drafts';});

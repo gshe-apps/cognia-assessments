@@ -47,7 +47,10 @@
   const dayDate = new Intl.DateTimeFormat('en-US', {weekday:'short', month:'short', day:'numeric', year:'numeric'}).format(day);
   const time = Number.isFinite(item.end) && item.end > item.start ? clock.formatRange(clockDate(item.start), clockDate(item.end)) : clock.format(clockDate(item.start));
   const total = item.learnerCount || item.scores?.length || 24;
-  const count = item.questions?.length || 0;
+  const count = item.itemCount ?? item.questions?.length ?? 0;
+  // 18 Dec: a session in progress (Overview's In progress tile) also shows who has submitted so far.
+  const prog = item.progress, done = i => prog && i < prog.submitted;
+  const order = [...Array(total).keys()].sort((a, b) => Number(done(a)) - Number(done(b)));
   const tests = item.testCount || 1;
   const subject = item.subject || data.subject;
   const href = item.href || 'CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent='+encodeURIComponent(item.id);
@@ -55,12 +58,12 @@
   const sStd = [...new Set([item.standard, ...(item.standards || []), ...(item.questions || []).map(q => q.standard)].filter(Boolean))];
   const minis = [[item.classLabel, subject], [item.type, `${tests} ${tests === 1 ? 'test' : 'tests'}, ${count} ${count === 1 ? 'item' : 'items'}`], ['Standards', sStd.length ? sStd.slice(0, 3).join(', ') : 'Not tagged']];
   const dialog = document.createElement('dialog');
-  dialog.className = 'dialog od-event-preview od-ep od-ep-scheduled';
+  dialog.className = 'dialog od-event-preview od-ep od-ep-scheduled' + (prog ? ' od-ep-live' : '');
   dialog.setAttribute('aria-labelledby', 'od-event-title');
   dialog.innerHTML = `<div class="od-ep-head">
     <span class="od-ep-mark od-ep-mark-sm" data-status="pending" aria-hidden="true">${icon('layers')}</span>
     <div class="od-ep-titles">
-     <div class="od-ep-title-row"><h2 class="dialog-title" id="od-event-title" tabindex="-1" autofocus>${esc(item.title)}</h2><span class="badge badge-info">Scheduled</span></div>
+     <div class="od-ep-title-row"><h2 class="dialog-title" id="od-event-title" tabindex="-1" autofocus>${esc(item.title)}</h2><span class="badge ${prog ? 'badge-success' : 'badge-info'}">${prog ? 'In progress' : 'Scheduled'}</span></div>
     </div>
     <button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close preview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
    </div>
@@ -72,11 +75,12 @@
       <span class="od-ep-when-rule" aria-hidden="true"></span>
       <div>${icon('clock')}<dt class="sr-only">Time</dt><dd class="text-body-base font-semibold">${esc(time)}</dd></div>
      </dl>
-     <p class="text-body-small text-muted-foreground od-ep-when-note">Editable until the session starts.</p>
+     ${prog ? `<div class="progress" role="progressbar" aria-label="Learners submitted" aria-valuenow="${prog.submitted}" aria-valuemin="0" aria-valuemax="${total}" style="--value: ${Math.round(100 * prog.submitted / total)}%"><div class="progress-indicator"></div></div>
+     <p class="text-body-small text-muted-foreground od-ep-when-note">${prog.submitted} of ${total} submitted, ${total - prog.submitted} not yet submitted.</p>` : '<p class="text-body-small text-muted-foreground od-ep-when-note">Editable until the session starts.</p>'}
     </div>
     <section class="od-ep-section" aria-labelledby="od-ep-learners">
      <div class="od-ep-section-title"><h3 class="text-body-base font-semibold" id="od-ep-learners">Assigned learners</h3><span class="badge badge-secondary">${total}</span></div>
-     <ul class="od-ep-people" role="list" id="od-ep-people">${assigned.map((name, i) => `<li class="od-ep-person"${i >= 6 ? ' hidden' : ''}>${previewAvatar(name)}<span class="text-body-base od-ep-learner-name">${esc(name)}</span></li>`).join('')}</ul>
+     <ul class="od-ep-people" role="list" id="od-ep-people">${order.map((n, i) => [assigned[n], n]).map(([name, n], i) => `<li class="od-ep-person"${i >= 6 ? ' hidden' : ''}>${previewAvatar(name)}<span class="text-body-base od-ep-learner-name">${esc(name)}</span>${prog ? `<span class="badge ${done(n) ? 'badge-success' : 'badge-outline'}">${done(n) ? 'Submitted' : 'Not submitted'}</span>` : ''}</li>`).join('')}</ul>
      ${total > 6 ? `<button type="button" class="od-ep-more text-body-small font-semibold" aria-expanded="false" aria-controls="od-ep-people" data-show-more>Show ${total - 6} more ${icon('chevronDown')}</button>` : ''}
     </section>
    </div>

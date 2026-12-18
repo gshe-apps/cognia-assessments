@@ -68,49 +68,61 @@
   cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M8 17v-3M13 17V9M18 17v-6"/>',
   up: '<path d="M7 7h10v10"/><path d="M7 17 17 7"/>',
+  bell: '<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
   bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>'
  };
  const DAY = d => new Date(d + 'T12:00:00');
  const fmt = (d, o) => DAY(d).toLocaleDateString('en-US', o);
  const iso = d => d.toISOString().slice(0, 10);
  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
- function renderOvx(host) {
-  const E = window.capEvidence, C = window.capClassSchedule; if (!E || !C) return;
+ const ADDED = 'capOverviewAddedSessionsV1';
+ const added = () => { try { return JSON.parse(sessionStorage.getItem(ADDED)) || []; } catch { return []; } };
+ const initials = n => n.split(' ').map(p => p[0]).join('').slice(0, 2);
+ // 18 Dec: everything the tiles, Up next and the dialogs need, from the shared models (evidence-report.js, class-schedule.js).
+ function model() {
+  const E = window.capEvidence, C = window.capClassSchedule; if (!E || !C) return null;
   const c = C.cls, admin = E.latestWithResults(c), form = admin.form, st = E.stats(admin.students, form);
-  const pendQ = form.qs.findIndex(q => q.kind === 'written');
-  const today = DAY(C.today), wd = (today.getDay() + 6) % 7;
-  const weekEnd = iso(new Date(today.getTime() + (6 - wd) * 864e5)), weekStart = iso(new Date(today.getTime() - wd * 864e5));
-  const week = C.sessions.filter(s => s.status === 'scheduled' && s.date >= weekStart && s.date <= weekEnd && s.date >= C.today);
-  const next = week[0];
+  const sessions = [...C.sessions, ...added()].sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
+  const live = sessions.find(s => s.date === C.today && s.status === 'scheduled');
+  const weekOut = iso(new Date(DAY(C.today).getTime() + 7 * 864e5));
+  const ahead = sessions.filter(s => s.status === 'scheduled' && s.date > C.today && s.date <= weekOut);
+  const missing = admin.students.filter(s => s.status === 'ns' || s.status === 'ip');
+  const grade = c.match(/\d+/)[0];
+  const ready = (window.capReadyToAssign?.() || []).filter(e => e.model.tests.some(t => String(t.grade) === grade && t.subject === form.subject));
+  return {E, C, c, admin, form, st, live, ahead, missing, ready, grade, session: sessions.find(s => s.form === form.id)};
+ }
+ const asItem = s => ({id: s.id, title: s.title, classLabel: s.cls, subject: s.subject, type: 'Formative', start: s.start, end: s.end, date: DAY(s.date),
+  learnerCount: s.learners, testCount: s.tests, itemCount: s.items, standard: s.standard, ...(s.href ? {href: s.href} : {})});
+ function renderOvx(host) {
+  const M = model(); if (!M) return;
+  const {E, C, c, admin, form, st, live, ahead, missing, ready} = M;
   const pct = Math.round(100 * st.avg / form.max), peak = Math.max(1, ...st.dist);
   const ins = E.insights(admin).filter(i => i.kind === 'pattern').sort((a, b) => b.students.length - a.students.length)[0];
   const opt = ins ? form.qs[ins.qi].options[ins.oi].t : '';
   const res = (tab, extra = {}) => E.resultsHref(c, form.id, tab) + (Object.keys(extra).length ? '&' + new URLSearchParams(extra) : '');
-  const days = [0, 1, 2].map(n => iso(new Date(today.getTime() + n * 864e5)));
-  const rows = days.flatMap(d => { const list = C.sessions.filter(s => s.date === d); return list.length ? list.map(s => ({d, s})) : [{d}]; });
-  const mode = st.dist.indexOf(peak), days5 = Array.from({length: 5}, (_, i) => iso(new Date(today.getTime() + (i - wd) * 864e5)));
-  const upcoming = C.sessions.filter(s => s.status === 'scheduled' && s.date >= C.today).slice(0, 3);
-  const nextLabel = next ? (next.date === C.today ? 'today' : fmt(next.date, {weekday: 'short', month: 'short', day: 'numeric'})) : '';
-  const live = C.sessions.find(s => s.date === C.today && s.status === 'scheduled'), liveN = live ? (live.submitted || 0) : 0, liveOf = live ? live.learners : 0;
-  const ahead = C.sessions.filter(s => s.status === 'scheduled' && s.date > C.today && s.date <= iso(new Date(today.getTime() + 7 * 864e5))).slice(0, 3);
-  const missing = Math.max(0, st.assigned - st.submitted), awaiting = Math.max(0, st.submitted - st.scored);
-  const up = svg(ICON.up), bell = svg('<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>');
+  const mode = st.dist.indexOf(peak);
+  const liveN = live ? (live.submitted || 0) : 0, liveOf = live ? live.learners : 0;
+  const awaiting = Math.max(0, st.submitted - st.scored), notIn = Math.max(0, st.assigned - st.submitted);
+  const followed = added().some(s => s.followUp === form.id);
+  const up = svg(ICON.up), go = svg('<path d="m9 18 6-6-6-6"/>');
   const face = i => `<span class="avatar asf-face ovx-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i};--portrait-row:${i % 2}"></span>`;
-  const ring = p => `<svg class="ovx-ring" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19" pathLength="100" class="ovx-ring-track"/><circle cx="24" cy="24" r="19" pathLength="100" class="ovx-ring-fill" style="stroke-dasharray:${p} 100"/></svg>`;
-  const tile = (tone, href, label, value, line, side) => `<a class="card ovx-tile ovx-tone-${tone}" href="${esc(href)}"><span class="ovx-tile-copy"><span class="text-body-small font-semibold">${label}</span><strong class="text-heading font-semibold">${value}</strong><span class="ovx-meta text-body-small">${line}</span></span><span class="ovx-tile-side">${side}</span><span class="ovx-tile-go">${up}</span></a>`;
+  const chip = d => `<span class="icon-chip ovx-chip" aria-hidden="true">${svg(d)}</span>`;
+  const ring = (n, of) => `<span class="progress-ring ovx-ring" role="img" aria-label="${n} of ${of} learners submitted" style="--value:${of ? Math.round(100 * n / of) : 0}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg></span>`;
+  const tile = (tone, attrs, label, value, line, side) => `<a class="card ovx-tile ovx-tone-${tone}" ${attrs}><span class="ovx-tile-copy"><span class="text-body-small font-semibold">${label}</span><strong class="text-heading font-semibold">${value}</strong><span class="ovx-meta text-body-small">${line}</span></span><span class="ovx-tile-side">${side}</span><span class="ovx-tile-go">${up}</span></a>`;
   const seg = (n, cls) => n ? `<div class="ovx-seg-part ${cls}" style="flex-grow:${n}"></div>` : '';
+  const rd = ready[0];
   host.innerHTML = `
   <div class="ovx-tiles">
-   ${tile(4, res('', {score: 1}), 'To score', st.pending, '<span>responses waiting</span>', `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>`)}
-   ${tile(3, 'CAP-T03-Assessments.dc.html', 'In progress', live ? `${liveN} of ${liveOf}` : '0', `<span>${esc(live ? live.title : 'Nothing running now')}</span>`, live ? ring(Math.round(100 * liveN / liveOf)) : '')}
-   ${tile(2, res('', {status: 'missing'}), 'Not submitted', missing, `<span>${missing === 1 ? 'learner' : 'learners'} to follow up</span>`, `<span class="icon-chip ovx-chip" aria-hidden="true">${bell}</span>`)}
-   ${tile(1, 'CAP-T21-AssessmentLibrary.dc.html?view=mine', 'Ready to assign', 1, '<span>saved test</span><span>Fractions check</span>', `<span class="icon-chip ovx-chip" aria-hidden="true">${svg(ICON.cal)}</span>`)}
+   ${tile('dark ovx-deco', `href="${esc(res('', {score: 1}))}"`, 'To score', st.pending, `<span>${st.pending === 1 ? 'Response' : 'Responses'} waiting</span>`, `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>${chip(ICON.score)}`)}
+   ${tile('soft', live ? `href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog"` : 'href="CAP-T03-Assessments.dc.html"', 'In progress', live ? `${liveN} of ${liveOf}` : '0', `<span>${esc(live ? live.title : 'Nothing running now')}</span>`, live ? ring(liveN, liveOf) : '')}
+   ${tile('soft', `href="${esc(res('', {status: 'missing'}))}" data-ovx-open="missing" aria-haspopup="dialog"`, 'Not submitted', missing.length, `<span>${followed ? 'New session assigned' : `${missing.length === 1 ? 'Learner' : 'Learners'} to follow up`}</span>`, chip(ICON.bell))}
+   ${tile('soft', rd ? `href="CAP-T08-AudienceDelivery.dc.html" data-ovx-open="ready"` : 'href="CAP-T21-AssessmentLibrary.dc.html?view=mine"', 'Ready to assign', ready.length, rd ? `<span>Saved ${ready.length === 1 ? 'assessment' : 'assessments'}</span><span>${esc(rd.title)}</span>` : '<span>No saved assessments</span>', chip(ICON.cal))}
   </div>
   <div class="ovx-main">
    <article class="card ovx-latest">
-    <header class="ovx-band ovx-tone-4"><div class="ovx-band-copy"><p class="ovx-meta ovx-kicker text-body-small"><span>Latest results</span><span>${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></p>
-      <h2 class="text-heading font-semibold">${esc(form.title)}</h2><p class="ovx-meta text-body-small"><span>${esc(c)}</span><span>${esc(form.subject)}</span><span>${esc(admin.version || 'Version A')}</span></p></div>
-     <a class="btn btn-inverse" href="${esc(res(''))}">Open results ${arrow}</a></header>
+    <header class="ovx-band ovx-tone-band ovx-deco"><div class="ovx-band-copy"><p class="ovx-meta ovx-kicker text-body-small"><span>Latest results</span><span>${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></p>
+      <h2 class="text-heading font-semibold">${esc(form.title)}</h2><p class="ovx-meta text-body-small text-muted-foreground"><span>${esc(c)}</span><span>${esc(form.subject)}</span><span>${esc(admin.version || 'Version A')}</span></p></div>
+     <a class="btn" href="${esc(res(''))}">Open results ${arrow}</a></header>
     <div class="card-content ovx-latest-body">
      <div class="ovx-latest-copy">
       <dl class="ovx-stats">
@@ -119,8 +131,8 @@
        <div><dd><strong class="text-heading font-semibold">${st.scored}</strong> <span class="text-body-small text-muted-foreground">of ${st.assigned}</span></dd><dt class="text-body-small text-muted-foreground">fully scored</dt></div>
       </dl>
       <div class="ovx-completion"><div class="ovx-guide-row text-body-small"><span class="font-semibold">Completion</span><span class="text-muted-foreground">${st.assigned} assigned</span></div>
-       <div class="ovx-seg" role="img" aria-label="${st.scored} fully scored, ${awaiting} awaiting scoring, ${missing} not submitted">${seg(st.scored, 'is-scored')}${seg(awaiting, 'is-awaiting')}${seg(missing, 'is-missing')}</div>
-       <ul class="ovx-legend text-body-small text-muted-foreground" role="list"><li><span class="chart-swatch" style="--swatch: var(--accent-300)" aria-hidden="true"></span><strong class="font-semibold">${st.scored}</strong> fully scored</li><li><span class="chart-swatch" style="--swatch: var(--accent-200)" aria-hidden="true"></span><strong class="font-semibold">${awaiting}</strong> awaiting scoring</li><li><span class="chart-swatch" style="--swatch: var(--secondary)" aria-hidden="true"></span><strong class="font-semibold">${missing}</strong> not submitted</li></ul></div>
+       <div class="ovx-seg" role="img" aria-label="${st.scored} fully scored, ${awaiting} awaiting scoring, ${notIn} not submitted">${seg(st.scored, 'is-scored')}${seg(awaiting, 'is-awaiting')}${seg(notIn, 'is-missing')}</div>
+       <ul class="ovx-legend text-body-small text-muted-foreground" role="list"><li><span class="chart-swatch" style="--swatch: var(--accent-300)" aria-hidden="true"></span><strong class="font-semibold">${st.scored}</strong> fully scored</li><li><span class="chart-swatch" style="--swatch: var(--accent-200)" aria-hidden="true"></span><strong class="font-semibold">${awaiting}</strong> awaiting scoring</li><li><span class="chart-swatch" style="--swatch: var(--secondary)" aria-hidden="true"></span><strong class="font-semibold">${notIn}</strong> not submitted</li></ul></div>
      </div>
      <figure class="ovx-dist"><figcaption class="text-body-small text-muted-foreground">Learners by points earned (scored only)</figcaption>
       <div class="ovx-bars" role="img" aria-label="${esc(st.dist.map((n, v) => `${n} learners earned ${v} points`).join(', '))}">${st.dist.map((n, v) => `<span class="ovx-bar-col">${v === mode ? `<span class="ovx-bar-n text-body-small font-semibold" aria-hidden="true">${n}</span>` : ''}<span class="chart-bar ${v === mode ? 'chart-bar-current' : 'chart-bar-soft'} ovx-bar" style="--h:${Math.max(3, Math.round(100 * n / peak))}"></span></span>`).join('')}</div>
@@ -130,16 +142,73 @@
      <a class="btn btn-link ovx-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">Show me where ${arrow}</a></div>` : ''}
    </article>
    <article class="card ovx-next">
-    <header class="ovx-band ovx-tone-1"><div class="ovx-band-copy"><p class="ovx-kicker text-body-small">Up next</p><h2 class="text-heading font-semibold">${ahead.length} scheduled</h2><p class="text-body-small text-muted-foreground">Next 7 days</p></div></header>
-    <ul class="card-content ovx-days">${ahead.map((s, i) => `<li class="ovx-day">
+    <header class="ovx-band"><div class="ovx-band-copy"><p class="ovx-kicker text-body-small text-muted-foreground">Up next</p><h2 class="text-heading font-semibold">${ahead.length} scheduled</h2><p class="text-body-small text-muted-foreground">Next 7 days</p></div></header>
+    <ul class="card-content ovx-days" role="list">${ahead.map((s, i) => `<li class="ovx-day"><a class="ovx-day-link" href="${esc(s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`)}" data-ovx-session="${esc(s.id)}" aria-haspopup="dialog">
      <span class="ovx-date${i === 0 ? ' is-next' : ''}"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'})}</span><strong class="text-heading font-semibold">${DAY(s.date).getDate()}</strong></span>
-     <span class="ovx-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="ovx-meta text-body-small text-muted-foreground"><span>${hm(s.start)} – ${hm(s.end)}</span><span>${esc(s.cls)}</span></span></span>
-     <a class="btn btn-outline btn-icon btn-sm btn-pill" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(s.id)}" aria-label="Open ${esc(s.title)}">${up}</a></li>`).join('')}</ul>
+     <span class="ovx-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="ovx-meta text-body-small text-muted-foreground"><span>${hm(s.start)}–${hm(s.end)}</span><span>${esc(s.cls)}</span></span></span>
+     <span class="ovx-day-go">${go}</span></a></li>`).join('') || '<li class="text-body-small text-muted-foreground">Nothing scheduled in the next 7 days.</li>'}</ul>
     <div class="card-content ovx-next-foot"><a class="btn btn-link ovx-link" href="CAP-T03-Assessments.dc.html">View in Assign &amp; Schedule ${arrow}</a></div>
    </article>
   </div>`;
-
-
+ }
+ // Not submitted: who has not handed in the latest assessment, and a new session for them. No reminder is offered:
+ // the prototype cannot send notifications, so nothing pretends to.
+ function missingDialog(trigger) {
+  const M = model(); if (!M) return;
+  const {E, C, c, admin, form, st, missing, session} = M;
+  const closed = !session || session.date < C.today;
+  const when = session ? `${fmt(session.date, {weekday: 'short', month: 'short', day: 'numeric'})}, ${hm(session.start)}–${hm(session.end)}` : form.date;
+  const d = document.createElement('dialog');
+  d.className = 'dialog ovx-dialog';
+  d.setAttribute('aria-labelledby', 'ovx-missing-title');
+  d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title" id="ovx-missing-title">Not submitted</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button>
+    <p class="dialog-description">${esc(form.title)}, ${esc(c)}, ${esc(form.subject)}</p></div>
+   <div class="dialog-body">
+    <dl class="ovx-facts">
+     <div><dt class="text-body-small text-muted-foreground">Session</dt><dd class="text-body-base font-semibold">${esc(when)}</dd></div>
+     <div><dt class="text-body-small text-muted-foreground">Session status</dt><dd class="text-body-base font-semibold">${closed ? 'Closed' : 'Open'}</dd></div>
+     <div><dt class="text-body-small text-muted-foreground">Not submitted</dt><dd class="text-body-base font-semibold">${missing.length} of ${st.assigned} learners</dd></div>
+    </dl>
+    <ul class="item-group" role="list">${missing.map(s => `<li class="item item-outline"><span class="item-media"><span class="avatar" aria-hidden="true">${esc(initials(s.name))}</span></span><span class="item-content"><span class="item-title">${esc(s.name)}</span></span><span class="item-actions"><span class="badge ${E.STATUS_BADGE[s.status]}">${esc(E.STATUS[s.status])}</span></span></li>`).join('')}</ul>
+    <p class="text-body-small text-muted-foreground">${closed ? 'This session has closed.' : 'Reminders are not available yet.'} Assign a new session to give these learners another opportunity.</p>
+   </div>
+   <div class="dialog-footer"><button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Close</button><button type="button" class="btn btn-lg" data-ovx-reassign>Assign new session</button></div>`;
+  d.addEventListener('click', e => {
+   if (e.target.closest('[data-ovx-close]')) d.close();
+   if (!e.target.closest('[data-ovx-reassign]')) return;
+   d.close();
+   window.capOverviewAssign?.({trigger, title: 'Assign new session', stamp: 'missing:' + admin.id,
+    form: {title: form.title, grade: M.grade, subject: form.subject}, roster: {cls: 'Not submitted, ' + c, learners: missing.map(s => s.name)},
+    onDone: r => {
+     const at = r.opens || '', mins = t => t ? +t.slice(11, 13) * 60 + +t.slice(14, 16) : 540;
+     const s = {id: 'follow-up-' + Date.now(), followUp: form.id, date: at.slice(0, 10) || C.today, title: r.title, status: 'scheduled', start: mins(at), end: r.due && r.due.slice(0, 10) === at.slice(0, 10) ? mins(r.due) : mins(at) + 60,
+      subject: form.subject, cls: c, tests: 1, items: form.qs.length, learners: missing.length, href: 'CAP-T03-Assessments.dc.html'};
+     try { sessionStorage.setItem(ADDED, JSON.stringify([...added(), s])); } catch {}
+     apply();
+    }});
+  });
+  d.addEventListener('close', () => { d.remove(); if (!document.querySelector('dialog[open]')) trigger?.focus({preventScroll: true}); }, {once: true});
+  document.body.append(d);
+  d.showModal();
+ }
+ // In progress and Up next open the existing session details (overview-dashboard.js); Ready to assign opens Assign & Schedule.
+ function onTile(e) {
+  const a = e.target.closest('.ovx [data-ovx-open], .ovx [data-ovx-session]'); if (!a) return;
+  const M = model(); if (!M) return;
+  const kind = a.dataset.ovxOpen;
+  if (kind === 'ready') {
+   const rd = M.ready[0]; if (!rd || !window.capRestoreWork) return;
+   e.preventDefault();
+   window.capOverviewPresetRoster?.('ready:' + rd.id, {cls: M.c, learners: window.capOverviewRoster?.(M.c, M.st.assigned) || []}, rd.model.active);
+   window.capRestoreWork(rd.id, null, 'CAP-T08-AudienceDelivery.dc.html?roster=1');
+   return;
+  }
+  if (!window.capScheduledPreview && kind !== 'missing') return;
+  e.preventDefault();
+  if (kind === 'missing') return missingDialog(a);
+  if (kind === 'progress') return window.capScheduledPreview({...asItem(M.live), progress: {submitted: M.live.submitted || 0}}, a);
+  const s = M.ahead.find(x => x.id === a.dataset.ovxSession);
+  if (s) window.capScheduledPreview(asItem(s), a);
  }
  function apply() {
   // 15 Dec: both states now share the Overview cards in CAP-T01 (designer reference); the inline script draws each state.
@@ -161,6 +230,7 @@
    sw.addEventListener('click', e => { const b = e.target.closest('[data-results-user]'); if (!b) return; try { sessionStorage.setItem(KEY, b.dataset.resultsUser); } catch {} mark(); apply(); });
    mark();
   }
+  document.addEventListener('click', onTile);
   document.addEventListener('click', e => { const b = e.target.closest('[data-returning-class]'); if (!b) return; cls = b.dataset.returningClass; try { sessionStorage.setItem(CLASS_KEY, cls); } catch {} render(document.getElementById('overview-returning')); });
   apply();
  }

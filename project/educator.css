@@ -13095,7 +13095,7 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
 .icf-optrow.is-correct:focus-within { box-shadow:0 0 0 2px var(--ring); }
 
 /* 18 Dec: Test library cards (third mock-ups), keyword and intent results. */
-.tests-discovery-page .tests-found { position:static; inline-size:auto; block-size:auto; overflow:visible; clip-path:none; display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin-block:var(--space-2) 0; }
+/* 18 Dec: the results count stays for screen readers only; the cards sit right under the filters. */
 .tests-discovery-page .tests-found p { margin:0; }
 .tests-discovery-page .tests-found p:has(> svg) { display:flex; align-items:flex-start; gap:var(--space-2); }
 .tests-found-n { color:var(--foreground); }

@@ -5,7 +5,7 @@
    The existing setup fields are moved into the new cards, so validation and submit are unchanged. The new setting
    controls mirror the existing ones (data-page-setting), which the setup still reads when it continues. */
 (function () {
-  if (!/CAP-T04-Setup/.test(location.pathname)) return;
+  if (!/CAP-T04-Setup/.test(location.pathname) || document.documentElement.dataset.ctFlow) return;
   const params = new URLSearchParams(location.search), fromTests = params.get('own') === '1', fromItems = params.get('from') === 'items';
   const DRAFT = 'capCreateTestDraftV1';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

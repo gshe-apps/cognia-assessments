@@ -44,7 +44,7 @@
     let below = '';
     if (i && !state.editing) {
       const s = !state.dismissed && !i.baseline && e.suggest(i, pool());
-      below = i.baseline ? '<p class="text-body-small text-muted-foreground">Browse Grade ' + esc(i.grade || i.askedGrade) + ' mathematics tests to find a suitable starting point.</p>' : i.goal && i.grade ? i.text === e.objective(i) ? '' : `<p class="text-body-small text-muted-foreground">Read as: ${esc(e.objective(i))}</p>` : s ? e.suggestHtml(s, esc) : '';
+      below = i.baseline ? '<p class="text-body-small text-muted-foreground">Browse Grade ' + esc(i.grade || i.askedGrade) + ' mathematics tests to find a suitable starting point.</p>' : i.goal && i.grade ? '' : s ? e.suggestHtml(s, esc) : '';
     }
     // 15 Dec 2026: one find bar, as on Items: a search icon and one field. Find tests reads a sentence as an intent
     // (and recommends); a standard code or a word or two is a keyword search. The page passes the keyword term and the
@@ -56,6 +56,7 @@
         <label class="sr-only" for="tests-intent-text">Describe what you want to assess, or search by keyword or standard code</label>
         <input class="input search-input" type="search" id="tests-intent-text" placeholder="Describe what you want to assess, e.g. compare fractions on a number line, or use keywords to filter" autocomplete="off" aria-invalid="${byIntent && state.askError}" aria-describedby="tests-intent-error" value="${esc(byIntent ? value : (state.draft ?? term))}">
         <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" ${byIntent ? 'data-intent-clear' : 'data-find-clear'} aria-label="${clearLabel}">${icons.close}</button><span class="tooltip" role="tooltip">${clearLabel}</span></span>
+        ${byIntent && i && i.goal && i.grade && !state.editing ? `<span class="badge badge-theme-light cap-intent-pill" title="Read as: ${esc(e.objective(i))}">${svg(T3.spark)}Intent search</span>` : ''}
       </div><button type="submit" class="btn btn-lg">Find tests</button></div>
       ${byIntent && state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish.</p>' : ''}
       ${examples}${below}
@@ -92,12 +93,56 @@
     </div></article></li>`;
   }
 
+  // 18 Dec: Test library cards (third mock-ups). A soft band with the test type and a pill (the status, or the intent
+  // match with one bar segment per item), then the title, grade, standards and DOK, the question types (or why it
+  // matches), and the items, minutes, preview and Assign. Used on the Tests page only; the setup dialog keeps tile().
+  const T3 = {
+    layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', eye:'<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+    spark:'<path d="M12 3c.5 4.5 2.5 6.5 7 7-4.5.5-6.5 2.5-7 7-.5-4.5-2.5-6.5-7-7 4.5-.5 6.5-2.5 7-7Z"/>', info:'<circle cx="12" cy="12" r="9"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    pencil:'<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>'
+  };
+  const TYPE_ICON = {'Multiple choice':'<rect width="16" height="16" x="4" y="4" rx="2"/><path d="m9 12 2 2 4-4"/>', 'Fraction input':'<path d="M5 12h14"/><path d="M12 5v4"/><path d="M9 19l3-4 3 4"/>',
+    'Written response':T3.pencil, 'Number line':'<path d="M3 12h18"/><path d="M7 9v6M12 9v6M17 9v6"/>'};
+  const typeOf = q => { const t = String(q.type || q.format || 'Multiple choice'); return /text|written|essay|short|explain/i.test(t) ? 'Written response' : /fraction/i.test(t) ? 'Fraction input' : /line|plot/i.test(t) ? 'Number line' : 'Multiple choice'; };
+  const kindOf = (f, n) => f.kind || (/warm/i.test(f.title) ? 'Warm-up' : /unit|end of/i.test(f.title) ? 'Unit test' : n <= 3 ? 'Exit ticket' : n <= 5 ? 'Quick check' : n <= 7 ? 'Practice set' : 'Unit test');
+  function matchOf(f, ev) { const qs = (f.questions || f.items || []).length, m = ev ? Math.min(qs, new Set(ev.rows.flatMap(r => r.items || [])).size) : 0; return {qs, matched:m, pct:qs ? Math.round(100 * m / qs) : 0}; }
+  function reasonOf(ev, m) {
+    const lower = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+    if (!ev.gradeMatch) return 'Written for Grade ' + ev.test.grade;
+    if (m.matched === m.qs && ev.covered.length) return cap(lower(ev.covered[0]));
+    if (ev.missing.length) return 'Misses ' + lower(ev.missing[0]);
+    if (ev.limited.length) return 'Only one item on ' + lower(ev.limited[0]);
+    return ev.covered.length ? cap(ev.covered.slice(0, 2).map(lower).join(' and ')) : m.matched === m.qs ? 'Every item fits your intent' : '';
+  }
+  function tile3(f, opts = {}) {
+    const questions = f.questions || f.items || [], ev = opts.ev, m = matchOf(f, ev), qs = m.qs;
+    const levels = [...new Set(questions.map(q => Number(q.dok || E().qDok(q))))].filter(x => x >= 1 && x <= 4).sort((a, b) => a - b);
+    const dok = levels.length ? 'DOK ' + (levels.length > 1 ? levels[0] + '–' + levels.at(-1) : levels[0]) : '';
+    const stds = [...new Set([f.standard, ...questions.map(q => q.standard)].filter(Boolean))].slice(0, 2);
+    const minutes = parseInt(f.duration, 10) || Math.max(5, questions.reduce((n, q) => n + (typeOf(q) === 'Written response' ? 5 : 2), 0));
+    const lifecycle = f.lifecycle || 'Ready', draft = lifecycle === 'Draft' && !f.readOnly, weak = ev && m.pct < 75;
+    const types = [...new Set(questions.map(typeOf))];
+    const id = 'tests-tile-' + esc(f.id);
+    const body = ev ? `<p class="text-body-base text-muted-foreground cap-tcard-why">${svg(weak ? T3.info : T3.spark).replace('<svg', '<svg class="cap-tcard-whyicon"')}<span><span class="font-semibold cap-tcard-strong">${m.matched} of ${qs}</span> items match</span></p>`
+      : `<div class="cap-tcard-types">${types.map(t => `<span class="cap-tcard-type" title="${t}">${svg(TYPE_ICON[t])}</span>`).join('')}<span class="text-body-base text-muted-foreground">${types.length > 2 ? types.length + ' question types' : types.map((t, k) => k ? `<span class="cap-tcard-sep">${t}</span>` : t).join('')}</span></div>`;
+    const action = draft && !opts.forcePreview ? `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign" data-use-banked="${esc(f.id)}" aria-label="Continue editing ${esc(f.title)}">Continue editing</button>`
+      : `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign" data-start-form="${esc(f.id)}" aria-label="Assign ${esc(f.title)}">Assign</button>`;
+    return `<li><article class="card cap-tcard${opts.top ? ' is-top' : ''}${weak ? ' is-weak' : ''}${state.evalId === f.id ? ' card-selected' : ''}" aria-labelledby="${id}">
+      <div class="cap-tcard-band"><div class="cap-tcard-bandrow"><span class="text-body-base font-semibold">${esc(kindOf(f, qs))}</span><span class="cap-tcard-pill text-body-base${ev && !weak ? ' font-semibold' : ''}">${ev ? m.pct + '% match' : esc(draft ? 'Draft' : lifecycle)}</span></div></div>
+      <div class="card-content cap-tcard-body"><div class="cap-tcard-copy"><h3 class="text-body-base font-semibold" id="${id}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground cap-tcard-meta">${['Grade ' + f.grade, ...stds, dok].filter(Boolean).map((x, k) => k ? `<span class="cap-tcard-sep">${esc(x)}</span>` : esc(x)).join('')}</p></div>
+        ${body}
+        <div class="cap-tcard-foot"><span class="text-body-small text-muted-foreground">${svg(T3.layers)}${qs} ${qs === 1 ? 'item' : 'items'}</span><span class="text-body-small text-muted-foreground">${svg(T3.clock)}${minutes} min</span>
+          <span class="tooltip-wrap cap-tcard-eye"><button type="button" class="btn btn-secondary btn-icon btn-sm" data-eval-test="${esc(f.id)}" aria-label="Preview ${esc(f.title)}">${svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</button><span class="tooltip" role="tooltip">Preview</span></span>${action}</div>
+      </div></article></li>`;
+  }
+
   // 3 and 4: recommended tests, the overall match summary and the evaluation panel.
   function recommended(list) {
     const i = intent(), r = E().rankTests(i, list);
     const summary = r.matches.some(ev=>suitability(E().profile(i,ev.test)).ready) ? '' : `<div class="alert ${r.matches.length ? 'alert-warning' : 'alert-info'}" role="status">${icons.warn}<div class="alert-title">${r.matches.length ? 'Review suitability before choosing a test' : 'No test on this topic yet'}</div><div class="alert-description ib-alert-body"><p class="text-body-small">${esc(r.matches.length?"Focus coverage alone does not confirm suitability. Check the standard, evidence and required thinking.":r.summary)}</p><div class="ib-inline-actions">${r.matches.length ? `<button type="button" class="btn btn-outline btn-sm" data-eval-test="${esc(r.matches[0].test.id)}">Adapt the closest test</button>` : ''}<a class="btn btn-outline btn-sm" href="CAP-T12-QuestionLibrary.dc.html" data-find-items>Find items</a><button type="button" class="btn btn-outline btn-sm" data-create-test data-intent-create>Create a new test</button><button type="button" class="btn btn-ghost btn-sm" data-intent-edit>Refine your intent</button></div></div></div>`;
-    const cards = r.matches.map(ev => card(ev)).join('');
-    return {summary, cards, count:r.matches.length, empty:!r.matches.length};
+    const cards = r.matches.map(ev => [ev, matchOf(ev.test, ev).pct]).sort((a, b) => b[1] - a[1]).map(([ev], k) => tile3(ev.test, {ev, top:k === 0})).join('');
+    return {summary:'', alert:summary, cards, count:r.matches.length, empty:!r.matches.length};
   }
   function card(ev) { return tile(ev.test, {ev}); }
   function evaluation(list) {
@@ -159,9 +204,11 @@
       state.overviewGrade = /^[4-8]$/.test(grade || '') ? grade : null;
       queueMicrotask(() => { const field = document.getElementById('tests-intent-text'); if (field) { field.value = overviewQuery; field.form.requestSubmit(); } });
     }
+    root.addEventListener('change', e => { if (e.target.id === 'tests-sort') { state.sort = e.target.value; ctx.rerender(); document.getElementById('tests-sort')?.focus(); } });
     root.addEventListener('change', e => { const k = e.target.dataset?.intentField; if (!k) return; setIntent({[k]:e.target.value}); ctx.applyFilters?.(intent()); ctx.useRecommended(); ctx.rerender(); document.getElementById(e.target.id)?.focus(); });
     root.addEventListener('click', e => {
       const t = e.target.closest('button, a'); if (!t) return;
+      if (t.hasAttribute('data-intent-refine')) { const f = document.getElementById('tests-intent-text'); if (f) { f.focus(); f.select(); } return; }
       if (t.hasAttribute('data-find-clear')) { Object.assign(state, {mode:'intent', draft:''}); ctx.setTerm?.('', true); ctx.rerender(); focusIntent(); return; }
       if (t.dataset.intentExample != null) { state.draft = t.dataset.intentExample; const f = document.getElementById('tests-intent-text'); if (f) { f.value = state.draft; f.focus(); f.setSelectionRange(f.value.length, f.value.length); } return; }
       if (t.hasAttribute('data-use-suggestion')) { const sg = E().suggest(intent(), pool()); if (!sg) return; write(sg.intent); ctx.applyFilters?.(intent()); Object.assign(state, {draft:null, dismissed:false, evalId:null}); ctx.useRecommended(); ctx.rerender(); focusIntent(); return; }
@@ -180,5 +227,5 @@
     root.addEventListener('keydown', e => { if (e.key === 'Escape' && state.evalId) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); } });
   }
 
-  window.capTestsIntent = {state, mode, intent, complete, intentHtml, recommended, evaluation, bind, tile, setContext:c => { ctx = c; }};
+  window.capTestsIntent = {state, mode, intent, complete, intentHtml, recommended, evaluation, bind, tile, tile3, setContext:c => { ctx = c; }};
 })();

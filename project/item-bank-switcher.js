@@ -23,6 +23,8 @@
   "4.NF.B.3": "Add and subtract fractions and mixed numbers with matching denominators, referring to the same whole.",
   "4.NF.B.4": "Multiply a fraction by a whole number and explain the result.",
   "6.NS.A.1": "Interpret and calculate division of fractions, including fraction division word problems.",
+  "6.NS.C.6": "Understand a rational number as a point on the number line.",
+  "6.NS.C.7": "Understand ordering and absolute value of rational numbers.",
   "8.EE.C.7": "Solve linear equations in one variable."
 };
   const GROUPS = [['cognia', 'Cognia banks'], ['mine', 'My banks'], ['specialist', 'Content specialist banks']];
@@ -469,31 +471,47 @@
     if(!openPage){const url=new URL(location.href);url.searchParams.set('view','create');url.searchParams.set('from',instance.state?.ibSource==='mine'?'mine':'library');location.assign(url.pathname+url.search);return;}
     const backUrl=new URL(location.href);backUrl.searchParams.delete('view');backUrl.searchParams.delete('from');backUrl.searchParams.delete('preview');backUrl.searchParams.delete('adapt');if(sourceQuery.get('from')==='mine')backUrl.searchParams.set('view','mine');
     const leave=()=>location.assign(backUrl.pathname+backUrl.search);
-    const dialog=element('<div class="page item-author-page"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="qc-manual"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
-    itemAuthorPage=dialog;document.querySelector('main').replaceChildren(dialog);document.title='Teacher · Create Item';
-    // 7 Dec: Grade and Subject sit in the item form's Item details step, before Item type (split layout).
-    const detailFields=[element('<div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div>'),element('<div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div>')];
-    const host=dialog.querySelector('.qc-manual'),grade=detailFields[0].querySelector('select'),subject=detailFields[1].querySelector('select');
-    const adapted=instance.ibData().find(it=>it.id===sourceQuery.get("adapt"));if(adapted){grade.value=adapted.grade;subject.value=adapted.subject;dialog.querySelector("#create-item-title").textContent="Adapt item";}
-    let editor=null,options=null;
-    const mountEditor=()=>{
-     const draft=options?.draft?structuredClone(options.draft):adapted?{type:"Multiple choice",stem:adapted.stem,options:adapted.opts||[],correct:adapted.correct?.[0]??null,standard:adapted.std,dok:adapted.req?.match(/depth of knowledge\s+(\d+)/i)?.[1]||"2",points:adapted.req?.match(/(\d+) points?/i)?.[1]||"1",mis:["","","",""],editing:[false,false,false,false],components:[],supports:{language:{on:false,text:"",words:""},visual:{on:false},read:{on:false},hint:{on:false,text:""},extension:{on:false,text:""}},suggest:"",undoStem:"",editId:null}:undefined;
-     editor?.destroy();host.replaceChildren();
-     const standards=Object.entries(STANDARD_DESCRIPTIONS).filter(([code])=>subject.value==='ELA'?new RegExp('^[A-Z]+[.]'+grade.value+'[.]').test(code):code.startsWith(grade.value+'.')).map(([code,description])=>[code,description,description]);
-     if(!standards.length)standards.push(['','No standard selected','']);
-     if(draft&&!standards.some(([code])=>code===draft.standard))draft.standard=standards[0][0];
-     options={settings:{grade:grade.value,subject:subject.value==='ELA'?'English':'Mathematics'},standards,scope:dialog,layout:'split',detailFields,draft,view:'items',onCancel:leave,onSave:question=>{
-      const now=new Date(),marks=question.marks,item={...question,id:'own-item-'+Date.now(),bankId:'mine-items',grade:grade.value,subject:subject.value,type:'Multiple choice',std:question.standard||'',opts:question.options,correct:[question.correct],rate:0,status:'Draft',edited:new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Johannesburg',month:'numeric',day:'numeric',year:'2-digit'}).format(now),req:'Standard '+(question.standard||'not set')+', depth of knowledge '+question.dok+', worth '+marks+' '+(marks===1?'point':'points')+'.',why:'',rationale:'',assoc:[]};
-      try{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));}catch{throw new Error('Couldn’t save the item. Please try again.');}
-      selected.clear();selected.add('mine-items');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}
-      editor?.destroy();location.assign('CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(item.id)+'&preview=1');
-     }};
-     editor=window.capItemQuality.mount(host,options);
-     host.querySelector('form').id='bank-item-composer';
+    // 18 Dec: a new item (not an adapted one) uses the designer's step-by-step Create item flow (item-create-flow.js).
+    const openEditor=spec=>{
+     const dialog=element('<div class="page item-author-page'+(spec?' icf-editor-page':'')+'"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="qc-manual"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
+      if(spec){dialog.querySelector('.tests-page-heading').replaceWith(element('<div class="icf-editor-head">'+spec.head+'</div>'));spec.bind(dialog);}
+     itemAuthorPage=dialog;document.querySelector('main').replaceChildren(dialog);document.title='Teacher · Create Item';
+     // 7 Dec: Grade and Subject sit in the item form's Item details step, before Item type (split layout).
+     const detailFields=[element('<div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div>'),element('<div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div>')];
+     const host=dialog.querySelector('.qc-manual'),grade=detailFields[0].querySelector('select'),subject=detailFields[1].querySelector('select');
+     const adapted=instance.ibData().find(it=>it.id===sourceQuery.get("adapt"));if(spec){grade.value='6';subject.value='Maths';}if(adapted){grade.value=adapted.grade;subject.value=adapted.subject;dialog.querySelector("#create-item-title").textContent="Adapt item";}
+     let editor=null,options=null;
+     const mountEditor=()=>{
+      const draft=!options?.draft&&spec?structuredClone(spec.draft):options?.draft?structuredClone(options.draft):adapted?{type:"Multiple choice",stem:adapted.stem,options:adapted.opts||[],correct:adapted.correct?.[0]??null,standard:adapted.std,dok:adapted.req?.match(/depth of knowledge\s+(\d+)/i)?.[1]||"2",points:adapted.req?.match(/(\d+) points?/i)?.[1]||"1",mis:["","","",""],editing:[false,false,false,false],components:[],supports:{language:{on:false,text:"",words:""},visual:{on:false},read:{on:false},hint:{on:false,text:""},extension:{on:false,text:""}},suggest:"",undoStem:"",editId:null}:undefined;
+      editor?.destroy();host.replaceChildren();
+      const standards=Object.entries(STANDARD_DESCRIPTIONS).filter(([code])=>subject.value==='ELA'?new RegExp('^[A-Z]+[.]'+grade.value+'[.]').test(code):code.startsWith(grade.value+'.')).map(([code,description])=>[code,description,description]);
+      if(!standards.length)standards.push(['','No standard selected','']);
+      if(draft&&!standards.some(([code])=>code===draft.standard))draft.standard=standards[0][0];
+      options={settings:{grade:grade.value,subject:subject.value==='ELA'?'English':'Mathematics'},standards,scope:dialog,layout:'split',detailFields,draft,view:'items',onCancel:leave,onSave:question=>{
+       const now=new Date(),marks=question.marks,item={...question,id:'own-item-'+Date.now(),bankId:'mine-items',grade:grade.value,subject:subject.value,type:'Multiple choice',std:question.standard||'',opts:question.options,correct:[question.correct],rate:0,status:'Draft',edited:new Intl.DateTimeFormat('en-US',{timeZone:'Africa/Johannesburg',month:'numeric',day:'numeric',year:'2-digit'}).format(now),req:'Standard '+(question.standard||'not set')+', depth of knowledge '+question.dok+', worth '+marks+' '+(marks===1?'point':'points')+'.',why:'',rationale:'',assoc:[]};
+       try{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));}catch{throw new Error('Couldn’t save the item. Please try again.');}
+       selected.clear();selected.add('mine-items');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}
+       editor?.destroy();if(spec){spec.saved(item);return;}location.assign('CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(item.id)+'&preview=1');
+      }};
+      editor=window.capItemQuality.mount(host,options);
+      host.querySelector('form').id='bank-item-composer';
+     };
+     grade.addEventListener('change',mountEditor);subject.addEventListener('change',mountEditor);
+     dialog.querySelector('[data-cancel-create]').onclick=leave;
+     mountEditor();
     };
-    grade.addEventListener('change',mountEditor);subject.addEventListener('change',mountEditor);
-    dialog.querySelector('[data-cancel-create]').onclick=leave;
-    mountEditor();
+    if(!sourceQuery.get('adapt')&&window.capItemFlow){
+    
+     const mineUrl=id=>'CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(id)+'&preview=1';
+     window.capItemFlow.mount(document.querySelector('main'),{libraryUrl:backUrl.pathname+backUrl.search,mineUrl,
+      standards:Object.entries(STANDARD_DESCRIPTIONS).filter(([code])=>code.startsWith('6.')),
+      save:item=>{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));selected.clear();selected.add('mine-items');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}},
+      targets:()=>editableItemTargets().targets.map(target=>({title:target.test.title,grade:target.test.grade,count:(target.test.questions||[]).length})),
+      addTo:(item,index)=>addItemToTest(item,null,index),
+      newAssessment:item=>newAssessmentWithItem(item),edit:openEditor});
+     return;
+    }
+    openEditor(null);
 
    }
    if(sourceQuery.get('view')==='create')createBankItem(true);

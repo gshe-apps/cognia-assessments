@@ -474,12 +474,12 @@
     // 18 Dec: a new item (not an adapted one) uses the designer's step-by-step Create item flow (item-create-flow.js).
     const openEditor=spec=>{
      const dialog=element('<div class="page item-author-page'+(spec?' icf-editor-page':'')+'"><header class="tests-page-heading"><div class="tests-heading-title"><a class="btn btn-ghost btn-icon" href="'+esc(backUrl.pathname+backUrl.search)+'" aria-label="Back to items">'+icon('<path d="m12 19-7-7 7-7M19 12H5"/>')+'</a><h1 class="text-heading font-semibold" id="create-item-title">Create Item</h1></div></header><section class="card" aria-labelledby="create-item-title"><div class="card-content"><div class="item-author-workspace"><div class="qc-manual"></div></div></div><div class="card-footer item-author-actions"><button class="btn btn-ghost btn-lg" type="button" data-cancel-create>Cancel</button><button class="btn btn-lg" type="submit" form="bank-item-composer">Save item</button></div></section></div>');
-      if(spec){dialog.querySelector('.tests-page-heading').replaceWith(element('<div class="icf-editor-head">'+spec.head+'</div>'));spec.bind(dialog);}
+      if(spec){dialog.querySelector('.tests-page-heading').replaceWith(element('<div class="icf-editor-head">'+spec.head+'</div>'));}
      itemAuthorPage=dialog;document.querySelector('main').replaceChildren(dialog);document.title='Teacher · Create Item';
      // 7 Dec: Grade and Subject sit in the item form's Item details step, before Item type (split layout).
      const detailFields=[element('<div class="field"><label class="label" for="create-item-grade">Grade</label><select class="select" id="create-item-grade">'+['4','5','6','7','8'].map(grade=>'<option'+(grade==='5'?' selected':'')+'>'+grade+'</option>').join('')+'</select></div>'),element('<div class="field"><label class="label" for="create-item-subject">Subject</label><select class="select" id="create-item-subject"><option value="Maths">Mathematics</option><option value="ELA">English language arts</option></select></div>')];
      const host=dialog.querySelector('.qc-manual'),grade=detailFields[0].querySelector('select'),subject=detailFields[1].querySelector('select');
-     const adapted=instance.ibData().find(it=>it.id===sourceQuery.get("adapt"));if(spec){grade.value='6';subject.value='Maths';}if(adapted){grade.value=adapted.grade;subject.value=adapted.subject;dialog.querySelector("#create-item-title").textContent="Adapt item";}
+     const adapted=instance.ibData().find(it=>it.id===sourceQuery.get("adapt"));if(spec){grade.value=spec.grade||'6';subject.value=spec.subject||'Maths';}if(adapted){grade.value=adapted.grade;subject.value=adapted.subject;dialog.querySelector("#create-item-title").textContent="Adapt item";}
      let editor=null,options=null;
      const mountEditor=()=>{
       const draft=!options?.draft&&spec?structuredClone(spec.draft):options?.draft?structuredClone(options.draft):adapted?{type:"Multiple choice",stem:adapted.stem,options:adapted.opts||[],correct:adapted.correct?.[0]??null,standard:adapted.std,dok:adapted.req?.match(/depth of knowledge\s+(\d+)/i)?.[1]||"2",points:adapted.req?.match(/(\d+) points?/i)?.[1]||"1",mis:["","","",""],editing:[false,false,false,false],components:[],supports:{language:{on:false,text:"",words:""},visual:{on:false},read:{on:false},hint:{on:false,text:""},extension:{on:false,text:""}},suggest:"",undoStem:"",editId:null}:undefined;
@@ -499,14 +499,15 @@
      grade.addEventListener('change',mountEditor);subject.addEventListener('change',mountEditor);
      dialog.querySelector('[data-cancel-create]').onclick=leave;
      mountEditor();
+     if(spec)spec.bind(dialog);
     };
     if(!sourceQuery.get('adapt')&&window.capItemFlow){
     
      const mineUrl=id=>'CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(id)+'&preview=1';
      window.capItemFlow.mount(document.querySelector('main'),{libraryUrl:backUrl.pathname+backUrl.search,mineUrl,
-      standards:Object.entries(STANDARD_DESCRIPTIONS).filter(([code])=>code.startsWith('6.')),
+      standards:Object.entries(STANDARD_DESCRIPTIONS),
       save:item=>{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));selected.clear();selected.add('mine-items');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}},
-      targets:()=>editableItemTargets().targets.map(target=>({title:target.test.title,grade:target.test.grade,count:(target.test.questions||[]).length})),
+      targets:()=>editableItemTargets().targets.map(target=>({title:target.test.title,grade:target.test.grade,standard:target.test.standard||'',count:(target.test.questions||[]).length})),
       addTo:(item,index)=>addItemToTest(item,null,index),
       newAssessment:item=>newAssessmentWithItem(item),edit:openEditor});
      return;

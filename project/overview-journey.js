@@ -7,14 +7,18 @@
   'use strict';
   const KEY = 'capOverviewJourneyV1', DONE = 'capOverviewJourneyDoneV1';
   const read = (k, store = localStorage) => { try { return JSON.parse(store.getItem(k) || 'null'); } catch { return null; } };
-  const journey = read(KEY, sessionStorage);
+  /* 20 Dec (designer): the Assessment Builder flow uses the same Assign header and Confirm page (builder mode),
+     and its Done screen, without reporting back to Overview. */
+  const started = read(KEY, sessionStorage), builder = !started, journey = started || {};
   const file = location.pathname.split('/').pop();
-  if (!journey || !/^CAP-T0[689]-/.test(file)) return;
-  if (file.startsWith('CAP-T06') && !/[?&]journey=overview/.test(location.search)) return;
+  if (!/^CAP-T0[689]-/.test(file)) return;
+  if (file.startsWith('CAP-T06') && (builder || !/[?&]journey=overview/.test(location.search))) return;
+  if (builder && /[?&](preview|readonly)=/.test(location.search)) return;
 
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const I = {
+    save: '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>',
     back: '<path d="m15 18-6-6 6-6"/>', check: '<path d="M20 6 9 17l-5-5"/>',
     cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
     clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
@@ -26,7 +30,9 @@
   const model = () => read('cogniaAssessmentTestsV1') || {};
   const delivery = () => read('cogniaDeliverySessions') || {};
   const test = () => { const m = model(); return (m.tests || []).find(t => t.id === m.active) || (m.tests || [])[0] || {}; };
-  const cls = journey.cls || 'your class';
+  const deliveryClass = () => { const d = delivery(); const id = d.classId || (d.classIds || [])[0] || ''; return id ? 'Grade ' + String(id).toUpperCase() : ''; };
+  const cls = journey.cls || deliveryClass() || 'your learners';
+  const jq = builder ? '' : '&journey=overview';
   const fmt = (v, o) => { if (!v) return ''; const d = new Date(v.length > 10 ? v : v + 'T12:00:00'); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', o).format(d); };
   const day = v => fmt(v, {weekday: 'short', day: 'numeric', month: 'short'});
   const at = v => v ? day(v) + ', ' + v.slice(11, 16) : 'Not set';
@@ -36,7 +42,13 @@
       return `<li class="ctf-steppill${k === n ? ' is-on' : k < n ? ' is-done' : ''}"${k === n ? ' aria-current="step"' : ''}><span class="ctf-stepnum" aria-hidden="true">${k < n ? svg(I.check) : k}</span><span class="text-body-base">${name}</span>${k < n ? '<span class="sr-only">, done</span>' : ''}</li>`; }).join('<li class="ctf-stepline" aria-hidden="true"></li>')}</ol>`;
   }
   function header(n, backHref, backLabel) {
-    return `<header class="ctf-heading ovj-heading"><div class="ctf-heading-title"><a class="btn btn-ghost btn-icon" href="${backHref}" aria-label="${backLabel}">${svg(I.back)}</a><h1 class="text-heading font-semibold">${esc(test().title || model().title || 'Your test')}</h1></div>${steps(n)}</header>`;
+    return `<header class="ctf-heading ovj-heading"><div class="ctf-heading-title"><a class="btn btn-ghost btn-icon" href="${backHref}" aria-label="${backLabel}">${svg(I.back)}</a><h1 class="text-heading font-semibold">${esc(test().title || model().title || 'Your test')}</h1></div>${n === 1 ? actions() : n === 2 && builder ? actions('Continue') : n === 3 ? `<div class="ovj-head-actions"><a class="btn btn-secondary" href="STU2-Classroom.dc.html">${svg(I.eye)}Preview as a learner</a><button type="button" class="btn" data-ovj-assign>Assign to ${esc(cls)}</button></div>` : ''}</header>`;
+    // 20 Dec (designer): every Confirm page has its Assign button at the top right of the title row.
+    // 20 Dec (designer): no Review / Assign / Confirm steps on any journey screen.
+  }
+  // 18 Dec (designer): a booklet shows no step markers; Save and Assign sit at its top right.
+  function actions(label = 'Assign') {
+    return `<div class="ovj-head-actions"><button type="button" class="btn btn-ghost bv2-save" data-ovj-save aria-label="Save">${svg(I.save)}<span class="bv2-save-label" aria-hidden="true">Save</span></button><button type="button" class="btn" data-ovj-next>${label}</button></div>`;
   }
 
   // Review and Assign: put the journey header on top of the existing screen once it has rendered.
@@ -46,10 +58,10 @@
     page.classList.add('ovj-page');
     page.insertAdjacentHTML('afterbegin', header(n, backHref, backLabel));
     // 18 Dec: no floating step bar on the journey. Save (ghost) and Continue sit at the bottom right and press the bar's own buttons.
-    page.insertAdjacentHTML('beforeend', `<div class="ovj-actions"><button type="button" class="btn btn-ghost" data-ovj-save>${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/>')}Save</button><button type="button" class="btn" data-ovj-next>Continue${svg(I.arrow)}</button></div>`);
+    if (n !== 1 && !builder) page.insertAdjacentHTML('beforeend', `<div class="ovj-actions"><button type="button" class="btn btn-ghost" data-ovj-save>${svg(I.save)}Save</button><button type="button" class="btn" data-ovj-next>Continue${svg(I.arrow)}</button></div>`);
     page.addEventListener('click', e => {
       const bar = document.querySelector('.actionbar');
-      if (e.target.closest('[data-ovj-save]')) { bar?.querySelector('[data-tf-draft]')?.click(); const b = e.target.closest('[data-ovj-save]'); b.lastChild.textContent = 'Saved'; return; }
+      if (e.target.closest('[data-ovj-save]')) { bar?.querySelector('[data-tf-draft]')?.click(); const b = e.target.closest('[data-ovj-save]'); b.lastChild.textContent = 'Saved'; b.setAttribute('aria-label', 'Saved'); return; }
       if (e.target.closest('[data-ovj-next]')) bar?.querySelector('.solid, .btn:not(.btn-ghost):not([data-tf-draft])')?.click();
     });
     return true;
@@ -63,7 +75,9 @@
   }
   if (file.startsWith('CAP-T08')) {
     document.documentElement.classList.add('ovj-assign');
-    keep(() => decorate(2, 'CAP-T06-Review.dc.html?stage=details&journey=overview', 'Back to review'));
+    let back2 = 'CAP-T06-Review.dc.html?stage=details' + jq, back2Label = 'Back to review';
+    if (builder) try { const m = JSON.parse(sessionStorage.getItem('capAssignBackV1') || 'null'); if (m && Date.now() - m.at < 36e5 && /CAP-T21/.test(m.url)) { back2 = m.url; back2Label = 'Back to test preview'; } } catch {}
+    keep(() => decorate(2, back2, back2Label));
     return;
   }
 
@@ -91,17 +105,16 @@
 
   function confirmHtml() {
     const f = facts(), t = f.t, col = (icon, title, rows, edit) => `<section class="ovj-col" aria-label="${title}"><div class="ovj-col-head"><span class="ovj-tile" aria-hidden="true">${svg(icon)}</span><h2 class="text-body-base font-semibold">${title}</h2><a class="btn btn-ghost btn-sm" href="${edit}">Edit<span class="sr-only"> ${title.toLowerCase()}</span></a></div><dl>${rows.map(([k, v]) => `<div><dt class="text-body-small text-muted-foreground">${k}</dt><dd class="text-body-base font-semibold">${esc(v)}</dd></div>`).join('')}</dl></section>`;
-    const toAssign = 'CAP-T08-AudienceDelivery.dc.html', toReview = 'CAP-T06-Review.dc.html?stage=details&journey=overview';
+    const toAssign = 'CAP-T08-AudienceDelivery.dc.html', toReview = 'CAP-T06-Review.dc.html?stage=details' + jq;
     return `${header(3, toAssign, 'Back to sessions and learners')}
     <section class="card ovj-card" aria-labelledby="ovj-ready"><div class="ovj-band"><span class="ovj-rings" aria-hidden="true"></span>
       <div class="ovj-band-main"><p class="text-body-small font-semibold ovj-kicker" id="ovj-ready">Ready to assign</p>
-        <ul class="ovj-chips" aria-label="Test details">${[t.grade ? 'Grade ' + String(t.grade).replace(/^Grade /i, '') : '', t.subject || 'Mathematics', t.standard, ''].filter(Boolean).map(c => `<li class="text-body-base">${esc(c)}</li>`).join('')}<li class="text-body-base">${f.qs.length} items<span class="icf-sep">${f.pts} points</span></li></ul>
+        <ul class="ovj-chips" aria-label="Test details">${[t.grade ? 'Grade ' + String(t.grade).replace(/^Grade /i, '') : '', t.subject || 'Mathematics', t.standard, ''].filter(Boolean).map(c => `<li class="text-body-base">${esc(c)}</li>`).join('')}<li class="text-body-base">${f.qs.length} ${f.qs.length === 1 ? 'item' : 'items'}<span class="icf-sep">${f.pts} ${f.pts === 1 ? 'point' : 'points'}</span></li></ul>
         <div class="ovj-class">${faces(f.learners)}<div><p class="text-body-base font-semibold">${esc(cls)}</p><p class="text-body-small text-muted-foreground">${f.learners} learners<span class="icf-sep">every learner gets the whole test</span></p></div><a class="btn btn-ghost btn-sm" href="${toAssign}">Change</a></div></div>
       <div class="ovj-when"><ol class="ovj-line"><li class="is-now"><span class="ovj-dot" aria-hidden="true"></span><strong class="text-body-base font-semibold">Today</strong><span class="text-body-small text-muted-foreground">Assigned</span></li><li><span class="ovj-dot" aria-hidden="true"></span><strong class="text-body-base font-semibold">${esc(at(f.opens))}</strong><span class="text-body-small text-muted-foreground">Opens</span></li><li><span class="ovj-dot" aria-hidden="true"></span><strong class="text-body-base font-semibold">${esc(f.due ? (day(f.due) === day(f.opens) ? day(f.due) + ', ' + f.due.slice(11, 16) : at(f.due)) : 'Not set')}</strong><span class="text-body-small text-muted-foreground">Due</span></li></ol>
         <p class="text-body-base ovj-window"><strong class="font-semibold">${esc(window_(f.mins))}</strong> window<span class="icf-sep"><strong class="font-semibold">${f.limit} min</strong> per learner</span></p></div></div>
       <div class="ovj-cols">${col(I.cal, 'Schedule', [['Opens', at(f.opens)], ['Due', f.due ? at(f.due) : 'Not set']], toAssign)}${col(I.clock, 'Timing', [['Time limit', f.limit + ' min'], ['Attempts', String(f.attempts)]], toReview)}${col(I.ear, 'Tools and supports', [['Calculator', f.calc], ['Supports', f.supports]], toReview)}${col(I.eye, 'Results', [['Learners see scores', f.results], ['Item order', f.order]], toReview)}</div>
       <p class="text-body-base ovj-note"><span class="ovj-note-icon">${svg(I.check)}</span>Nothing is sent until you assign. You can edit the schedule later in Assign &amp; Schedule.</p>
-      <div class="ovj-foot"><a class="btn btn-link" href="STU2-Classroom.dc.html">${svg(I.eye)}Preview as a learner</a><button type="button" class="btn btn-lg" data-ovj-assign>Assign to ${esc(cls)}</button></div>
     </section>`;
   }
 
@@ -116,9 +129,11 @@
   }
 
   // Confirm reuses CAP-T09's own assign action (validation and saving), then shows Done in its place.
+  // The builder flow ends on the same Done screen; only the journey reports back to Overview.
   window.capOverviewJourneyDone = () => {
     const f = facts();
-    try { sessionStorage.setItem(DONE, JSON.stringify({title: f.t.title || model().title, cls, opens: f.opens})); sessionStorage.removeItem(KEY); } catch {}
+    if (!builder) try { sessionStorage.setItem(DONE, JSON.stringify({title: f.t.title || model().title, cls, opens: f.opens})); sessionStorage.removeItem(KEY); } catch {}
+    if (!document.querySelector('.ovj-host')) mount();
     const host = document.querySelector('.ovj-host'); if (!host) return false;
     host.innerHTML = doneHtml(); host.querySelector('#ovj-done-title').focus?.(); window.scrollTo(0, 0); return true;
   };

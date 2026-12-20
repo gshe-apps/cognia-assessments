@@ -58,7 +58,24 @@ const FORMS = {
   mc('Use the number line showing 1/3 and 1/4. Which fraction is farther to the right?', '6.NS.C.7a', 2, 1, [o('1/4','den','Some students may be reading a larger denominator as a larger fraction.'), o('1/3'), o('They are at the same point','same','Some students may be comparing the numerators only.')], {shared:SHARED}),
   {kind:'written', prompt:'Explain how the number line shows which fraction, 1/3 or 1/4, is greater.', std:'6.NS.C.7a', dok:3, pts:2, shared:SHARED,
    rubric:['No credit: the order is incorrect, or no reasoning is given.','Partial credit: states the correct order without using the number line.','Full credit: uses the positions or the size of the equal parts on the number line to explain the order.'],
-   samples:['1/4 is bigger because 4 is more than 3.','1/3 is bigger.','1/3 is farther right because splitting into 3 parts makes each part bigger than splitting into 4.']}
+   samples:['1/4 is bigger because 4 is more than 3.','1/3 is bigger.','1/3 is farther right because splitting into 3 parts makes each part bigger than splitting into 4.']},
+  /* 20 Dec (designer): 16 more items, so Results shows a 20-item test to navigate. */
+  mc("Which point on the number line shows 2/3?", '6.NS.C.6', 1, 0, [o("B, two of three equal parts from 0"), o("A, the first mark",'ticks'), o("C, two marks after 1",'far')]),
+  mc("A number line from 0 to 2 has marks every 1/4. How many marks are there between 0 and 1?", '6.NS.C.6', 1, 1, [o("4",'ticks'), o("3"), o("5")]),
+  mc("Which number is halfway between 0 and 1/2?", '6.NS.C.6', 2, 2, [o("1/3",'den'), o("1/2"), o("1/4")]),
+  mc("Where is 5/4 on a number line?", '6.NS.C.6', 2, 0, [o("Just past 1"), o("Between 0 and 1",'num'), o("At 5",'far')]),
+  mc("Which fraction is shown by a point 3 equal parts from 0, when 0 to 1 is split into 8 parts?", '6.NS.C.6', 1, 1, [o("3/5",'ticks'), o("3/8"), o("8/3")]),
+  mc("Which is greater, 5/6 or 5/8?", '6.NS.C.7a', 2, 0, [o("5/6"), o("5/8",'den'), o("They are equal",'same')]),
+  mc("Order from least to greatest: 1/2, 1/3, 3/4.", '6.NS.C.7a', 2, 1, [o("1/2, 1/3, 3/4",'den'), o("1/3, 1/2, 3/4"), o("3/4, 1/2, 1/3")]),
+  mc("Which point is farther from 0: −3/4 or 1/2?", '6.NS.C.7a', 2, 0, [o("−3/4"), o("1/2",'neg'), o("They are the same distance",'same')]),
+  mc("Which fraction is less than 1/2?", '6.NS.C.7a', 1, 2, [o("3/5"), o("4/8"), o("2/5",'numbig')]),
+  mc("Which fraction names the same point as 1/2?", '6.NS.C.6', 1, 1, [o("2/3",'add'), o("3/6"), o("1/4",'ticks')]),
+  mc("Which is closest to 1 on the number line?", '6.NS.C.7a', 2, 2, [o("1/2"), o("2/3",'den'), o("7/8")]),
+  mc("A point is at 0.75. Which fraction names it?", '6.NS.C.6', 1, 0, [o("3/4"), o("7/5",'num'), o("1/75")]),
+  mc("Which statement is true?", '6.NS.C.7a', 2, 1, [o("2/5 > 1/2",'numbig'), o("3/4 > 2/3"), o("1/3 > 1/2",'den')]),
+  mc("Between which two whole numbers is 7/3?", '6.NS.C.6', 2, 1, [o("1 and 2",'num'), o("2 and 3"), o("7 and 8",'far')]),
+  mc("Which fraction is farthest to the right on a number line?", '6.NS.C.7a', 2, 2, [o("3/8",'den'), o("1/2"), o("5/6")]),
+  mc("Which point divides 0 to 1 into two equal parts?", '6.NS.C.6', 1, 0, [o("1/2"), o("1/3",'ticks'), o("2/1",'far')])
  ]},
  cmp: {id:'cmp', title:'Comparing fractions', type:'Formative', date:'18 Nov 2026', iso:'2026-11-18', grade:6, subject:'Mathematics', qs:[
   mc('Which fraction is greater?', '6.NS.C.7a', 1, 1, [o('2/5','den','Some students may be reading a larger denominator as a larger fraction.'), o('2/3'), o('They are equal','same','Some students may be comparing the numerators only.')]),
@@ -85,7 +102,7 @@ const FORMS = {
 };
 Object.values(FORMS).forEach(f => { f.max = sum(f.qs.map(q => q.pts)); f.stds = [...new Set(f.qs.map(q => q.std))].sort(); });
 /* Short item names for the Results views. */
-const ITEM_NAMES = {nl: ['Equal intervals', 'Equivalent points', 'Comparing fractions', 'Explaining the order'], cmp: ['Comparing fractions', 'Distance from 0', 'Comparing with one half'],
+const ITEM_NAMES = {nl: ['Equal intervals', 'Equivalent points', 'Comparing fractions', 'Explaining the order', "Placing two thirds", "Counting quarters", "Halfway to one half", "Fractions above one", "Reading eighths", "Same numerators", "Ordering three fractions", "Distance from 0", "Less than one half", "Same point as one half", "Closest to one", "Decimals as fractions", "True comparison", "Between whole numbers", "Farthest to the right", "Equal halves"], cmp: ['Comparing fractions', 'Distance from 0', 'Comparing with one half'],
  eq: ['Equal to one half', 'Equivalent eighths', 'Equal to two thirds', 'Not equal to one half'], dec: ['Decimals as fractions', 'Decimals on a number line', 'Comparing decimals'],
  pr: ['Proportional tables', 'Scaling a recipe', 'Proportional graphs', 'Constant of proportionality']};
 Object.values(FORMS).forEach(f => f.qs.forEach((q, i) => { q.name = ITEM_NAMES[f.id]?.[i] || 'Item ' + (i + 1); }));

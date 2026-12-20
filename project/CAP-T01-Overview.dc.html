@@ -654,8 +654,8 @@ class Component extends DCLogic {
     const none='<p class="text-body-small text-muted-foreground ov-picker-none">No matches</p>';
     d.querySelector('[data-ov-grades]').innerHTML=gs.length?gs.map(g=>'<button type="button" class="tab" data-ov-grade="'+g+'" aria-pressed="'+(g===draft.grade)+'">Grade '+g+'</button>').join(''):none;
     d.querySelector('[data-ov-subjects]').innerHTML=gs.length&&ss.length?ss.map(s=>'<button type="button" class="tab" data-ov-subject-pick="'+esc(s)+'" aria-pressed="'+(s===draft.subject)+'">'+esc(s)+'</button>').join(''):none;
-    d.querySelector('[data-ov-classes]').innerHTML=gs.length&&cs.length?cs.map((c,i)=>'<li><label class="dialog-list-item"><span class="text-body-base">'+esc(c.name)+'</span>'
-      +'<span class="badge badge-secondary" aria-label="'+c.n+' learners">'+c.n+'</span><input class="radio" type="radio" name="ov-class" value="'+esc(c.name)+'"'+(c.name===draft.cls?' checked':'')+'></label></li>').join(''):'<li>'+none+'</li>';
+    d.querySelector('[data-ov-classes]').innerHTML=gs.length&&cs.length?cs.map((c,i)=>'<li><label class="dialog-list-item"><input class="radio" type="radio" name="ov-class" value="'+esc(c.name)+'"'+(c.name===draft.cls?' checked':'')+'><span class="text-body-base">'+esc(c.name)+'</span>'
+      +'<span class="badge badge-secondary" aria-label="'+c.n+' learners">'+c.n+'</span></label></li>').join(''):'<li>'+none+'</li>';
     const ok=gs.length&&ss.length&&cs.length;
     d.querySelector('[data-ov-sum]').textContent=ok?draft.cls+', '+draft.subject:'Nothing matches your search';
     d.querySelector('[data-ov-sum-meta]').textContent=ok?learners(draft)+' learners. Used to suggest assessments. You can change this any time.':'Try a grade, a subject or a class such as 8B.';

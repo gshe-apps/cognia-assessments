@@ -116,29 +116,38 @@
   const awaitNames = admin.students.filter(s => s.status === 'aw').map(s => s.name);
   const pendQ = form.qs.map((_, qi) => qi).filter(qi => admin.students.some(x => x.resp?.[qi]?.state === 'pending')).map(qi => 'Q' + (qi + 1));
 
+  // 21 Dec v3 tiles (person's mock tiles-v3): header chip + label + status pill, one big panel, one hint row, one full-width action.
+  const top = (icon, label, pill) => `<div class="ovr-th"><span class="icon-chip ovr-th-chip" aria-hidden="true">${svg(icon)}</span><h2 class="text-body-base font-semibold ovr-th-label">${label}</h2>${pill}</div>`;
+  const pill = (tone, text, withDot = true) => `<span class="${tone === 'warning' || tone === 'success' ? `badge badge-${tone} ` : ''}ovr-st ovr-st-${tone} text-body-small">${withDot ? '<span class="ovr-st-dot" aria-hidden="true"></span>' : ''}${text}</span>`;
+  const panel = (lead, title, line) => `<div class="ovr-panel">${lead}<div class="ovr-panel-copy"><p class="text-body-base font-semibold">${title}</p><p class="text-body-small ovr-line">${line}</p></div></div>`;
   // To score
   const scoreTile = `<article class="card ovr-tile">
-   ${head(dot(st.pending ? 'warning' : 'success') + 'To score', '', `<span class="icon-chip ovr-chip ovr-chip-${st.pending ? 'warning' : 'success'}" aria-hidden="true">${svg(st.pending ? ICON.score : '<path d="M20 6 9 17l-5-5"/>')}</span>`)}
-   ${st.pending ? figure(st.pending, '', `${st.pending === 1 ? 'Response' : 'Responses'} to score`, `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ' on ' + pendQ.join(', ') : ''}.`)
-    : figure(0, '', 'Nothing to score', 'Every response has a score.')}
-   <div class="ovr-foot">${st.pending ? `<span class="asf-faces ovr-faces">${people(awaitNames, 2)}</span>` : `<span class="text-body-base text-muted-foreground">Last scored ${short(form.iso)}</span>`}
-    <a class="btn btn-ghost ovr-link" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>${go(st.pending ? 'Score now' : 'Scoring queue')}</a></div>
+   ${top(ICON.score + '<path d="m9 14 2 2 4-4"/>', 'To score', st.pending ? pill('warning', `About ${Math.max(1, st.pending)} min`) : pill('success', 'All scored'))}
+   ${st.pending ? panel(`<span class="ovr-panel-num text-body-base font-semibold">${st.pending}</span>`, `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ' on ' + pendQ.join(', ') : ''}`, esc(form.title))
+    : panel(`<span class="ovr-panel-num is-done" aria-hidden="true">${svg('<path d="M20 6 9 17l-5-5"/>')}</span>`, 'Nothing to score', `Last scored ${short(form.iso)}`)}
+   <div class="ovr-hint text-body-small"><span><strong class="font-semibold">${st.scored} of ${st.submitted}</strong> scored so far</span><span class="ovr-mini" aria-hidden="true"><i style="inline-size:${st.submitted ? Math.round(100 * st.scored / st.submitted) : 0}%"></i></span></div>
+   <a class="btn btn-lg ovr-cta" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>${st.pending ? 'Score now' : 'Scoring queue'}</a>
   </article>`;
   // Not submitted
-  const names = missing.map(s => s.name), rest = Math.max(0, names.length - 3);
+  const names = missing.map(s => s.name);
+  const startedN = missing.filter(s => s.status === 'ip').length, noneN = missing.length - startedN;
   const missTile = `<article class="card card-themed-solid ovr-tile ovr-navy">
-   ${head(dot('destructive') + 'Not submitted', missing.length ? `closed ${short(form.iso)}` : '', '')}
-   ${figure(missing.length, '', esc(form.title), missing.length ? (followed ? 'A new session is assigned.' : "Didn't submit. Offer a new session.") : 'Everyone submitted.')}
-   ${missing.length ? `<p class="ovr-people text-body-small"><span class="asf-faces ovr-faces">${people(names, 5)}</span><span>${esc(names.slice(0, 3).map(first).join(', '))}${rest ? ` +${rest}` : ''}</span></p>
-   <div class="ovr-actions"><button type="button" class="btn btn-inverse" data-ovr-reassign aria-haspopup="dialog">Assign new session</button><button type="button" class="btn btn-ghost ovr-session-info" data-ovx-open="missing" aria-haspopup="dialog">Session info</button></div>` : ''}
+   ${top('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5"/><path d="m22 8-5 5"/>', 'Not submitted', pill('navy', `Closed ${short(form.iso)}`, false))}
+   ${missing.length ? `${panel(`<span class="asf-faces ovr-faces ovr-faces-lg">${people(names, 3)}</span>`, `${missing.length} ${missing.length === 1 ? 'learner' : 'learners'}`, followed ? 'A new session is assigned.' : esc(form.title))}
+   <div class="ovr-hint text-body-small"><span class="ovr-tags">${startedN ? `<span class="ovr-tag"><span class="ovr-st-dot ovr-dot-warning" aria-hidden="true"></span><strong class="font-semibold">${startedN}</strong> started</span>` : ''}${noneN ? `<span class="ovr-tag"><span class="ovr-st-dot ovr-dot-soft" aria-hidden="true"></span><strong class="font-semibold">${noneN}</strong> not started</span>` : ''}</span><span>${st.submitted} of ${st.assigned} in</span></div>
+   <div class="ovr-actions"><button type="button" class="btn btn-inverse btn-lg" data-ovr-reassign aria-haspopup="dialog">Assign new session</button><button type="button" class="btn btn-ghost btn-lg ovr-session-info" data-ovx-open="missing" aria-haspopup="dialog">Session info</button></div>`
+    : panel('', 'Everyone submitted', esc(form.title))}
   </article>`;
   // Live now
   const liveNames = window.capOverviewRoster?.(live?.cls || c, liveOf) || [];
+  const liveLeft = liveOf - liveN, liveWork = Math.ceil(liveLeft * 0.6), liveIdle = liveLeft - liveWork;
+  const liveNow = live ? live.start + 18 : 0;
   const liveTile = live ? `<article class="card ovr-tile">
-   ${head(dot('accent') + 'Live now', `closes ${hm(live.end)}`, ring(liveN, liveOf))}
-   ${figure(liveN, liveOf, esc(live.title), meta(['Submitted so far', `${liveOf - liveN} still working`]))}
-   <div class="ovr-foot"><span class="asf-faces ovr-faces">${people(liveNames, 3)}<span class="badge badge-secondary ovr-more">+${Math.max(0, liveN - 3)}</span></span>
-    <a class="btn btn-ghost ovr-link" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">Monitor</a></div>
+   ${top('<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>', 'Live now', pill('accent', `Closes in ${Math.max(1, live.end - liveNow)} min`))}
+   <div class="ovr-panel ovr-panel-stack"><div class="ovr-panel-row"><p class="text-body-base font-semibold">${esc(live.title)}</p><p class="text-body-small ovr-line"><strong class="font-semibold ovr-strong">${liveN}</strong> of ${liveOf} in</p></div>
+    <span class="ovr-bar" role="img" aria-label="${liveN} submitted, ${liveWork} working, ${liveIdle} not started"><i class="ovr-bar-a" style="inline-size:${Math.round(100 * liveN / liveOf)}%"></i><i class="ovr-bar-b" style="inline-size:${Math.round(100 * liveWork / liveOf)}%"></i></span></div>
+   <div class="ovr-hint text-body-small"><span class="ovr-people"><span class="asf-faces ovr-faces">${people(liveNames.slice(liveN), 3)}</span><span><strong class="font-semibold">${liveWork}</strong> working now</span></span><span><strong class="font-semibold">${liveIdle}</strong> not started</span></div>
+   <a class="btn btn-ghost btn-lg ovr-cta" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">Monitor</a>
   </article>` : `<article class="card ovr-tile">
    ${head(dot('grey') + 'In progress', '', '')}${figure(0, '', 'Nothing running now', 'Sessions show here while learners work.')}
    <div class="ovr-foot"><span></span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div></article>`;

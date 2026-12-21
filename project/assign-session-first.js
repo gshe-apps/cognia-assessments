@@ -239,8 +239,8 @@
           <button type="button" class="btn btn-ghost btn-icon btn-sm" data-picker-folder="${c.id}" aria-label="${open?'Close':'Open'} ${esc(c.name)} folder" aria-expanded="${open}" aria-controls="assign-b-picker-${c.id}">${icon('chevron')}</button>
           <button type="button" class="command-item" data-picker-add-class="${c.id}" aria-label="Add entire ${esc(c.name)}" ${complete?'disabled':''}>${icon('folder')}<span>${esc(c.name)}</span><span class="assign-b-picker-action">${complete?'Added':icon('plus')}</span></button>
         </div><div class="assign-b-picker-learners" id="assign-b-picker-${c.id}" ${open?'':'hidden'}>${shown.map(s=>{
-          const added=session.recipients.includes(s.id);
-          return `<button type="button" class="command-item" data-picker-add-learner="${s.id}" aria-label="Add ${esc(s.name)}" ${added?'disabled':''}>${icon('profile')}<span>${esc(s.name)}</span><span class="assign-b-picker-action">${added?'Added':icon('plus')}</span></button>`;
+          const added=session.recipients.includes(s.id), assigned=sessionOf(s.id);
+          return `<button type="button" class="command-item" data-picker-add-learner="${s.id}" aria-label="Add ${esc(s.name)}" ${added?'disabled':''}>${icon('profile')}<span>${esc(s.name)}</span><span class="assign-b-picker-action">${added?'Added':assigned?esc(assigned.name):icon('plus')}</span></button>`;
         }).join('')}</div></div>`;
       }).join('');
       host.querySelector('[data-picker-options]').innerHTML=groups||'<p class="command-empty">No classes or learners found.</p>';
@@ -250,7 +250,7 @@
     host.querySelector('[data-search]').addEventListener('click',openPicker);
     document.addEventListener('pointerdown',event=>{if(pickerOpen&&!event.target.closest('.assign-b-add-picker'))closePicker();});
 
-    function update() { save(); drawTests(); drawSessions(); drawLearners(); drawPicker(); drawFollowUp(); }
+    function update() { host.querySelector("[data-error]").hidden=true; save(); drawTests(); drawSessions(); drawLearners(); drawPicker(); drawFollowUp(); }
 
     // 14 Dec: follow-up learners left out of every session; the page footer reads the counts from capFollowUpAssign.
     function drawFollowUp() {
@@ -261,6 +261,32 @@
       slot.innerHTML = missing.length ? `<div class="alert alert-destructive assign-b-fu-alert" role="status">${icon('support')}<div class="alert-title">${missing.length === 1 ? '1 learner has' : missing.length + ' learners have'} no session</div><div class="alert-description">${esc(who)} will miss the follow-up unless assigned to a session.</div><div class="assign-b-fu-undo"><button type="button" class="btn btn-outline btn-sm" data-fu-undo>Undo removal</button></div></div>` : '';
       window.capFollowUpAssign = { assigned: group.length - missing.length, total: group.length };
       document.dispatchEvent(new CustomEvent('cap-follow-up-assign', { detail: window.capFollowUpAssign }));
+    }
+
+    // Keep the current roster intact until a transfer is explicitly confirmed.
+    const moveDialog=document.createElement('dialog');
+    moveDialog.className='dialog dialog-sm';
+    moveDialog.setAttribute('aria-labelledby','transfer-title');
+    moveDialog.innerHTML='<form method="dialog"><div class="dialog-header"><h2 class="dialog-title" id="transfer-title">Move learners?</h2><p class="dialog-description"></p></div><div class="dialog-footer"><button class="btn btn-secondary" value="cancel" autofocus>Cancel</button><button class="btn" value="move">Move</button></div></form>';
+    document.body.append(moveDialog);
+    function addLearners(group,id){
+      const target=active();
+      const incoming=group.filter(s=>!target.recipients.includes(s.id));
+      const sources=testSessions().filter(s=>s!==target&&incoming.some(x=>s.recipients.includes(x.id)));
+      const apply=()=>{
+        incoming.forEach(s=>setLearner(s.id,true));
+        classId=id;search='';host.querySelector('[data-search]').value='';
+        update();host.querySelector('[data-search]').focus();
+      };
+      if(!sources.length)return apply();
+      const moving=incoming.filter(x=>sessionOf(x.id));
+      const empty=sources.filter(s=>s.recipients.every(r=>incoming.some(x=>x.id===r)));
+      const who=moving.length===1?moving[0].name:moving.length+' learners';
+      moveDialog.querySelector('h2').textContent='Move '+who+' to '+target.name+'?';
+      moveDialog.querySelector('p').textContent='Each learner can take this test in one session. Moving them removes them from '+sources.map(s=>s.name).join(', ')+'.'+(empty.length?' This will leave '+empty.map(s=>s.name).join(', ')+' empty. Add learners there or remove the empty session before continuing.':'')+(incoming.length>moving.length?' The other '+(incoming.length-moving.length)+' learners will also be added.':'');
+      closePicker();moveDialog.returnValue='';
+      moveDialog.querySelector('form').onsubmit=e=>{e.preventDefault();moveDialog.close();if(e.submitter?.value==='move')apply();else host.querySelector('[data-search]').focus()};
+      moveDialog.showModal();
     }
 
     function setLearner(id, on) {
@@ -309,8 +335,8 @@
       }
       if(b.dataset.removeClass){active().recipients=active().recipients.filter(id=>!id.startsWith(b.dataset.removeClass+':'));update();host.querySelector('[data-search]').focus();return;}
       if(b.dataset.pickerFolder){event.stopPropagation();const id=b.dataset.pickerFolder;pickerFolders.has(id)?pickerFolders.delete(id):pickerFolders.add(id);drawPicker();host.querySelector('[data-picker-folder="'+id+'"]').focus();return;}
-      if(b.dataset.pickerAddClass){event.stopPropagation();const id=b.dataset.pickerAddClass;students.filter(s=>s.classId===id).forEach(s=>setLearner(s.id,true));classId=id;search='';host.querySelector('[data-search]').value='';update();host.querySelector('[data-search]').focus();return;}
-      if(b.dataset.pickerAddLearner){event.stopPropagation();const learner=students.find(s=>s.id===b.dataset.pickerAddLearner);setLearner(learner.id,true);classId=learner.classId;search='';host.querySelector('[data-search]').value='';update();host.querySelector('[data-search]').focus();return;}
+      if(b.dataset.pickerAddClass){event.stopPropagation();const id=b.dataset.pickerAddClass;addLearners(students.filter(s=>s.classId===id),id);return;}
+      if(b.dataset.pickerAddLearner){event.stopPropagation();const learner=students.find(s=>s.id===b.dataset.pickerAddLearner);addLearners([learner],learner.classId);return;}
       if(b.dataset.classTab){classId=b.dataset.classTab;drawLearners();host.querySelector('[data-class-tab="'+classId+'"]').focus();return;}
       if(b.hasAttribute('data-fu-undo')){students.filter((x)=>x.classId==='fu'&&!testSessions().some((t)=>t.recipients.includes(x.id))).forEach((x)=>setLearner(x.id,true));classId='fu';update();announce('Learners added back to this session');return;}
       if(b.dataset.removeLearner){const id=b.dataset.removeLearner;if(active().recipients.includes(id))setLearner(id,false);active().excludedRecipients=[...new Set([...(active().excludedRecipients||[]),id])];update();(host.querySelector('[data-class-tab="'+classId+'"]')||host.querySelector('[data-search]')).focus();return;}

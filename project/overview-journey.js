@@ -35,7 +35,7 @@
   const model = () => read('cogniaAssessmentTestsV1') || {};
   const delivery = () => read('cogniaDeliverySessions') || {};
   const test = () => { const m = model(); return (m.tests || []).find(t => t.id === m.active) || (m.tests || [])[0] || {}; };
-  const deliveryClass = () => { const d = delivery(); const id = d.classId || (d.classIds || [])[0] || ''; return id ? 'Grade ' + String(id).toUpperCase() : ''; };
+  const deliveryClass = () => { const d = delivery(); const id = d.classId || (d.classIds || [])[0] || ''; if(id==='pre') return read('capAssignRosterV1',sessionStorage)?.cls || 'selected learners'; return id ? 'Grade ' + String(id).toUpperCase() : ''; };
   const cls = sched?.cls || journey.cls || deliveryClass() || 'your learners';
   const jq = builder ? '' : '&journey=overview';
   const fmt = (v, o) => { if (!v) return ''; const d = new Date(v.length > 10 ? v : v + 'T12:00:00'); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('en-GB', o).format(d); };

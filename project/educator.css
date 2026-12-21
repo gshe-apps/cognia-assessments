@@ -14302,3 +14302,11 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 :root[data-cap-embed="assign"] .assign-b-session-name { line-height:var(--space-6); }
 :root[data-cap-embed="assign"] .dt-trigger .dt-value { font-size:var(--text-body-small); font-weight:var(--weight-normal); }
 :root[data-cap-embed="assign"] [data-time-error]:focus { outline:none; }
+
+/* Onboarding class confirmation */
+.ovg-switch .ovg-active-count:not([hidden]) { display:inline-grid; place-items:center; flex:none; inline-size:var(--space-6); block-size:var(--space-6); border-radius:var(--rounded-full); padding:0; background:color-mix(in srgb,var(--accent-100) 38%,var(--card)); line-height:1; }
+.ovg-row.ovg-active-row { background:var(--accent-300); color:var(--primary-foreground); }
+.ovg-active-row .text-muted-foreground { color:inherit; }
+.ovg-row.ovg-active-row:hover { background:var(--accent-400); }
+.ovg-pop [data-confirm-class] { width:100%; }
+.ovg-pop.popover { max-block-size: min(70dvh, calc(100dvh - var(--space-16))); grid-template-rows:auto auto minmax(0,1fr) auto; }

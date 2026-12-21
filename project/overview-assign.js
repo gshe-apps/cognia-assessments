@@ -49,8 +49,9 @@
   return true;
  };
 
- window.capOverviewAssign = ({title, trigger, stamp, form, roster, onDone, review}) => {
+ window.capOverviewAssign = ({title, trigger, stamp, form, roster, onDone, review, delivery}) => {
   if (!window.capOverviewPrepareAssign({stamp, form, roster})) { location.assign('CAP-T03-Assessments.dc.html'); return; }
+  if (delivery?.sessions?.length) localStorage.setItem('cogniaDeliverySessions', JSON.stringify(delivery));
   let result = null;
   const d = document.createElement('dialog');
   // 21 Dec: in review mode the test booklet is the dialog itself (no card behind it); the close and Continue controls float on the backdrop.

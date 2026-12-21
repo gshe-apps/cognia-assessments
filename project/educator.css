@@ -7337,7 +7337,6 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 
 /* Confirm assessment: summary folder, included tests and delivery sessions. */
 /* Keep the requested title hierarchy within the three-size scale: 24, 20 and 16. */
-:where(:root:has(.confirm-summary)) :is(.shell-nav a,.profile-trigger,.hubcopy,.hublang,.shell-footer nav a) { font-size:var(--text-body-base); }
 .confirm-summary :is(.text-body-small,.badge,.avatar) { font-size:var(--text-body-base); }
 .confirm-summary .tf-bottom :is(.btn,.actionbar) { font-size:var(--text-body-base); }
 :where(.confirm-summary) .confirm-heading { padding-block-end:var(--space-4); }
@@ -13486,7 +13485,6 @@ button.rx2-cell:hover { background-image:linear-gradient(var(--hover-overlay), v
 .ovj-code .ovj-copy, .ovj-code .ovj-copy:hover { background-color:var(--card); }
 /* Journey: no floating step bar; ghost Save and Continue at the bottom right of the page. */
 html:is(.ovj-review, .ovj-assign) .cap-root .tf-page :is(.tf-bottom, .actionbar) { display:none; }
-.ovj-actions { display:flex; justify-content:flex-end; gap:var(--space-3); margin-block-start:var(--space-6); }
 .rj-details.bv2-booklet.ovj-page:not(.booklet-modal-preview) { padding-block-end:var(--space-12); }
 /* 18 Dec: the Tests search bar is the same component and size as Item Library's, with Find tests inside the bar. */
 .cap-find-search.search-bar .cap-intent-pill { position:static; flex:none; transform:none; }
@@ -13755,3 +13753,13 @@ html[data-create-test] .ct-row { align-items:center; }
 .rx2-stdsheet .rx2-stdmore { display:flex; flex-direction:column; gap:var(--space-4); }
 /* 20 Dec (designer QC): no old progress bar on Add your items from chosen items. */
 html[data-from-items] .tf-create .tf-bottom { display:none; }
+/* 21 Dec (flow QC): Create your test, Assign and Confirm start their title row on the same line as the other flow screens. */
+:where(.ovj-assign) .ovj-heading { margin-block-start:0; }
+:where(.ovj-review) .ovj-heading { margin-block-start:var(--space-2); }
+:where(:root:has(.ct-head)) .ctf-page { padding-block-start:0; }
+:where(:root[data-ct-flow]) .ctf-page { padding-block-start:0; }
+:where(:root[data-ct-flow]) .ctf-inner { inline-size:100%; }
+:where(.tests-detail-page) .tests-detail-header { padding-block-start:0; }
+/* 21 Dec (flow QC): the item pages use the same full content width and title line as Create your test. */
+.icf-page { inline-size:100%; }
+.icf-inner:is(:has(.icf-split), :has(.icf-wq)) { inline-size:100%; }

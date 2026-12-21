@@ -188,7 +188,7 @@
   page.className = 'page assessments-workspace as-schedule';
   page.innerHTML = `
    <header class="assessments-page-heading">
-    <h1 class="text-heading font-semibold">Assessments</h1>
+    <h1 class="text-heading font-semibold">Assign &amp; Schedule</h1>
     <div data-assessment-create-menu></div>
    </header>
    <div class="as-toolbar">

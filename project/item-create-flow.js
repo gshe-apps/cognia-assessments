@@ -49,8 +49,9 @@
     document.title = 'Teacher · Create item';
 
     /* Page heading: the back arrow (the same ghost icon button as the other pages), the title and the two steps. */
-    const heading = (title, n) => `<header class="icf-heading"><div class="icf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-icf="back" aria-label="${n === 2 ? 'Back to set up' : 'Back to items'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="icf-title" tabindex="-1">${title}</h1></div></header>`;
+    const heading = (title, n, actions = '') => `<header class="icf-heading"><div class="icf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-icf="back" aria-label="${n === 2 ? 'Back to set up' : 'Back to items'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="icf-title" tabindex="-1">${title}</h1></div>${actions ? `<div class="ovj-head-actions">${actions}</div>` : ''}</header>`;
     // 20 Dec (designer): no Set up / Write the question steps on the item pages.
+    // 21 Dec (flow QC): the primary action sits at the top right next to the title, as on the test and assign screens.
     const setupPills = extra => `<span class="icf-setuppill text-body-base font-semibold">${LABEL[S.type]}</span><span class="icf-setuppill text-body-base icf-meta">${meta([`Grade ${S.grade}`, subjectName(S.subject)])}</span>${S.std ? `<span class="icf-setuppill text-body-base">${esc(S.std)}</span>` : ''}<span class="icf-setuppill text-body-base icf-meta">${meta([`DOK ${S.dok}`, pts(S.points)])}</span>${extra || ''}`;
 
     /* Set up your item (third mock-ups): two cards of equal height, then the library link and Write the question. */
@@ -82,8 +83,8 @@
           </div>
           <div class="icf-toggles">${[['shuffle', 'Shuffle options'], ['read', 'Read aloud']].map(([k, n]) => `<div class="icf-toggle"><span class="text-body-base" id="icf-opt-${k}">${n}</span><button type="button" class="switch" role="switch" aria-checked="${!!S.opts[k]}" aria-labelledby="icf-opt-${k}" data-icf-opt="${k}"></button></div>`).join('')}</div>
         </div></section>`;
-      return heading('Set up your item', 1) + `<div class="icf-split">${left}${right}</div>
-        <div class="icf-foot"><a class="btn btn-link icf-quiet" href="${esc(hooks.libraryUrl)}">Copy an item from the Item Library instead</a><button type="button" class="btn" data-icf="write">Write the question${svg(I.arrow)}</button></div>`;
+      return heading('Set up your item', 1, `<button type="button" class="btn btn-lg" data-icf="write">Write the question${svg(I.arrow)}</button>`) + `<div class="icf-split">${left}${right}</div>
+        <div class="icf-foot"><a class="btn btn-link icf-quiet" href="${esc(hooks.libraryUrl)}">Copy an item from the Item Library instead</a></div>`;
     }
 
     function savedView() {
@@ -221,9 +222,8 @@
           ${q.manage ? `<div class="icf-toggles icf-suplist" id="icf-sup-list">${SUPPORTS.map(([k, n]) => `<div class="icf-toggle"><span class="text-body-base" id="icf-sup-${k}">${n}</span><button type="button" class="switch" role="switch" aria-checked="${!!q.sup[k]}" aria-labelledby="icf-sup-${k}" data-icf-sup="${k}"></button></div>`).join('')}</div>` : ''}
         </div></section>`;
       const right = `<section class="card icf-card icf-ancard" aria-labelledby="icf-an-title"><div class="card-content icf-an" id="icf-an">${analysisInner()}</div>
-        <div class="icf-anfoot"><div class="icf-savebtns"><button type="button" class="btn btn-ghost btn-lg" data-icf="save-assess">Add to assessment</button><button type="button" class="btn btn-lg" data-icf="save-item">Save item</button></div>
-          ${q.err ? `<p class="text-body-small icf-saveerr" role="alert">${esc(q.err)}</p>` : ''}<p class="text-body-small text-muted-foreground icf-savenote">Saves to My Items in the Item Library</p></div></section>`;
-      return heading('Write the question', 2) + `<div class="icf-wq">${left}${right}</div>`;
+        <div class="icf-anfoot">${q.err ? `<p class="text-body-small icf-saveerr" role="alert">${esc(q.err)}</p>` : ''}<p class="text-body-small text-muted-foreground icf-savenote">Saves to My Items in the Item Library</p></div></section>`;
+      return heading('Write the question', 2, `<button type="button" class="btn btn-secondary btn-lg" data-icf="save-assess">Add to assessment</button><button type="button" class="btn btn-lg" data-icf="save-item">Save item</button>`) + `<div class="icf-wq">${left}${right}</div>`;
     }
 
     function saveItem(dest) {

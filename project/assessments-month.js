@@ -140,7 +140,7 @@
    function draw(focus) {
     page.className = 'page assessments-workspace as-schedule asx';
     page.innerHTML = `
-     <header class="asx-head"><h1 class="text-heading font-semibold">Assessments</h1>
+     <header class="asx-head"><h1 class="text-heading font-semibold">Assign &amp; Schedule</h1>
       <div class="asx-head-actions"><div data-assessment-create-menu></div></div></header>
      <div class="asx-toolbar">
      <div class="tabs-list asx-status" role="group" aria-label="Show sessions">${[['all', 'All'], ...Object.entries(ST).map(([k, v]) => [k, v.label])].map(([k, l]) => `<button type="button" class="tab" data-asx-status="${k}" aria-pressed="${k === status}">${ST[k] ? `<span class="chart-swatch" style="--swatch: ${ST[k].swatch}" aria-hidden="true"></span>` : ''}${l}</button>`).join('')}</div>

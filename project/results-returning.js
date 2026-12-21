@@ -152,7 +152,7 @@
     sf: undefined, ht: 'all', hterm: '', hsel: null, page: null, back: null, si: 0, hide: true, pick0: null, gsel: null, gextra: null, gout: {}, gdis: new Set(), dis: new Set(), notes: {}, fb: {}};
   const IC = {
     check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', dash: '<path d="M5 12h14"/>',
-    back: '<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>', chev: '<path d="m6 9 6 6 6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
+    back: '<path d="m15 18-6-6 6-6"/>', chev: '<path d="m6 9 6 6 6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
     sort: '<path d="m21 16-4 4-4-4"/><path d="M17 20V4"/><path d="m3 8 4-4 4 4"/><path d="M7 4v16"/>', eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
     bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
     pen: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>', book: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
@@ -173,7 +173,7 @@
   const seg = (n, cls) => n ? `<span class="rx-seg ${cls}" style="flex-grow:${n}"></span>` : '';
   const done = s => s.status === 'sc' || s.status === 'aw';
   const first = s => s.name.split(' ')[0];
-  const backBtn = label => `<button type="button" class="btn btn-outline btn-icon btn-pill rx2-back" data-rx-act="back" aria-label="${esc(label)}">${svg(IC.back)}</button>`;
+  const backBtn = label => `<button type="button" class="btn btn-ghost btn-icon rx2-back" data-rx-act="back" aria-label="${esc(label)}">${svg(IC.back)}</button>`;
   const ins4 = (admin, qi) => admin && window.capEvidence.insights(admin).filter(i => i.kind === 'pattern' && (qi == null || i.qi === qi) && !V.dis.has(i.id)).sort((a, b) => b.students.length - a.students.length);
   const answerText = (q, r) => !r || r.state === 'unattempted' ? 'Not submitted' : r.state === 'unanswered' ? 'No answer' : q.kind === 'mc' ? `${'ABCDE'[r.opt]}, ${q.options[r.opt].t}` : r.state === 'pending' ? 'Written response' : `Written response, ${pts(r.score)}`;
   const legend = () => `<ul class="rx2-legend text-body-small" aria-label="Key">${['correct', 'partial', 'wrong', 'blank', 'pending'].map(k => `<li>${cell(k, STATE[k])}${STATE[k]}</li>`).join('')}</ul>`;
@@ -451,7 +451,7 @@
           <div class="card-content"><h3 class="text-body-base font-semibold">What you could do</h3>
             <ul class="item-group" role="list">${acts.map((a, i) => `<li class="item item-soft rx2-act${i === 1 ? ' is-on' : ''}"><span class="icon-chip" aria-hidden="true">${svg(a[0])}</span><span class="item-content"><span class="item-title text-body-base font-semibold">${esc(a[1])}</span><span class="item-description text-body-small">${esc(a[2])}</span><button type="button" class="btn btn-link text-body-small rx2-link" data-rx-act="${a[4]}">${esc(a[3])}${svg(I.arrow)}</button></span></li>`).join('')}</ul></div>
         </div>
-        <div class="card-footer rx2-gfoot"><p class="text-body-small text-muted-foreground">Follow-up results stay separate from ${esc(shortDate(form.date))}. Finishing a follow-up isn't proof of improvement.</p><button type="button" class="btn btn-outline btn-lg" data-rx-act="gsave">Save group</button><a class="btn btn-lg" href="CAP-T04-Setup.dc.html?${new URLSearchParams({from: 'results', form: form.id, std: g.std, group: g.members.length})}">Create follow-up for ${g.members.length} learners${svg(I.arrow)}</a></div>
+        <div class="card-footer rx2-gfoot"><p class="text-body-small text-muted-foreground">Follow-up results stay separate from ${esc(shortDate(form.date))}. Finishing a follow-up isn't proof of improvement.</p><button type="button" class="btn btn-outline btn-lg" data-rx-act="gsave">Save group</button><a class="btn btn-lg" href="CAP-T04-Setup.dc.html?${new URLSearchParams({create: 'scratch', own: '1', from: 'results', form: form.id, grade: String(cls).match(/\d+/)?.[0] || '6', subject: 'Mathematics', std: g.std || '', intent: `Check the learners who ${g.title.charAt(0).toLowerCase() + g.title.slice(1)} (Q${g.qi + 1}) again.${g.followUp ? ' ' + g.followUp : ''}`, group: g.members.length})}">Create follow-up for ${g.members.length} learners${svg(I.arrow)}</a></div>
       </section></div>`;
   }
 

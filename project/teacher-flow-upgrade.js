@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  if(!step)return;
  const key='cogniaAssessmentTestsV1',archiveKey='cogniaAssessmentArchiveV1',workKey='cogniaAssessmentWork';
  const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
- const arrowLeft=svg('<path d="m12 19-7-7 7-7"/><path d="M19 12H5"/>'),check=svg('<path d="M20 6 9 17l-5-5"/>'),saveIcon=svg('<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7H7v7M7 3v5h8"/>');
+ const arrowLeft=svg('<path d="m15 18-6-6 6-6"/>'),check=svg('<path d="M20 6 9 17l-5-5"/>'),saveIcon=svg('<path d="M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M17 21v-7H7v7M7 3v5h8"/>');
  const stored=k=>{try{return localStorage.getItem(k)||''}catch{return ''}};
  const readJSON=(k,f)=>{try{return JSON.parse(stored(k))??f}catch{return f}};
  const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};

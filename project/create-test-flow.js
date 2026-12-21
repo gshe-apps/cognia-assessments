@@ -111,7 +111,10 @@
   }
 
   let S = null; try { S = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch {}
-  if (!S || S.v !== 1) S = {v: 1, step: 'setup', intent: '', name: '', nameEdited: false, editingName: false, grade: params.get('grade') || '5', subject: 'Mathematics', std: '', stdAuto: true,
+  // 21 Dec (flow QC): a follow-up from Results starts a fresh test with its standard and reason filled in.
+  const fromResults = params.get('from') === 'results';
+  if (fromResults && (params.get('std') || params.get('intent'))) S = null;
+  if (!S || S.v !== 1) S = {v: 1, step: 'setup', intent: params.get('intent') || '', name: '', nameEdited: false, editingName: false, grade: params.get('grade') || '5', subject: 'Mathematics', std: params.get('std') || '', stdAuto: !params.get('std'),
     attempts: '1', limit: '20 min', order: 'As built', answers: 'Shuffled', results: 'After submitting', calc: 'Basic', tools: {notes: false, ruler: false, protractor: false, highlighter: false},
     picked: [], q: '', chips: {grade: true, subject: true, std: true}, fType: '', fDok: '', srcs: [], view: 'library'};
   const persist = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
@@ -121,8 +124,11 @@
   const short = (t, n) => { const w = String(t).trim().split(/\s+/); return w.length > n ? w.slice(0, n).join(' ') + '…' : String(t).trim(); };
   const pts = n => `${n} ${n === 1 ? 'pt' : 'pts'}`;
 
-  const heading = (title, n) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1></div>
-    <ol class="ctf-steps" aria-label="Create test steps">${['Test setup', 'Choose items', 'Review'].map((name, i) => { const k = i + 1; return `<li class="ctf-steppill${k === n ? ' is-on' : k < n ? ' is-done' : ''}"${k === n ? ' aria-current="step"' : ''}><span class="ctf-stepnum" aria-hidden="true">${k < n ? svg(I.check) : k}</span><span class="text-body-base">${name}</span>${k < n ? '<span class="sr-only">, done</span>' : ''}</li>`; }).join('<li class="ctf-stepline" aria-hidden="true"></li>')}</ol></header>`;
+  /* 21 Dec (flow QC): the same header as Create your test from the Item Library. No step markers and no bottom bar:
+     a labelled Save draft and the one primary action sit at the top right, next to the title. */
+  const BOOKMARK = '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>';
+  const heading = (title, n, primary) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : fromResults ? 'Back to Results' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1></div>
+    <div class="ovj-head-actions"><button type="button" class="btn btn-secondary btn-lg" data-ctf="save">${svg(BOOKMARK)}<span>Save draft</span></button>${primary}</div></header>`;
   const chip = icon => `<span class="ctf-chip" aria-hidden="true">${svg(icon)}</span>`;
   const ring = '<span class="ctf-rings" aria-hidden="true"></span>';
 
@@ -152,8 +158,7 @@
         ${group(I.calc || I.list, 'Learner tools', field('ctf-calc', 'Calculator', ['None', 'Basic', 'Scientific', 'Graphing'], S.calc, 'calc') + field('ctf-notes', 'Notes', [['no', 'Not allowed'], ['yes', 'Allowed']], S.tools.notes ? 'yes' : 'no', 'notes'), 'ctf-g2')}
         ${group(I.shuffle || I.list, 'Order and results', field('ctf-order', 'Item order', [['As built', 'As created'], ['Shuffled', 'Shuffled']], S.order, 'order') + field('ctf-answers', 'Answer order', [['As built', 'As created'], ['Shuffled', 'Shuffled']], S.answers, 'answers') + field('ctf-results', 'Show results', [['After submitting', 'After submission'], ['After scoring', 'After scoring'], ['Not shown', 'Not shown']], S.results, 'results', ' ctf-wide'), 'ctf-g3')}
       </div></section>`;
-    return heading('Create test', 1) + `<div class="ctf-grid ctf-grid-setup">${details}${settings}</div>
-      <div class="ctf-actions"><button type="button" class="btn btn-ghost btn-icon" data-ctf="save" aria-label="Save draft" title="Save draft">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>')}</button><button type="button" class="btn" data-ctf="find">Find matching items${svg(I.arrow)}</button></div>`;
+    return heading('Create your test', 1, `<button type="button" class="btn btn-lg" data-ctf="find">Find matching items${svg(I.arrow)}</button>`) + `<div class="ctf-grid ctf-grid-setup">${details}${settings}</div>`;
   }
 
   /* Filters (add-items mock-ups): one list of values per category. Chips show every chosen value; the folder button opens
@@ -211,14 +216,8 @@
           : `<div class="ctf-build"><div class="ctf-stack" aria-hidden="true">${[0, 1, 2].map(() => '<span class="ctf-ghostcard"><span class="ctf-ghostlines"><i></i><i></i></span><span class="ctf-ghostplus">' + svg(I.plus) + '</span></span>').join('')}</div>
             <h3 class="text-heading font-semibold">Build your test</h3><p class="text-body-base text-muted-foreground">Add items from the bank to get started. They appear here in the order learners see them.</p></div>`}
       </div></section>`;
-    const pct = 2 / 3, C = 2 * Math.PI * 20;
-    const dock = `<div class="ctf-dock" role="region" aria-label="Test summary"><span class="ctf-progress" role="img" aria-label="Step 2 of 3"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20" class="ctf-progress-track"/><circle cx="24" cy="24" r="20" class="ctf-progress-bar" stroke-dasharray="${(C * pct).toFixed(1)} ${C.toFixed(1)}"/></svg><span class="text-body-small font-semibold">2/3</span></span>
-      <span class="ctf-dock-name"><span class="text-body-small text-muted-foreground">Add items</span><span class="ctf-dock-title"><span class="text-body-base font-semibold">${esc(testName())}</span><button type="button" class="btn btn-ghost btn-icon btn-sm" data-ctf="rename" aria-label="Rename test">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>')}</button></span></span>
-      <span class="text-body-base text-muted-foreground ctf-meta ctf-dock-count"><span>${picked.length} ${picked.length === 1 ? 'item' : 'items'}</span><span>${totalPts} ${totalPts === 1 ? 'point' : 'points'}</span></span>
-      <button type="button" class="btn btn-outline btn-icon" data-ctf="save" aria-label="Save draft" title="Save draft">${svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>')}</button>
-      <button type="button" class="btn" data-ctf="review"${picked.length ? '' : ' disabled'}>Continue${svg(I.arrow)}</button></div>`;
-    return heading('Add your items', 2) + `<div class="tabs-list tabs-list-segmented ctf-source" role="group" aria-label="How to add items"><button type="button" class="tab" aria-pressed="true">Use item banks</button><button type="button" class="tab" aria-pressed="false" data-ctf="create-item">Create manually</button></div>
-      <div class="ctf-grid ctf-grid-items">${left}${right}</div>${dock}`;
+    return heading('Add your items', 2, `<button type="button" class="btn btn-lg" data-ctf="review"${picked.length ? '' : ' disabled'}>Review your test${svg(I.arrow)}</button>`) + `<div class="tabs-list tabs-list-segmented ctf-source" role="group" aria-label="How to add items"><button type="button" class="tab" aria-pressed="true">Use item banks</button><button type="button" class="tab" aria-pressed="false" data-ctf="create-item">Create manually</button></div>
+      <div class="ctf-grid ctf-grid-items">${left}${right}</div>`;
   }
 
   let root, live;
@@ -262,7 +261,7 @@
       if (d.ctfMenu) { toggleMenu(t); return; }
       if (d.ctfObjective) { S.intent = d.ctfObjective; rematch(); draw('#ctf-intent'); return; }
       switch (d.ctf) {
-        case 'back': if (S.step === 'items') { S.step = 'setup'; draw(); } else { sessionStorage.removeItem(KEY); location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
+        case 'back': if (S.step === 'items') { S.step = 'setup'; draw(); } else { sessionStorage.removeItem(KEY); if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
         case 'objective': toggleMenu(t, m => { const code = S.std, list = OBJECTIVES[code] || (code ? [`Show understanding of ${STD[code][2].toLowerCase()}`, `Apply ${STD[code][2].toLowerCase()} to a new problem and explain their reasoning`] : ['Choose a standard first']);
           m.innerHTML = list.map(o => `<button type="button" class="menu-item" role="menuitem"${code ? ` data-ctf-objective="${esc('Can learners ' + o.charAt(0).toLowerCase() + o.slice(1) + '?')}"` : ' disabled'}>${esc(o)}</button>`).join(''); }); return;
         case 'name-edit': S.editingName = true; draw('#ctf-name'); root.querySelector('#ctf-name')?.select(); return;
@@ -276,7 +275,7 @@
         case 'rename': S.step = 'setup'; draw('#ctf-name'); return;
         case 'clear-test': S.picked = []; draw('#ctf-q'); say('All items removed from your test'); return;
         case 'find': commitName(); S.step = 'items'; S.F = initF(); S.pop = false; draw(); return;
-        case 'save': commitName(); persist(); say('Draft saved'); if (t.classList.contains('btn-icon')) { t.setAttribute('aria-pressed', 'true'); t.title = 'Draft saved'; } else { t.textContent = 'Draft saved'; setTimeout(() => { if (t.isConnected) t.textContent = 'Save draft'; }, 2000); } return;
+        case 'save': commitName(); persist(); say('Draft saved'); if (t.classList.contains('btn-icon')) { t.setAttribute('aria-pressed', 'true'); t.title = 'Draft saved'; } else { const label = t.querySelector('span') || t; label.textContent = 'Draft saved'; setTimeout(() => { if (label.isConnected) label.textContent = 'Save draft'; }, 2000); } return;
         case 'create-item': persist(); location.assign('CAP-T12-QuestionLibrary.dc.html?view=create&from=mine'); return;
         case 'review': toReview(); return;
       }

@@ -144,7 +144,7 @@ class Component extends DCLogic {
     };
     const optionsFor=(values,selected,label=x=>x,placeholder)=>(placeholder&&!selected?[{value:'',label:placeholder,selected:true}]:[]).concat(values.map(value=>({value,label:label(value),selected:value===selected})));
     const filtered = (viewSel?bulkItems:pool).filter((it) => viewSel || (groups.every((g) => g.k === 'focus' || !picked(g.k).length || picked(g.k).includes(g.get(it)))
-      && (!q || (it.stem + ' ' + it.std + ' ' + it.subject).toLowerCase().includes(q))));
+      && (!q || (it.stem + ' ' + it.std + ' ' + it.subject + ' ' + (it.why || '') + ' ' + (E.topics[E.goalOf(it)] || '')).toLowerCase().includes(q))));
     // Sorting: relevance to the intent by default for recommended items, library order otherwise.
     const sortKey=st.ibSort||(recommended?'relevance':'library');
     const base=recommended?E.recommend(intent,filtered,bulkIds):filtered;

@@ -39,7 +39,7 @@
   const select = (id, label, options, value, extra = '') => `<div class="field"><label class="label" for="${id}">${label}</label><span class="select-wrap"><select class="select" id="${id}" ${extra}>${options.map(([v, t]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></div>`;
   let draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT) || '{}') || {}; } catch {}
-  if (fromItems) { try { const model = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}'); draft = {intent: model.intent?.text || '', tools: draft.tools, instructions: draft.instructions}; } catch { draft = {}; } }
+  if (fromItems) { try { const model = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}'); let picked = ''; try { picked = JSON.parse(localStorage.getItem('cogniaAssessmentIntentV1') || 'null')?.text || ''; } catch {} draft = {intent: model.intent?.text || picked, tools: draft.tools, instructions: draft.instructions}; } catch { draft = {}; } }
   // Learning objectives for the sample standards; other standards get two general ones.
   const OBJECTIVES = {
     '4.NF.A.1': ['Recognise and generate equivalent fractions', 'Explain why two fractions are equivalent using a model'],
@@ -169,6 +169,8 @@
   function heading(on) {
     const h1 = document.getElementById('cap-setup-page-title'), head = h1?.closest('.cap-setup-page-heading');
     if (!head) return;
+    // 21 Dec (flow QC): a test started from chosen items stays under Item Library in the navigation.
+    if (fromItems) document.querySelectorAll('.shell-nav a').forEach(a => { const on = /CAP-T12-/.test(a.getAttribute('href') || ''); if (a.classList.contains('on') !== on) a.classList.toggle('on', on); if (on && a.getAttribute('aria-current') !== 'page') a.setAttribute('aria-current', 'page'); else if (!on && a.hasAttribute('aria-current')) a.removeAttribute('aria-current'); });
     let bar = head.querySelector('.ct-head-extra');
     if (!on) { bar?.remove(); head.classList.remove('ct-head'); return; }
     if (h1.textContent !== 'Create your test') h1.textContent = 'Create your test';
@@ -195,6 +197,9 @@
         const t = (m.tests || []).find(x => x.id === m.active) || m.tests[0];
         if (name && t) t.title = name;
         const how = document.getElementById('ct-instructions')?.value.trim(); if (t) t.instructions = how || '';
+        // The test settings travel with the test, so Confirm shows what was chosen here.
+        const picked = {}; document.querySelectorAll('[data-page-setting]').forEach(c => { const v = c.matches('[role="switch"]') ? (c.getAttribute('aria-checked') === 'true' ? c.dataset.on : c.dataset.off) : c.value; if (v) picked[c.dataset.pageSetting] = v; });
+        m.settings = { ...(window.capAssessmentSetup?.settingDefaults || {}), ...(m.settings || {}), ...picked, tools: [...document.querySelectorAll('[data-ct-tool][aria-pressed="true"]')].map(b => b.dataset.ctTool) };
         localStorage.setItem(key, JSON.stringify(m));
       } catch {}
       location.assign('CAP-T06-Review.dc.html?stage=details' + (fromItems ? '&from=items&back=setup' : ''));

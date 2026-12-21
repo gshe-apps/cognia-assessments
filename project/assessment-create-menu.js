@@ -197,6 +197,13 @@
     const host = root.querySelector('[data-assessment-create-menu]');
     if (!host || host.firstElementChild) return;
     const overview=location.pathname.endsWith('/CAP-T01-Overview.dc.html');
+    /* 21 Dec (flow QC): Assign & Schedule starts from a test. Assign assessment opens the Assessment Builder test
+       library, where Preview, Assign, sessions and Confirm are the current screens (no older Create new assessment
+       dialog, Test setup page or bottom progress bar). */
+    if(/\/CAP-T03-/.test(location.pathname)){
+      host.innerHTML='<a class="btn btn-ghost" id="create-assessment-trigger" href="CAP-T21-AssessmentLibrary.dc.html">'+svg('<path d="M12 5v14"/><path d="M5 12h14"/>')+'Assign assessment</a>';
+      return;
+    }
     host.innerHTML = '<button type="button" class="btn '+(overview?'btn-lg':'btn-ghost')+'" id="create-assessment-trigger">'+svg('<path d="M12 5v14"/><path d="M5 12h14"/>')+'Create assessment</button>';
     const button=host.querySelector('#create-assessment-trigger');
     button.addEventListener('click',()=>window.capOpenCreateAssessment(button,'scratch'));

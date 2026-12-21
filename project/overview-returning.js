@@ -111,7 +111,7 @@
   const people = (names, n) => faces(names.slice(0, n)).join('');
   const first = n => n.split(' ')[0];
   const ring = (n, of) => `<span class="progress-ring ovr-ring" role="img" aria-label="${n} of ${of} learners submitted" style="--value:${of ? Math.round(100 * n / of) : 0}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg></span>`;
-  const head = (label, extra, side) => `<div class="ovr-tile-head"><p class="ovr-label text-body-base font-semibold">${label}${extra ? `<span class="ovr-label-extra">${extra}</span>` : ''}</p>${side}</div>`;
+  const head = (label, extra, side) => `<div class="ovr-tile-head"><p class="ovr-label text-body-small font-semibold">${label}${extra ? `<span class="ovr-label-extra">${extra}</span>` : ''}</p>${side}</div>`;
   const figure = (num, of, title, line) => `<div class="ovr-figure"><p class="ovr-num"><strong class="font-semibold">${num}</strong>${of ? `<span class="text-body-base">/ ${of}</span>` : ''}</p><div class="ovr-figure-copy"><p class="text-body-base font-semibold ovr-title">${title}</p><p class="text-body-small ovr-line">${line}</p></div></div>`;
   const awaitNames = admin.students.filter(s => s.status === 'aw').map(s => s.name);
   const pendQ = form.qs.map((_, qi) => qi).filter(qi => admin.students.some(x => x.resp?.[qi]?.state === 'pending')).map(qi => 'Q' + (qi + 1));
@@ -176,7 +176,7 @@
   <div class="ovr-tiles">${scoreTile}${missTile}${liveTile}</div>
   <div class="ovr-main">
    <article class="card ovr-latest">
-    <header class="ovr-latest-head"><div class="ovr-latest-copy"><p class="text-body-base text-muted-foreground">${meta(['Latest results', short(form.iso)])}</p><h2 class="text-heading font-semibold">${esc(form.title)}</h2>
+    <header class="ovr-latest-head"><div class="ovr-latest-copy"><p class="text-body-base text-muted-foreground">${meta(['Latest results', short(form.iso)])}</p><h2 class="text-body-base font-semibold">${esc(form.title)}</h2>
       <p class="text-body-base text-muted-foreground">${meta([`${st.scored} of ${st.assigned} scored`, `${form.max} points`])}</p></div>
      <a class="btn btn-secondary" href="${esc(res(''))}">${go('Open results')}</a></header>
     <div class="ovr-latest-grid">
@@ -186,9 +186,9 @@
     </div>
    </article>
    <article class="card ovr-next">
-    <header class="ovr-next-head"><h2 class="text-heading font-semibold">Up next</h2><span class="text-body-base text-muted-foreground">This week</span></header>
+    <header class="ovr-next-head"><h2 class="text-body-base font-semibold">Up next</h2><span class="text-body-base text-muted-foreground">This week</span></header>
     <ul class="ovr-days" role="list">${first3.map((s, i) => `<li><a class="ovr-day${i === 0 ? ' is-next' : ''}" href="${esc(s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`)}" data-ovx-session="${esc(s.id)}" aria-haspopup="dialog">
-      <span class="ovr-date"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'}).toUpperCase()}</span><strong class="text-heading font-semibold">${DAY(s.date).getDate()}</strong></span>
+      <span class="ovr-date"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'}).toUpperCase()}</span><strong class="text-body-base font-semibold">${DAY(s.date).getDate()}</strong></span>
       <span class="ovr-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="text-body-small text-muted-foreground">${meta([`${hm(s.start)}\u2013${hm(s.end)}`, s.followUp ? '' : esc(s.cls), i === 0 || s.followUp ? `${s.learners} learners` : ''])}</span>${i === 0 ? `<span class="ovr-when text-body-small font-semibold">${dot('accent')}${inDays(s)}</span>` : ''}</span></a></li>`).join('') || '<li class="text-body-base text-muted-foreground">Nothing scheduled in the next 7 days.</li>'}</ul>
     <div class="ovr-foot"><span class="text-body-base text-muted-foreground">${ahead.length} scheduled</span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div>
    </article>

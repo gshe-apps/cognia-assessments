@@ -14044,10 +14044,10 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 /* 21 Dec: returning-user Overview from the person's mock-up (overview-returning.js, .ovr): three act-now tiles,
    Latest results (distribution + one response pattern on a number line) and Up next. */
 :root[data-ov-user="returning"] .first-overview-cards.is-ret + .ovx { display:block; margin-block-start:var(--space-6); }
-.ovr { display:grid; gap:var(--space-3); inline-size:100%; max-inline-size:1008px; margin-inline:auto; }
+.ovr { display:grid; gap:var(--space-4); inline-size:100%; }
 .ovr :is(p, h2, figure) { margin:0; }
 .ovr .card { border-radius:calc(var(--radius-xl) + var(--space-2)); }
-.ovr-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-3); }
+.ovr-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-4); }
 .ovr-tile { display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-6); background-image:repeating-radial-gradient(circle at 70% 55%, transparent 0 var(--space-12), color-mix(in srgb, var(--border) 45%, transparent) var(--space-12) calc(var(--space-12) + 1px)); }
 .ovr-navy { background-color:var(--accent-400); background-image:repeating-radial-gradient(circle at 70% 55%, transparent 0 var(--space-12), color-mix(in srgb, var(--primary-foreground) 10%, transparent) var(--space-12) calc(var(--space-12) + 1px)); }
 .ovr-tile-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); min-block-size:var(--space-8); }
@@ -14068,7 +14068,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-ring { --ring-tone:var(--accent-300); inline-size:var(--space-8); block-size:var(--space-8); }
 .ovr-figure { display:flex; align-items:flex-start; gap:var(--space-4); }
 .ovr-num { display:flex; align-items:baseline; gap:var(--space-1); flex:none; }
-.ovr-num strong { font-size:var(--text-subtitle); line-height:1; }
+.ovr-num strong { font-size:var(--text-body-base); line-height:1.5; }
 .ovr-num > span { color:var(--muted-foreground); }
 .ovr-figure-copy { display:grid; gap:var(--space-1); min-inline-size:0; }
 .ovr-line { color:var(--muted-foreground); }
@@ -14087,7 +14087,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-meta > span { white-space:nowrap; }
 .ovr-actions { display:flex; align-items:center; gap:var(--space-4); margin-block-start:auto; }
 .ovr-actions .btn-inverse svg { inline-size:var(--space-4); block-size:var(--space-4); }
-.ovr-main { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:var(--space-3); align-items:stretch; }
+.ovr-main { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:var(--space-4); align-items:stretch; }
 .ovr-latest { display:flex; flex-direction:column; gap:0; padding:0; }
 .ovr-latest-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); padding:var(--space-6); border-block-end:1px solid var(--border); }
 .ovr-latest-copy { display:grid; gap:var(--space-1); }
@@ -14095,7 +14095,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-avg { display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-6); border-inline-end:1px solid var(--border); }
 .ovr-avg figcaption { display:grid; gap:var(--space-1); }
 .ovr-avg-num { display:flex; align-items:baseline; gap:var(--space-2); }
-.ovr-avg-num strong { font-size:var(--text-subtitle); line-height:1.1; }
+.ovr-avg-num strong { font-size:var(--text-body-base); line-height:1.5; }
 .ovr-bins { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:var(--space-3); align-items:end; margin-block-start:auto; }
 .ovr-bin { display:flex; flex-direction:column; align-items:center; gap:var(--space-2); }
 .ovr-bar { position:relative; inline-size:100%; block-size:calc(var(--space-16) * var(--h) / 100); border-radius:var(--radius); background-color:var(--accent-100); }
@@ -14129,3 +14129,13 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-next > .ovr-foot { padding-block-start:var(--space-4); }
 :root[data-ov-user="returning"] .ov-start-hero > p.text-muted-foreground, :root[data-ov-user="returning"] [data-ov-examples] { display:none; }
 @media (max-width: 960px) { .ovr-tiles, .ovr-main, .ovr-latest-grid { grid-template-columns:minmax(0, 1fr); } }
+
+/* 21 Dec: one type hierarchy under the greeting (24): section headings 20, card titles 16, labels 14. Content sits closer to the nav. */
+.ov-start { padding-block-start:var(--space-2); gap:var(--space-6); }
+.ovg-stats { justify-content:space-between; gap:var(--space-3); }
+.ovr-date { inline-size:var(--space-12); block-size:var(--space-12); gap:var(--space-1); }
+.ovr-date > span { font-size:var(--text-body-small); line-height:1; }
+/* Dialog frames never scroll: the frame takes its page's height, and only the dialog scrolls on a short screen. */
+:root:is([data-cap-embed="assign"], [data-cap-embed="booklet"]) { overflow:hidden; }
+.ov-assign-dialog:is(.is-booklet, .is-assign) { overflow-y:auto; }
+:root:has(.ov-assign-dialog[open]) { overflow:hidden; }

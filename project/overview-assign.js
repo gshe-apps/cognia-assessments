@@ -80,7 +80,7 @@
    // Measure the content itself: the page and its wrappers stretch to the frame's height.
    const els = booklet ? [doc.querySelector('.book-shell')] : [...(doc.querySelector('.page')?.children || [])];
    const bottom = Math.max(0, ...els.filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.height).map(r => r.bottom));
-   if (bottom) { const px = Math.ceil(bottom + (booklet ? 0 : 24)) + 'px'; if (frame.style.blockSize !== px) frame.style.blockSize = px; }
+   if (bottom) { const px = Math.ceil(bottom + (booklet ? 0 : 24) + doc.documentElement.scrollTop) + 'px'; if (frame.style.blockSize !== px) frame.style.blockSize = px; }
   };
   let queued = 0, mo = null, ro = null;
   const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; decorate(); }); };

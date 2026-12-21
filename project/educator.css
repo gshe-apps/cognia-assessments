@@ -13807,3 +13807,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .dt-time-grid.dt-hours { grid-template-columns:repeat(4, 36px); }
 .dt-time-grid.dt-mins { grid-template-columns:repeat(2, 36px); }
 @media (prefers-reduced-motion: reduce) { .dt-trigger .dt-chev { transition:none; } }
+/* 21 Dec (person): the last action tooltip on an Item Library card (Add / Remove) opens towards the card, so the card edge does not clip it. */
+.ibx-card-actions .tooltip-wrap:last-child .tooltip { inset-inline-start:auto; inset-inline-end:0; transform:none; }
+/* 21 Dec (person): Assessment Builder Create test step 1 uses the Create your test cards; same round back button. */
+.ctf-heading .ct-back[data-ctf="back"] { inline-size:var(--space-10); block-size:var(--space-10); }

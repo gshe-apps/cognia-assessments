@@ -131,7 +131,7 @@
   /* 21 Dec (flow QC): the same header as Create your test from the Item Library. No step markers and no bottom bar:
      a labelled Save draft and the one primary action sit at the top right, next to the title. */
   const BOOKMARK = '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>';
-  const heading = (title, n, primary) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : fromResults ? 'Back to Results' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1></div>
+  const heading = (title, n, primary) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon btn-pill ct-back" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : fromResults ? 'Back to Results' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1></div>
     <div class="ovj-head-actions">${n === 2 && (S.picked || []).length ? `<button type="button" class="btn btn-secondary btn-lg" data-ctf="save">${svg(BOOKMARK)}<span>Save draft</span></button>` : ''}${primary}</div></header>`;
   const chip = icon => `<span class="ctf-chip" aria-hidden="true">${svg(icon)}</span>`;
   const ring = '<span class="ctf-rings" aria-hidden="true"></span>';
@@ -143,25 +143,43 @@
   const DEFAULTS = {attempts: '1', limit: '20 min', order: 'As built', answers: 'Shuffled', results: 'After submitting', calc: 'Basic'};
   const LIMITS = [['None', 'No time limit'], ['10 min', '10 minutes'], ['15 min', '15 minutes'], ['20 min', '20 minutes'], ['30 min', '30 minutes'], ['45 min', '45 minutes']];
 
+  /* 21 Dec (person): step 1 uses the latest Create your test design, the same as Create test from the Item Library
+     (create-test-page.js): two equal cards with a subtitle, a calculator segment, learner tool chips, shuffle switches
+     and a "Learners see their scores" segment. */
+  const TOOLS = ['Read aloud', 'Ruler', 'Fraction bars', 'Highlighter'];
+  const SCORES = [['After submitting', 'Right away'], ['After scoring', 'After scoring'], ['Not shown', 'When I release']];
+  const seg = (name, label, opts, value, attr) => `<div class="field"><span class="label" id="ctf-${name}-label">${label}</span><div class="tabs-list ct-seg" role="group" aria-labelledby="ctf-${name}-label">${opts.map(([v, t]) => `<button type="button" class="tab" aria-pressed="${v === value}" ${attr}="${esc(v)}">${esc(t)}</button>`).join('')}</div></div>`;
+  const toggle = (key, title, sub) => `<div class="ct-row"><span class="ct-row-copy"><span class="text-body-base font-semibold" id="ctf-${key}-label">${title}</span><span class="text-body-base text-muted-foreground" id="ctf-${key}-sub">${sub}</span></span><button type="button" class="switch" role="switch" aria-checked="${S[key] === 'Shuffled'}" aria-labelledby="ctf-${key}-label" aria-describedby="ctf-${key}-sub" data-ctf-switch="${key}"><span class="switch-thumb"></span></button></div>`;
+  const ctHead = (icon, title, sub, id) => `<div class="ct-card-head"><span class="item-media item-media-icon ct-icon">${svg(icon)}</span><div class="ct-card-title"><h2 class="text-body-base font-semibold" id="${id}">${title}</h2><p class="text-body-base text-muted-foreground">${sub}</p></div></div>`;
+  const BOOK = '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>';
+  const GEAR = '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>';
+  const toolOn = t => S.tools[t] ?? (t === 'Read aloud');
+
   function setupView() {
     const stds = stdsFor(S.grade, S.subject), d = STD[S.std], stdHint = !S.grade || !S.subject ? 'Select grade and subject first' : stds.length ? 'Select standard' : 'No standards yet';
-    const details = `<section class="card ctf-card" aria-labelledby="ctf-details-title"><div class="card-content ctf-cardbody">
-        ${cardHead(I.details, 'Test details', 'ctf-details-title')}
+    const details = `<section class="card ct-card" aria-labelledby="ctf-details-title"><div class="card-content ct-body">
+        ${ctHead(BOOK, 'Test details', 'What learners will see on the cover', 'ctf-details-title')}
+        <div class="ct-fields">
         <div class="field ctf-fld"><label class="label" for="ctf-name">Test name${star}</label><input class="input" id="ctf-name" value="${esc(testName())}" placeholder="Enter test name" maxlength="80" autocomplete="off" aria-required="true"${errAttrs('name')}>${errMsg('name')}</div>
-        <div class="ctf-pair">${field('ctf-grade', 'Grade', GRADES.map(g => [g, 'Grade ' + g]), S.grade, 'grade', '', 'Select grade')}${field('ctf-subject', 'Subject', SUBJECTS, S.subject, 'subject', '', 'Select subject')}</div>
+        <div class="field"><label class="label" for="ctf-intent">What should this test check?</label><textarea class="textarea" id="ctf-intent" rows="2" placeholder="For example: Can learners compare fractions using a number line and explain their reasoning?">${esc(S.intent)}</textarea></div>
+        <div class="ct-pair">${field('ctf-grade', 'Grade', GRADES.map(g => [g, 'Grade ' + g]), S.grade, 'grade', '', 'Select grade')}${field('ctf-subject', 'Subject', SUBJECTS, S.subject, 'subject', '', 'Select subject')}</div>
         <div class="field ctf-fld"><label class="label" for="ctf-std">Standard</label><div class="ctf-stdwrap"><span class="ctf-stdface" aria-hidden="true">${d ? `<span class="badge badge-theme-light">${esc(S.std)}</span><span class="text-body-base">${esc(d[2])}</span>` : `<span class="text-body-base text-muted-foreground">${stdHint}</span>`}</span>
           <select class="select ctf-sel-over" id="ctf-std" data-ctf-set="std"><option value="">${stdHint}</option>${stds.map(([c, s]) => `<option value="${c}"${c === S.std ? ' selected' : ''}>${c} ${esc(s[2])}</option>`).join('')}</select></div>
           ${d ? `<p class="ctf-ongrade text-body-small"><i aria-hidden="true"></i>On-grade skill for Grade ${esc(S.grade)}</p>` : ''}</div>
-        <div class="ctf-assess"><div class="ctf-assesshead"><label class="label" for="ctf-intent">${svg(I.target)}What would you like to assess?</label><span class="text-body-small text-muted-foreground" id="ctf-intent-hint">Helps us find matching items</span></div>
-          <textarea class="textarea ctf-intent" id="ctf-intent" rows="3" aria-describedby="ctf-intent-hint" placeholder="For example: Can learners solve word problems that add and subtract fractions with unlike denominators?">${esc(S.intent)}</textarea></div>
+        <div class="field"><label class="label" for="ctf-instructions">Instructions for learners<span class="text-muted-foreground ct-label-note">optional</span></label><input class="input" id="ctf-instructions" placeholder="For example: Show your thinking. Simplify your answers." value="${esc(S.instructions || '')}"></div>
+        </div>
       </div></section>`;
-    const settings = `<section class="card ctf-card" aria-labelledby="ctf-settings-title"><div class="card-content ctf-cardbody">
-        ${cardHead(I.sliders, 'Test settings', 'ctf-settings-title', `<button type="button" class="btn btn-ghost btn-sm ctf-reset" data-ctf="reset">${svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>')}Reset<span class="sr-only"> test settings</span></button>`)}
-        ${group(I.clock || I.target, 'Timing and attempts', field('ctf-attempts', 'Attempts', [['1', '1 attempt'], ['2', '2 attempts'], ['3', '3 attempts']], S.attempts, 'attempts') + field('ctf-limit', 'Time limit', LIMITS, S.limit, 'limit'), 'ctf-g1')}
-        ${group(I.calc || I.list, 'Learner tools', field('ctf-calc', 'Calculator', ['None', 'Basic', 'Scientific', 'Graphing'], S.calc, 'calc') + field('ctf-notes', 'Notes', [['no', 'Not allowed'], ['yes', 'Allowed']], S.tools.notes ? 'yes' : 'no', 'notes'), 'ctf-g2')}
-        ${group(I.shuffle || I.list, 'Order and results', field('ctf-order', 'Item order', [['As built', 'As created'], ['Shuffled', 'Shuffled']], S.order, 'order') + field('ctf-answers', 'Answer order', [['As built', 'As created'], ['Shuffled', 'Shuffled']], S.answers, 'answers') + field('ctf-results', 'Show results', [['After submitting', 'After submission'], ['After scoring', 'After scoring'], ['Not shown', 'Not shown']], S.results, 'results', ' ctf-wide'), 'ctf-g3')}
+    const settings = `<section class="card ct-card" aria-labelledby="ctf-settings-title"><div class="card-content ct-body">
+        ${ctHead(GEAR, 'Test settings', 'Defaults. You can change them for each class when you assign.', 'ctf-settings-title')}
+        <div class="ct-pair">${field('ctf-limit', 'Time limit', LIMITS, S.limit, 'limit')}${field('ctf-attempts', 'Attempts', [['1', '1'], ['2', '2'], ['3', '3']], S.attempts, 'attempts')}</div>
+        ${seg('calc', 'Calculator', ['None', 'Basic', 'Scientific', 'Graphing'].map(v => [v, v]), S.calc, 'data-ctf-calc')}
+        <div class="field"><span class="label" id="ctf-tools-label">Learner tools</span><div class="ct-tools" role="group" aria-labelledby="ctf-tools-label">${TOOLS.map(t => { const on = toolOn(t); return `<button type="button" class="btn ${on ? '' : 'btn-secondary '}btn-pill ct-tool" aria-pressed="${on}" data-ctf-tool="${esc(t)}">${on ? svg(I.check) : ''}${esc(t)}</button>`; }).join('')}</div></div>
+        <div class="separator" role="none"></div>
+        ${toggle('order', 'Shuffle item order', S.order === 'Shuffled' ? 'Each learner gets a different order' : 'Same order for everyone')}
+        ${toggle('answers', 'Shuffle answer options', 'For multiple choice items')}
+        ${seg('results', 'Learners see their scores', SCORES, S.results, 'data-ctf-results')}
       </div></section>`;
-    return heading('Create your test', 1, `<button type="button" class="btn btn-lg" data-ctf="find">Find matching items${svg(I.arrow)}</button>`) + `<div class="ctf-grid ctf-grid-setup">${details}${settings}</div>`;
+    return heading('Create your test', 1, `<button type="button" class="btn btn-lg" data-ctf="find">Find matching items${svg(I.arrow)}</button>`) + `<div class="ct-cards ctf-ct-cards">${details}${settings}</div>`;
   }
 
   /* Filters (add-items mock-ups): one list of values per category. Chips show every chosen value; the folder button opens
@@ -226,6 +244,7 @@
   let root, live;
   function draw(focusSel) {
     const y = scrollY;
+    if (S.step === 'items') delete document.documentElement.dataset.createTest; else document.documentElement.dataset.createTest = '1';
     root.innerHTML = `<div class="ctf-inner">${S.step === 'items' ? itemsView() : setupView()}</div><p class="sr-only" role="status" aria-live="polite" data-ctf-live></p>`;
     live = root.querySelector('[data-ctf-live]');
     persist();
@@ -241,8 +260,8 @@
     if (!picked.length) return;
     const id = 'test-' + Date.now(), title = testName();
     const questions = picked.map(x => ({id: x.id, tier: 'basic', type: LEGACY_TYPE[x.type], stem: x.stem, options: x.options, correct: x.correct, marks: x.pts, standard: x.std, dok: x.dok, source: x.src}));
-    const settings = {attempts: S.attempts, timeLimit: S.limit, itemOrder: S.order, answerOrder: S.answers, results: S.results, calculator: S.calc, tools: Object.keys(S.tools).filter(k => S.tools[k])};
-    const model = {title, active: id, origin: 'builder', intent: {text: S.intent.trim()}, tests: [{id, title, grade: S.grade, subject: S.subject === 'English' ? 'English' : 'Mathematics', standard: S.std, page: 'CAP-T05-Questions.dc.html', intent: S.intent.trim(), settings, state: {chosen: questions.map(q => q.id), written: {}, edits: {}}, questions}]};
+    const settings = {attempts: S.attempts, timeLimit: S.limit, itemOrder: S.order, answerOrder: S.answers, results: S.results, calculator: S.calc, tools: TOOLS.filter(toolOn)};
+    const model = {title, active: id, origin: 'builder', intent: {text: S.intent.trim()}, tests: [{id, title, grade: S.grade, subject: S.subject === 'English' ? 'English' : 'Mathematics', standard: S.std, page: 'CAP-T05-Questions.dc.html', intent: S.intent.trim(), instructions: (S.instructions || '').trim(), settings, state: {chosen: questions.map(q => q.id), written: {}, edits: {}}, questions}]};
     try { localStorage.setItem('cogniaAssessmentTestsV1', JSON.stringify(model)); localStorage.removeItem('cogniaDeliverySessions'); sessionStorage.removeItem(KEY); } catch {}
     location.assign('CAP-T06-Review.dc.html?stage=details');
   }
@@ -254,7 +273,9 @@
       if (!t.closest('.ctf-menu') && !d.ctfMenu) closeMenus();
       if (d.ctfTry) { S.intent = 'Can learners ' + d.ctfTry.charAt(0).toLowerCase() + d.ctfTry.slice(1) + '?'; rematch(); draw('#ctf-intent'); return; }
       if (d.ctfCalc) { S.calc = d.ctfCalc; draw(`[data-ctf-calc="${S.calc}"]`); return; }
-      if (d.ctfTool) { S.tools[d.ctfTool] = !S.tools[d.ctfTool]; draw(`[data-ctf-tool="${d.ctfTool}"]`); return; }
+      if (d.ctfTool) { S.tools[d.ctfTool] = !toolOn(d.ctfTool); draw(`[data-ctf-tool="${d.ctfTool}"]`); return; }
+      if (d.ctfSwitch) { S[d.ctfSwitch] = S[d.ctfSwitch] === 'Shuffled' ? 'As built' : 'Shuffled'; draw(`[data-ctf-switch="${d.ctfSwitch}"]`); return; }
+      if (d.ctfResults) { S.results = d.ctfResults; draw(`[data-ctf-results="${d.ctfResults}"]`); return; }
       if (d.ctfPick) { const on = S.picked.includes(d.ctfPick); S.picked = on ? S.picked.filter(x => x !== d.ctfPick) : [...S.picked, d.ctfPick]; draw(t.closest('.ctf-picked') ? '.ctf-picked [data-ctf-pick], [data-ctf="review"]' : '.ctf-results [data-ctf-pick], #ctf-q'); say(on ? 'Removed from your test' : `Added. ${S.picked.length} ${S.picked.length === 1 ? 'item' : 'items'} in your test`); return; }
       if (d.ctfMove) { const i = S.picked.indexOf(d.id), j = i + Number(d.ctfMove); if (j < 0 || j >= S.picked.length) return; [S.picked[i], S.picked[j]] = [S.picked[j], S.picked[i]]; draw(`[data-ctf-move="${d.ctfMove}"][data-id="${d.id}"]:not([disabled])`); say(`Moved to position ${j + 1}`); return; }
       if (d.ctfUnf) { const F = filtersOf(); F[d.ctfUnf] = F[d.ctfUnf].filter(v => v !== d.value); draw('#ctf-q'); say('Filter removed'); return; }
@@ -266,7 +287,7 @@
         case 'back': if (S.step === 'items') { S.step = 'setup'; draw(); } else { sessionStorage.removeItem(KEY); if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
         case 'name-edit': S.editingName = true; draw('#ctf-name'); root.querySelector('#ctf-name')?.select(); return;
         case 'name-done': commitName(); draw('[data-ctf="name-edit"]'); return;
-        case 'reset': Object.assign(S, DEFAULTS); S.tools.notes = false; draw('[data-ctf="reset"]'); say('Test settings reset'); return;
+        case 'reset': Object.assign(S, DEFAULTS); S.tools = {}; draw('[data-ctf="reset"]'); say('Test settings reset'); return;
         case 'clear-filters': S.F = {bank: [], grade: [], subject: [], dok: [], std: [], type: []}; S.q = ''; draw('#ctf-q'); say('Filters cleared'); return;
         case 'pop': if (S.pop) { S.pop = false; draw('[data-ctf="pop"]'); } else { S.pop = true; S.draft = JSON.parse(JSON.stringify(filtersOf())); S.cat = S.cat || 'bank'; draw('.ctf-cat[aria-pressed="true"]'); } return;
         case 'pop-cancel': S.pop = false; draw('[data-ctf="pop"]'); return;
@@ -292,6 +313,7 @@
       if (e.target.id === 'ctf-q') { S.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { const pos = e.target.selectionStart; draw('#ctf-q'); root.querySelector('#ctf-q')?.setSelectionRange(pos, pos); }, 250); return; }
       if (e.target.id === 'ctf-name') { const v = e.target.value.trim(); S.name = v; S.nameEdited = !!v && v !== nameFor(); persist();
         if (errs.has('name') && v) { errs.delete('name'); e.target.removeAttribute('aria-invalid'); e.target.removeAttribute('aria-describedby'); root.querySelector('#ctf-name-error').hidden = true; } return; }
+      if (e.target.id === 'ctf-instructions') { S.instructions = e.target.value; persist(); return; }
       if (e.target.id !== 'ctf-intent') return;
       S.intent = e.target.value; persist();
       clearTimeout(timer);

@@ -14223,3 +14223,29 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-tile .ovr-panel { background-color:color-mix(in srgb, var(--secondary) 60%, var(--card)); }
 .ovr-tile.ovr-navy .ovr-panel { background-color:color-mix(in srgb, var(--primary-foreground) 9%, transparent); }
 .ovr-tile .ovr-panel-stack .ovr-bar { background-color:var(--card); }
+/* 21 Dec: tighter returning Overview so it fits above the fold on a 1440x900 laptop. */
+.ovr .ovr-tile { gap:var(--space-4); padding:var(--space-4) var(--space-6) var(--space-6); }
+.ovr .ovr-tile { padding:var(--space-6); }
+.ovr-tile .ovr-panel { min-block-size:0; padding:var(--space-4); }
+.ovr-th-chip { inline-size:var(--space-8); block-size:var(--space-8); }
+.ovr-th-chip svg { inline-size:var(--space-4); block-size:var(--space-4); }
+.ovr-panel-num, .ovr-faces-lg .ovm-face { inline-size:var(--space-10); block-size:var(--space-10); }
+.ovr-band { padding:var(--space-4) var(--space-6); }
+.ovr-band-chip { inline-size:var(--space-10); block-size:var(--space-10); }
+.ovr-latest-body { padding:var(--space-4) var(--space-6) var(--space-6); }
+.ovr-look .ovr-line-plot { min-block-size:var(--space-20); }
+.ovr-next { gap:var(--space-3); padding:var(--space-4) var(--space-6) var(--space-6); }
+.ovr-wd { padding:var(--space-1) 0; gap:0; }
+.ovr-days { gap:var(--space-1); }
+.ovr-day { padding-block:var(--space-1); }
+.ovr-next > .ovr-foot { padding-block-start:var(--space-3); }
+.ovr .ovr-tile { padding:var(--space-4) var(--space-6); }
+:root[data-ov-user="returning"] .first-overview-cards.is-ret + .ovx { margin-block-start:0; }
+.ovr .ovr-date { block-size:var(--space-12); padding-block:0; gap:0; }
+.ovr-day { padding-block:var(--space-1); }
+.ovr-next > .ovr-foot { padding-block-start:var(--space-2); }
+.ovr .ovr-tile { gap:var(--space-3); }
+.ovr-next { gap:var(--space-2); }
+.ovr-next > .ovr-week { margin-block-end:var(--space-1); }
+.ovg-intro { display:grid; gap:var(--space-1); }
+.ovg-intro > * { margin:0; }

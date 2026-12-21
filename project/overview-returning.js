@@ -126,7 +126,7 @@
    ${st.pending ? panel(`<span class="ovr-panel-num text-body-base font-semibold">${st.pending}</span>`, `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ' on ' + pendQ.join(', ') : ''}`, esc(form.title))
     : panel(`<span class="ovr-panel-num is-done" aria-hidden="true">${svg('<path d="M20 6 9 17l-5-5"/>')}</span>`, 'Nothing to score', `Last scored ${short(form.iso)}`)}
    <div class="ovr-hint text-body-small"><span><strong class="font-semibold">${st.scored} of ${st.submitted}</strong> scored so far</span><span class="ovr-mini" aria-hidden="true"><i style="inline-size:${st.submitted ? Math.round(100 * st.scored / st.submitted) : 0}%"></i></span></div>
-   <a class="btn btn-lg ovr-cta" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>${st.pending ? 'Score now' : 'Scoring queue'}</a>
+   <a class="btn ovr-cta" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>${st.pending ? 'Score now' : 'Scoring queue'}</a>
   </article>`;
   // Not submitted
   const names = missing.map(s => s.name);
@@ -135,7 +135,7 @@
    ${top('<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5"/><path d="m22 8-5 5"/>', 'Not submitted', pill('navy', `Closed ${short(form.iso)}`, false))}
    ${missing.length ? `${panel(`<span class="asf-faces ovr-faces ovr-faces-lg">${people(names, 3)}</span>`, `${missing.length} ${missing.length === 1 ? 'learner' : 'learners'}`, followed ? 'A new session is assigned.' : esc(form.title))}
    <div class="ovr-hint text-body-small"><span class="ovr-tags">${startedN ? `<span class="ovr-tag"><span class="ovr-st-dot ovr-dot-warning" aria-hidden="true"></span><strong class="font-semibold">${startedN}</strong> started</span>` : ''}${noneN ? `<span class="ovr-tag"><span class="ovr-st-dot ovr-dot-soft" aria-hidden="true"></span><strong class="font-semibold">${noneN}</strong> not started</span>` : ''}</span><span>${st.submitted} of ${st.assigned} in</span></div>
-   <div class="ovr-actions"><button type="button" class="btn btn-inverse btn-lg" data-ovr-reassign aria-haspopup="dialog">Assign new session</button><button type="button" class="btn btn-ghost btn-lg ovr-session-info" data-ovx-open="missing" aria-haspopup="dialog">Session info</button></div>`
+   <div class="ovr-actions"><button type="button" class="btn btn-inverse" data-ovr-reassign aria-haspopup="dialog">Assign new session</button><button type="button" class="btn btn-ghost ovr-session-info" data-ovx-open="missing" aria-haspopup="dialog">Session info</button></div>`
     : panel('', 'Everyone submitted', esc(form.title))}
   </article>`;
   // Live now
@@ -147,7 +147,7 @@
    <div class="ovr-panel ovr-panel-stack"><div class="ovr-panel-row"><p class="text-body-base font-semibold">${esc(live.title)}</p><p class="text-body-small ovr-line"><strong class="font-semibold ovr-strong">${liveN}</strong> of ${liveOf} in</p></div>
     <span class="ovr-bar" role="img" aria-label="${liveN} submitted, ${liveWork} working, ${liveIdle} not started"><i class="ovr-bar-a" style="inline-size:${Math.round(100 * liveN / liveOf)}%"></i><i class="ovr-bar-b" style="inline-size:${Math.round(100 * liveWork / liveOf)}%"></i></span></div>
    <div class="ovr-hint text-body-small"><span class="ovr-people"><span class="asf-faces ovr-faces">${people(liveNames.slice(liveN), 3)}</span><span><strong class="font-semibold">${liveWork}</strong> working now</span></span><span><strong class="font-semibold">${liveIdle}</strong> not started</span></div>
-   <a class="btn btn-ghost btn-lg ovr-cta" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">Monitor</a>
+   <a class="btn btn-ghost ovr-cta" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">Monitor</a>
   </article>` : `<article class="card ovr-tile">
    ${head(dot('grey') + 'In progress', '', '')}${figure(0, '', 'Nothing running now', 'Sessions show here while learners work.')}
    <div class="ovr-foot"><span></span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div></article>`;

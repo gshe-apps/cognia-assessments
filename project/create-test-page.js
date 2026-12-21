@@ -1,6 +1,6 @@
 /* 14 Dec: Create test, from the designer's mock-up. When Test setup shows "Create your own test" (and when Tests →
    Create test opens it with own=1), the page becomes "Create test": a 3-step stepper, a Test details card (name,
-   grade, subject, standard, what to assess, learning objective) and a Test settings card (timing
+   grade, subject, standard, what to assess) and a Test settings card (timing
    and attempts, learner tools, order and results), with Cancel and "Find matching items" underneath.
    The existing setup fields are moved into the new cards, so validation and submit are unchanged. The new setting
    controls mirror the existing ones (data-page-setting), which the setup still reads when it continues. */
@@ -14,7 +14,6 @@
     details: svg('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>'),
     sliders: svg('<path d="M4 7h5m4 0h7M4 17h9m4 0h3"/><circle cx="11" cy="7" r="2"/><circle cx="15" cy="17" r="2"/>'),
     target: svg('<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>'),
-    list: svg('<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>'),
     clock: svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'),
     calc: svg('<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>'),
     shuffle: svg('<path d="m18 14 4 4-4 4m0-20 4 4-4 4M2 18h2.5c6 0 9-12 15-12H22M2 6h2.5C10.5 6 13.5 18 19.5 18H22"/>'),
@@ -40,16 +39,6 @@
   let draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT) || '{}') || {}; } catch {}
   if (fromItems) { try { const model = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}'); let picked = ''; try { picked = JSON.parse(localStorage.getItem('cogniaAssessmentIntentV1') || 'null')?.text || ''; } catch {} draft = {intent: model.intent?.text || picked, tools: draft.tools, instructions: draft.instructions}; } catch { draft = {}; } }
-  // Learning objectives for the sample standards; other standards get two general ones.
-  const OBJECTIVES = {
-    '4.NF.A.1': ['Recognise and generate equivalent fractions', 'Explain why two fractions are equivalent using a model'],
-    '4.NF.A.2': ['Compare two fractions with different numerators and denominators', 'Compare fractions using a number line and explain their reasoning'],
-    '4.NF.B.3': ['Add and subtract fractions with like denominators', 'Decompose a fraction into a sum of fractions'],
-    '5.NF.A.1': ['Add and subtract fractions with unlike denominators', 'Use equivalent fractions to find a common denominator'],
-    '5.NF.A.2': ['Solve word problems that add and subtract fractions', 'Check whether an answer to a fraction word problem is reasonable'],
-    '5.NF.B.4': ['Multiply a fraction by a whole number or a fraction', 'Model fraction multiplication with an area model'],
-    '5.NF.B.6': ['Solve real-world problems that multiply fractions', 'Explain the size of a product compared with its factors'],
-  };
 
   // The existing setting controls the setup reads on continue.
   const orig = key => document.getElementById('cap-page-' + key);
@@ -88,7 +77,7 @@
     pair.append(...[grade, subject].filter(Boolean));
     // 20 Dec (designer mock-up): name, what to check, grade and subject, standards, instructions.
     const check = document.createElement('div'); check.className = 'field';
-    check.innerHTML = `<label class="label" for="ct-intent">What should this test check?</label><textarea class="textarea" id="ct-intent" rows="2" placeholder="For example: Can learners compare fractions using a number line and explain their reasoning?">${esc(draft.intent || '')}</textarea>${fromItems ? '' : `<div class="ct-objective"><button type="button" class="btn btn-ghost btn-sm" data-ct-objective aria-haspopup="menu" aria-expanded="false" aria-controls="ct-objective-menu">${I.list}Choose a learning objective</button><div class="menu ct-objective-menu" id="ct-objective-menu" role="menu" hidden></div></div>`}`;
+    check.innerHTML = `<label class="label" for="ct-intent">What should this test check?</label><textarea class="textarea" id="ct-intent" rows="2" placeholder="For example: Can learners compare fractions using a number line and explain their reasoning?">${esc(draft.intent || '')}</textarea>`;
     const stds = [...new Set(fromItemsList().map(q => q.std || q.standard).filter(Boolean))];
     const pills = document.createElement('div'); pills.className = 'field';
     pills.innerHTML = `<span class="label" id="ct-stds-label">Standards<span class="text-muted-foreground ct-label-note">from your items</span></span><ul class="ct-stds" aria-labelledby="ct-stds-label">${stds.map(c => `<li class="badge badge-secondary ct-std">${esc(c)}</li>`).join('')}</ul>`;
@@ -135,25 +124,12 @@
       if (b.hasAttribute('data-ct-reset')) {
         Object.entries(s).forEach(([k, v]) => setOrig(k, v)); syncFromOrig(); live.textContent = 'Test settings reset to the defaults'; return;
       }
-      if (b.hasAttribute('data-ct-objective')) {
-        const menu = cards.querySelector('#ct-objective-menu'), open = menu.hidden;
-        if (open) {
-          const sel = document.getElementById('cap-standard-select'), code = sel?.value || '', topic = ((sel?.selectedOptions[0]?.textContent || '').split(' - ')[1] || 'this standard').toLowerCase();
-          const objectives = OBJECTIVES[code] || [`Show understanding of ${topic}`, `Apply ${topic} to a new problem and explain their reasoning`];
-          menu.innerHTML = objectives.map(o => `<button type="button" class="menu-item" role="menuitem" data-ct-pick="${esc('Can learners ' + o[0].toLowerCase() + o.slice(1) + '?')}">${esc(o)}</button>`).join('');
-        }
-        menu.hidden = !open; b.setAttribute('aria-expanded', String(open));
-        if (open) menu.querySelector('button')?.focus();
-        return;
-      }
-      if (b.dataset.ctPick) { const t = cards.querySelector('#ct-intent'); t.value = b.dataset.ctPick; cards.querySelector('#ct-objective-menu').hidden = true; cards.querySelector('[data-ct-objective]').setAttribute('aria-expanded', 'false'); t.focus(); return; }
       if (b.hasAttribute('data-ct-cancel')) { leave(); return; }
       if (b.hasAttribute('data-ct-next')) {
         saveDraft();
         document.querySelector('[data-entry-progress] [type="submit"]')?.click();
       }
     });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') { const m = cards.querySelector('#ct-objective-menu'); if (m && !m.hidden) { m.hidden = true; cards.querySelector('[data-ct-objective]').setAttribute('aria-expanded', 'false'); cards.querySelector('[data-ct-objective]').focus(); } } });
   }
 
   function saveDraft() {

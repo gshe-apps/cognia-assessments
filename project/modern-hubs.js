@@ -5,34 +5,50 @@ document.addEventListener('DOMContentLoaded',()=>{
  // 1 Dec: top right of the nav bar reads: apps, a short separator line, notifications, then the profile.
  const bell=svg('<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />');
  const searchIcon=svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>');
+ // 18 Dec: "Search Cognia", the approved destination names, and the shared Popover + Command pattern.
+ // Open, Escape, outside click and filtering come from cognia-components.js; this adds the list and arrow keys.
  const searchPages=[
-  ['Overview','Find guidance and get started','CAP-T01-Overview.dc.html','home onboarding professional learning resources guidance'],
-  ['Items','Find questions and learning standards','CAP-T12-QuestionLibrary.dc.html','question item library standards fractions'],
-  ['Tests','Browse ready-to-use tests','CAP-T21-AssessmentLibrary.dc.html','test library build tests'],
-  ['Assessments','Manage assessments and sessions','CAP-T03-Assessments.dc.html','assessment schedule assign learners'],
-  ['Results','Review learner and class results','CAP-T13-Results.dc.html','results scores performance evidence']
+  ['Overview','Find guidance and get started','CAP-T01-Overview.dc.html'],
+  ['Item Library','Find items and learning standards','CAP-T12-QuestionLibrary.dc.html'],
+  ['Assessment Builder','Find and build assessments','CAP-T21-AssessmentLibrary.dc.html'],
+  ['Assign & Schedule','Manage assignments and sessions','CAP-T03-Assessments.dc.html'],
+  ['Results','Review learner performance and responses','CAP-T13-Results.dc.html']
  ];
+ const goIcon=svg('<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>');
+ let searchCount=0;
  function decorateSearch(bar,apps){
   if(bar.querySelector('.shell-global-search'))return;
-  const wrap=document.createElement('div');wrap.className='shell-global-search';
-  wrap.innerHTML='<button class="btn btn-ghost btn-icon shell-search-trigger" type="button" aria-label="Search classroom assessment" aria-expanded="false">'+searchIcon+'</button><div class="shell-search-expanded" hidden><form class="shell-search-form"><span class="shell-search-leading">'+searchIcon+'</span><input class="input" type="search" placeholder="Search classroom assessment" aria-label="Search classroom assessment" autocomplete="off"><button class="btn btn-ghost btn-icon" type="button" aria-label="Close search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 6 12 12M18 6 6 18"/></svg></button></form><div class="shell-search-results" aria-label="Search suggestions"></div></div>';
+  const id='shell-search-'+(++searchCount),esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const item=(n,[title,description,url])=>'<a class="command-item shell-search-item" role="option" id="'+id+'-'+n+'" href="'+url+'" aria-selected="false">'+searchIcon+'<span class="shell-search-copy"><span class="font-semibold">'+esc(title)+'</span><span class="text-muted-foreground">'+esc(description)+'</span></span></a>';
+  const wrap=document.createElement('div');wrap.className='popover-wrap popover-end shell-global-search';
+  wrap.innerHTML='<button class="btn btn-ghost btn-icon shell-search-trigger" type="button" aria-label="Search Cognia" aria-haspopup="dialog" aria-expanded="false" aria-controls="'+id+'">'+searchIcon+'</button>'
+   +'<div class="popover shell-search-pop" id="'+id+'" role="dialog" aria-label="Search Cognia" hidden><div class="command">'
+   +'<div class="command-search">'+searchIcon+'<input class="command-input" type="search" placeholder="Search Cognia" aria-label="Search Cognia" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="'+id+'-list" aria-autocomplete="list"></div>'
+   +'<div class="command-list" id="'+id+'-list" role="listbox" aria-label="Go to"><div class="command-group" role="group" aria-labelledby="'+id+'-h"><div class="command-group-heading" id="'+id+'-h">Go to</div>'
+   +searchPages.map((p,n)=>item(n,p)).join('')+'</div></div></div></div>';
   apps.before(wrap);
-  const trigger=wrap.querySelector('.shell-search-trigger'),expanded=wrap.querySelector('.shell-search-expanded'),input=wrap.querySelector('input'),results=wrap.querySelector('.shell-search-results');
-  function render(){
-   const q=input.value.trim().toLowerCase();results.replaceChildren();
-   const heading=document.createElement('p');heading.className='text-body-small text-muted-foreground';heading.textContent=q?'Search results':'Suggested';results.append(heading);
-   const matches=searchPages.filter(p=>!q||p.join(' ').toLowerCase().includes(q));
-   const list=q?matches:searchPages.slice(0,4);
-   for(const [title,description,url] of list){const a=document.createElement('a');a.className='shell-search-result';a.href=url;const i=document.createElement('span');i.innerHTML=searchIcon;const copy=document.createElement('span');const strong=document.createElement('strong');strong.textContent=title;const small=document.createElement('small');small.textContent=description;copy.append(strong,small);a.append(i,copy);results.append(a);}
-   if(q){const a=document.createElement('a');a.className='shell-search-result';a.href='CAP-T12-QuestionLibrary.dc.html?search='+encodeURIComponent(input.value.trim());const i=document.createElement('span');i.innerHTML=searchIcon;const copy=document.createElement('span');copy.textContent='Search items for "'+input.value.trim()+'"';a.append(i,copy);results.append(a);}
+  const input=wrap.querySelector('.command-input'),list=wrap.querySelector('.command-list'),group=wrap.querySelector('.command-group');
+  const visible=()=>[...list.querySelectorAll('.command-item:not([hidden])')];
+  function select(el){
+   list.querySelectorAll('.command-item[aria-selected="true"]').forEach(x=>x.setAttribute('aria-selected','false'));
+   if(el){el.setAttribute('aria-selected','true');input.setAttribute('aria-activedescendant',el.id);el.scrollIntoView({block:'nearest'});}else input.removeAttribute('aria-activedescendant');
   }
-  function close(focus=false){expanded.hidden=true;trigger.setAttribute('aria-expanded','false');if(focus)trigger.focus();}
-  trigger.addEventListener('click',()=>{if(!expanded.hidden){close();return;}expanded.hidden=false;trigger.setAttribute('aria-expanded','true');render();input.focus();});
-  input.addEventListener('input',render);
-  wrap.querySelector('[aria-label="Close search"]').addEventListener('click',()=>close(true));
-  wrap.querySelector('form').addEventListener('submit',event=>{event.preventDefault();const first=results.querySelector('a');if(first)location.href=first.href;});
-  wrap.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close(true);}if(event.key==='ArrowDown'&&event.target===input){event.preventDefault();results.querySelector('a')?.focus();}});
-  document.addEventListener('pointerdown',event=>{if(!wrap.contains(event.target))close();});
+  // The search-items row follows the query; runs before the shared filter, which then keeps it visible.
+  input.addEventListener('input',()=>{
+   const q=input.value.trim();list.querySelector('.shell-search-all')?.remove();
+   if(q){const a=document.createElement('a');a.className='command-item shell-search-item shell-search-all';a.setAttribute('role','option');a.id=id+'-all';a.href='CAP-T12-QuestionLibrary.dc.html?search='+encodeURIComponent(q);a.innerHTML=goIcon+'<span class="shell-search-copy"><span>Search items for \u201c'+esc(q)+'\u201d</span></span>';group.append(a);}
+   requestAnimationFrame(()=>select(visible()[0]));
+  });
+  input.addEventListener('keydown',e=>{
+   const items=visible(),i=items.findIndex(x=>x.getAttribute('aria-selected')==='true');
+   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(items.length)select(items[(i+(e.key==='ArrowDown'?1:-1)+items.length)%items.length]);}
+   else if(e.key==='Home'||e.key==='End'){if(!items.length)return;e.preventDefault();select(items[e.key==='Home'?0:items.length-1]);}
+   else if(e.key==='Enter'){const go=items[i]||items[0];if(go){e.preventDefault();location.href=go.href;}}
+  });
+  list.addEventListener('pointermove',e=>{const el=e.target.closest('.command-item');if(el&&el.getAttribute('aria-selected')!=='true')select(el);});
+  // On narrow screens the trigger can sit mid-row, so nudge the popover back inside the viewport.
+  const keepOnScreen=pop=>{pop.style.translate='';const r=pop.getBoundingClientRect(),gap=8,dx=r.left<gap?gap-r.left:r.right>innerWidth-gap?innerWidth-gap-r.right:0;if(dx)pop.style.translate=dx+'px 0';};
+  wrap.querySelector('.shell-search-trigger').addEventListener('click',()=>requestAnimationFrame(()=>{const pop=wrap.querySelector('.popover');if(!pop.hidden){keepOnScreen(pop);input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));}}));
  }
  function decorateBar(){for(const bar of document.querySelectorAll('.hubright.shell-actions')){
   const apps=bar.querySelector(':scope > .apps');if(!apps)continue;decorateSearch(bar,apps);if(bar.querySelector('.shell-bell'))continue;

@@ -1,7 +1,7 @@
 /* 18 Dec: Create test, from the designer's second set of mock-ups (create-test-v2-1-setup, create-test-v2-2-items).
    Assessment Builder → Create test opens CAP-T04-Setup with own=1. This takes over the content inside <main>
    (the header and footer stay as they are) with two steps:
-   1 Test setup: what to assess (with suggestions and learning objectives), test details (name, grade, subject,
+   1 Test setup: what to assess (with suggestions), test details (name, grade, subject,
      a standard matched to the intent), defaults for assigning and learner tools, and a Your test card that counts
      the matching items by source.
    2 Choose items: the intent, Item Library search with filter chips, item cards in two columns (Add / Added),
@@ -58,11 +58,6 @@
     '5': ['Compare fractions on a number line', 'Explain equivalent fractions'],
     '6': ['Divide fractions in a word problem', 'Solve ratio and rate problems']
   };
-  const OBJECTIVES = {
-    '5.NF.A.2': ['Solve word problems that add and subtract fractions', 'Check whether an answer to a fraction word problem is reasonable'],
-    '5.NF.A.1': ['Add and subtract fractions with unlike denominators', 'Use equivalent fractions to find a common denominator'],
-    '4.NF.A.2': ['Compare two fractions with different numerators and denominators', 'Compare fractions using a number line and explain their reasoning']
-  };
 
   /* Sample items for the prototype. Other standards draw on the Assessment Library's sample questions and My Items. */
   const it = (id, std, type, pts, dok, src, stem, options, correct) => ({id, std, type, pts, dok, src, stem, options: options || [], correct: correct ?? null});
@@ -114,12 +109,21 @@
   // 21 Dec (flow QC): a follow-up from Results starts a fresh test with its standard and reason filled in.
   const fromResults = params.get('from') === 'results';
   if (fromResults && (params.get('std') || params.get('intent'))) S = null;
-  if (!S || S.v !== 1) S = {v: 1, step: 'setup', intent: params.get('intent') || '', name: '', nameEdited: false, editingName: false, grade: params.get('grade') || '5', subject: 'Mathematics', std: params.get('std') || '', stdAuto: !params.get('std'),
+  /* 18 Dec: required fields start empty unless the journey brought them (Overview, the entry dialog or a Results follow-up). */
+  const GRADES = ['4', '5', '6'], SUBJECTS = ['Mathematics', 'English'];
+  const from = (v, list) => (list.includes(v) ? v : '');
+  if (!S || S.v !== 1) S = {v: 1, step: 'setup', intent: params.get('intent') || '', name: (params.get('title') || '').trim(), nameEdited: !!(params.get('title') || '').trim(), editingName: false, grade: from(params.get('grade'), GRADES) || (fromResults ? '5' : ''), subject: from(params.get('subject'), SUBJECTS) || (fromResults ? 'Mathematics' : ''), std: params.get('std') || '', stdAuto: !params.get('std'),
     attempts: '1', limit: '20 min', order: 'As built', answers: 'Shuffled', results: 'After submitting', calc: 'Basic', tools: {notes: false, ruler: false, protractor: false, highlighter: false},
     picked: [], q: '', chips: {grade: true, subject: true, std: true}, fType: '', fDok: '', srcs: [], view: 'library'};
   const persist = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
-  const nameFor = () => (S.std && STD[S.std] ? STD[S.std][2] : 'New test');
+  const nameFor = () => (S.std && STD[S.std] ? STD[S.std][2] : '');
   const testName = () => (S.nameEdited && S.name.trim()) ? S.name.trim() : nameFor();
+  // Inline errors for the required fields; shown on Find matching items, cleared as each one gets a value.
+  const REQUIRED = {name: ['ctf-name', 'Enter a test name.', () => !!testName()], grade: ['ctf-grade', 'Select a grade.', () => !!S.grade], subject: ['ctf-subject', 'Select a subject.', () => !!S.subject]};
+  const errs = new Set();
+  const star = '<span class="field-error" aria-hidden="true"> *</span>';
+  const errAttrs = k => errs.has(k) ? ` aria-invalid="true" aria-describedby="${REQUIRED[k][0]}-error"` : '';
+  const errMsg = k => `<p class="field-error" id="${REQUIRED[k][0]}-error"${errs.has(k) ? '' : ' hidden'}>${REQUIRED[k][1]}</p>`;
   const meta = parts => parts.filter(Boolean).map(p => `<span>${p}</span>`).join('');
   const short = (t, n) => { const w = String(t).trim().split(/\s+/); return w.length > n ? w.slice(0, n).join(' ') + '…' : String(t).trim(); };
   const pts = n => `${n} ${n === 1 ? 'pt' : 'pts'}`;
@@ -133,24 +137,23 @@
   const ring = '<span class="ctf-rings" aria-hidden="true"></span>';
 
   /* 18 Dec (third mock-ups): labels sit above filled fields; every field is a native select or input. */
-  const field = (id, label, options, value, key, wide = '') => `<div class="field ctf-fld${wide}"><label class="label" for="${id}">${label}</label><select class="select" id="${id}" data-ctf-set="${key}">${options.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select></div>`;
+  const field = (id, label, options, value, key, wide = '', placeholder = '') => `<div class="field ctf-fld${wide}"><label class="label" for="${id}">${label}${REQUIRED[key] ? star : ''}</label><select class="select" id="${id}" data-ctf-set="${key}"${REQUIRED[key] ? ' aria-required="true"' + errAttrs(key) : ''}>${placeholder ? `<option value="" disabled${value ? '' : ' selected'}>${placeholder}</option>` : ''}${options.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(t)}</option>`; }).join('')}</select>${REQUIRED[key] ? errMsg(key) : ''}</div>`;
   const group = (icon, title, body, id) => `<section class="ctf-group" aria-labelledby="${id}"><h3 class="ctf-grouphead text-body-small font-semibold" id="${id}">${svg(icon)}${title}</h3><div class="ctf-pair">${body}</div></section>`;
   const cardHead = (icon, title, id, extra = '') => `<div class="ctf-cardhead">${chip(icon)}<h2 class="card-title" id="${id}">${title}</h2>${extra}</div>`;
   const DEFAULTS = {attempts: '1', limit: '20 min', order: 'As built', answers: 'Shuffled', results: 'After submitting', calc: 'Basic'};
   const LIMITS = [['None', 'No time limit'], ['10 min', '10 minutes'], ['15 min', '15 minutes'], ['20 min', '20 minutes'], ['30 min', '30 minutes'], ['45 min', '45 minutes']];
 
   function setupView() {
-    const stds = stdsFor(S.grade, S.subject), d = STD[S.std];
+    const stds = stdsFor(S.grade, S.subject), d = STD[S.std], stdHint = !S.grade || !S.subject ? 'Select grade and subject first' : stds.length ? 'Select standard' : 'No standards yet';
     const details = `<section class="card ctf-card" aria-labelledby="ctf-details-title"><div class="card-content ctf-cardbody">
         ${cardHead(I.details, 'Test details', 'ctf-details-title')}
-        <div class="field ctf-fld"><label class="label" for="ctf-name">Test name</label><input class="input" id="ctf-name" value="${esc(testName())}" maxlength="80" autocomplete="off"></div>
-        <div class="ctf-pair">${field('ctf-grade', 'Grade', ['4', '5', '6'].map(g => [g, 'Grade ' + g]), S.grade, 'grade')}${field('ctf-subject', 'Subject', ['Mathematics', 'English'], S.subject, 'subject')}</div>
-        <div class="field ctf-fld"><label class="label" for="ctf-std">Standard</label><div class="ctf-stdwrap"><span class="ctf-stdface" aria-hidden="true">${d ? `<span class="badge badge-theme-light">${esc(S.std)}</span><span class="text-body-base">${esc(d[2])}</span>` : `<span class="text-body-base text-muted-foreground">${stds.length ? 'Choose a standard' : 'No standards yet'}</span>`}</span>
-          <select class="select ctf-sel-over" id="ctf-std" data-ctf-set="std"><option value="">${stds.length ? 'Choose a standard' : 'No standards yet'}</option>${stds.map(([c, s]) => `<option value="${c}"${c === S.std ? ' selected' : ''}>${c} ${esc(s[2])}</option>`).join('')}</select></div>
+        <div class="field ctf-fld"><label class="label" for="ctf-name">Test name${star}</label><input class="input" id="ctf-name" value="${esc(testName())}" placeholder="Enter test name" maxlength="80" autocomplete="off" aria-required="true"${errAttrs('name')}>${errMsg('name')}</div>
+        <div class="ctf-pair">${field('ctf-grade', 'Grade', GRADES.map(g => [g, 'Grade ' + g]), S.grade, 'grade', '', 'Select grade')}${field('ctf-subject', 'Subject', SUBJECTS, S.subject, 'subject', '', 'Select subject')}</div>
+        <div class="field ctf-fld"><label class="label" for="ctf-std">Standard</label><div class="ctf-stdwrap"><span class="ctf-stdface" aria-hidden="true">${d ? `<span class="badge badge-theme-light">${esc(S.std)}</span><span class="text-body-base">${esc(d[2])}</span>` : `<span class="text-body-base text-muted-foreground">${stdHint}</span>`}</span>
+          <select class="select ctf-sel-over" id="ctf-std" data-ctf-set="std"><option value="">${stdHint}</option>${stds.map(([c, s]) => `<option value="${c}"${c === S.std ? ' selected' : ''}>${c} ${esc(s[2])}</option>`).join('')}</select></div>
           ${d ? `<p class="ctf-ongrade text-body-small"><i aria-hidden="true"></i>On-grade skill for Grade ${esc(S.grade)}</p>` : ''}</div>
         <div class="ctf-assess"><div class="ctf-assesshead"><label class="label" for="ctf-intent">${svg(I.target)}What would you like to assess?</label><span class="text-body-small text-muted-foreground" id="ctf-intent-hint">Helps us find matching items</span></div>
-          <textarea class="textarea ctf-intent" id="ctf-intent" rows="3" aria-describedby="ctf-intent-hint" placeholder="For example: Can learners solve word problems that add and subtract fractions with unlike denominators?">${esc(S.intent)}</textarea>
-          <div class="ctf-objective"><button type="button" class="btn btn-ghost btn-sm ctf-objbtn" data-ctf="objective" aria-haspopup="menu" aria-expanded="false" aria-controls="ctf-objective-menu">${svg(I.list)}Or choose a learning objective</button><div class="menu ctf-menu" id="ctf-objective-menu" role="menu" hidden></div></div></div>
+          <textarea class="textarea ctf-intent" id="ctf-intent" rows="3" aria-describedby="ctf-intent-hint" placeholder="For example: Can learners solve word problems that add and subtract fractions with unlike denominators?">${esc(S.intent)}</textarea></div>
       </div></section>`;
     const settings = `<section class="card ctf-card" aria-labelledby="ctf-settings-title"><div class="card-content ctf-cardbody">
         ${cardHead(I.sliders, 'Test settings', 'ctf-settings-title', `<button type="button" class="btn btn-ghost btn-sm ctf-reset" data-ctf="reset">${svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>')}Reset<span class="sr-only"> test settings</span></button>`)}
@@ -248,7 +251,7 @@
     root.addEventListener('click', e => {
       const t = e.target.closest('button'); if (!t || !root.contains(t)) { if (!e.target.closest('.ctf-menu')) closeMenus(); return; }
       const d = t.dataset;
-      if (!t.closest('.ctf-menu') && !d.ctfMenu && d.ctf !== 'objective') closeMenus();
+      if (!t.closest('.ctf-menu') && !d.ctfMenu) closeMenus();
       if (d.ctfTry) { S.intent = 'Can learners ' + d.ctfTry.charAt(0).toLowerCase() + d.ctfTry.slice(1) + '?'; rematch(); draw('#ctf-intent'); return; }
       if (d.ctfCalc) { S.calc = d.ctfCalc; draw(`[data-ctf-calc="${S.calc}"]`); return; }
       if (d.ctfTool) { S.tools[d.ctfTool] = !S.tools[d.ctfTool]; draw(`[data-ctf-tool="${d.ctfTool}"]`); return; }
@@ -259,11 +262,8 @@
       if (d.ctfUnfilter) { S[d.ctfUnfilter] = ''; draw('#ctf-q'); say('Filter removed'); return; }
       if (d.ctfFilter) { S[d.ctfFilter] = d.value; draw('#ctf-q'); say('Filter added'); return; }
       if (d.ctfMenu) { toggleMenu(t); return; }
-      if (d.ctfObjective) { S.intent = d.ctfObjective; rematch(); draw('#ctf-intent'); return; }
       switch (d.ctf) {
         case 'back': if (S.step === 'items') { S.step = 'setup'; draw(); } else { sessionStorage.removeItem(KEY); if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
-        case 'objective': toggleMenu(t, m => { const code = S.std, list = OBJECTIVES[code] || (code ? [`Show understanding of ${STD[code][2].toLowerCase()}`, `Apply ${STD[code][2].toLowerCase()} to a new problem and explain their reasoning`] : ['Choose a standard first']);
-          m.innerHTML = list.map(o => `<button type="button" class="menu-item" role="menuitem"${code ? ` data-ctf-objective="${esc('Can learners ' + o.charAt(0).toLowerCase() + o.slice(1) + '?')}"` : ' disabled'}>${esc(o)}</button>`).join(''); }); return;
         case 'name-edit': S.editingName = true; draw('#ctf-name'); root.querySelector('#ctf-name')?.select(); return;
         case 'name-done': commitName(); draw('[data-ctf="name-edit"]'); return;
         case 'reset': Object.assign(S, DEFAULTS); S.tools.notes = false; draw('[data-ctf="reset"]'); say('Test settings reset'); return;
@@ -274,7 +274,12 @@
         case 'pop-apply': S.F = S.draft; S.pop = false; draw('[data-ctf="pop"]'); say(filtered().length + ' items shown'); return;
         case 'rename': S.step = 'setup'; draw('#ctf-name'); return;
         case 'clear-test': S.picked = []; draw('#ctf-q'); say('All items removed from your test'); return;
-        case 'find': commitName(); S.step = 'items'; S.F = initF(); S.pop = false; draw(); return;
+        case 'find': {
+          commitName();
+          Object.keys(REQUIRED).forEach(k => (REQUIRED[k][2]() ? errs.delete(k) : errs.add(k)));
+          if (errs.size) { const first = Object.keys(REQUIRED).find(k => errs.has(k)); draw('#' + REQUIRED[first][0]); say(`${errs.size} ${errs.size === 1 ? 'field needs' : 'fields need'} attention`); return; }
+          S.step = 'items'; S.F = initF(); S.pop = false; draw(); return;
+        }
         case 'save': commitName(); persist(); say('Draft saved'); if (t.classList.contains('btn-icon')) { t.setAttribute('aria-pressed', 'true'); t.title = 'Draft saved'; } else { const label = t.querySelector('span') || t; label.textContent = 'Draft saved'; setTimeout(() => { if (label.isConnected) label.textContent = 'Save draft'; }, 2000); } return;
         case 'create-item': persist(); location.assign('CAP-T12-QuestionLibrary.dc.html?view=create&from=mine'); return;
         case 'review': toReview(); return;
@@ -285,7 +290,8 @@
     let timer = 0;
     root.addEventListener('input', e => {
       if (e.target.id === 'ctf-q') { S.q = e.target.value; clearTimeout(timer); timer = setTimeout(() => { const pos = e.target.selectionStart; draw('#ctf-q'); root.querySelector('#ctf-q')?.setSelectionRange(pos, pos); }, 250); return; }
-      if (e.target.id === 'ctf-name') { const v = e.target.value.trim(); S.name = v; S.nameEdited = !!v && v !== nameFor(); persist(); return; }
+      if (e.target.id === 'ctf-name') { const v = e.target.value.trim(); S.name = v; S.nameEdited = !!v && v !== nameFor(); persist();
+        if (errs.has('name') && v) { errs.delete('name'); e.target.removeAttribute('aria-invalid'); e.target.removeAttribute('aria-describedby'); root.querySelector('#ctf-name-error').hidden = true; } return; }
       if (e.target.id !== 'ctf-intent') return;
       S.intent = e.target.value; persist();
       clearTimeout(timer);
@@ -301,6 +307,7 @@
       const k = e.target.dataset.ctfSet; if (!k) return;
       if (k === 'notes') { S.tools.notes = e.target.value === 'yes'; persist(); return; }
       S[k] = e.target.value;
+      if (S[k]) errs.delete(k);
       if (k === 'std') S.stdAuto = false;
       if (k === 'grade' || k === 'subject') { S.std = matchStd(S.intent, S.grade, S.subject); S.stdAuto = true; }
       draw('#' + e.target.id);

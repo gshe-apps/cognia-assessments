@@ -60,7 +60,7 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
               <p class="text-body-small font-semibold ov-start-label"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ov-start-kicker"><span>Step 1</span><span>Picked for you</span></span><span class="sr-only">, done</span></p>
               <h3 class="text-body-base font-semibold ov-start-title ov-start-pair"><span data-ov-subject>Mathematics</span><span data-ov-class>Grade 6A</span></h3>
               <p class="ov-start-faces text-body-base text-muted-foreground"><span class="asf-faces" aria-hidden="true"><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:0;--portrait-row:0"></span><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:2;--portrait-row:1"></span><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:4;--portrait-row:0"></span><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:1;--portrait-row:1"></span><span class="avatar card asf-count text-body-small font-semibold" data-ov-more>+20</span></span><span data-ov-learners>24 learners</span></p>
-              <div class="ov-start-step-end"><button type="button" class="btn btn-ghost ov-start-change" aria-haspopup="dialog" aria-controls="ov-class-picker" data-ov-picker-open>Change class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+              <div class="ov-start-step-end"><button type="button" class="btn btn-ghost ov-start-change" aria-haspopup="dialog" aria-expanded="false" aria-controls="ov-class-picker" data-ov-picker-open>Change class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
             </div></li>
             <li class="card card-themed-solid" data-ov-step2><div class="card-content ov-start-step" data-ov-step2-todo>
               <p class="text-body-small font-semibold ov-start-label"><span class="ov-start-dot" aria-hidden="true"></span><span class="ov-start-kicker"><span>Step 2</span><span>Up next</span></span></p>
@@ -662,7 +662,7 @@ class Component extends DCLogic {
   }
   function openPicker(from){
     const d=document.getElementById('ov-class-picker');if(!d)return;
-    trigger=from;draft={...saved};d.querySelector('[data-ov-picker-q]').value='';renderPicker();d.showModal();
+    trigger=from;from?.setAttribute('aria-expanded','true');draft={...saved};d.querySelector('[data-ov-picker-q]').value='';renderPicker();d.showModal();
     d.querySelector('.dialog-body').scrollTop=0;d.querySelector('[data-ov-grade][aria-pressed="true"]')?.focus();
   }
   function use(){
@@ -688,7 +688,7 @@ class Component extends DCLogic {
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&isNew()){const q=document.getElementById('ov-start-q');if(q&&q.offsetParent){e.preventDefault();q.focus()}}
     if(e.key==='Enter'&&e.target.matches('[data-ov-picker-q]')){e.preventDefault();use()}
   });
-  document.getElementById('ov-class-picker')?.addEventListener('close',()=>trigger?.focus());
+  document.getElementById('ov-class-picker')?.addEventListener('close',()=>{trigger?.setAttribute('aria-expanded','false');trigger?.focus()});
   const start=()=>{renderPage();new MutationObserver(renderPage).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']})};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   window.addEventListener('pageshow',renderPage);

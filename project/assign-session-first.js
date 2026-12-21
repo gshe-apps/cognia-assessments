@@ -163,10 +163,14 @@
 
 
     const scheduleDisplay=(field,value)=>value?(field==='date'?new Date(value+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}):value):(field==='date'?'Select date':'Select time');
+    // End after start, same day (the session rule Continue already applies). Shown as soon as the times are set.
+    const timeProblem=s=>{if(s.noLimit)return '';const f=s.scheduleFields||{date:s.opens.slice(0,10),start:s.opens.slice(11,16),end:s.due.slice(11,16)};if(!f.date)return 'Select a date.';if(!f.start||!f.end)return 'Select a start and end time.';return f.end<=f.start?'End time must be later than start time.':'';};
     const sessionSchedule=s=>s.noLimit?'Available at any time':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
     function drawSessions() {
       const s=active(),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
-      const schedule=(label,field,type,value,symbol,compact=false)=>`<label class="input-group assign-b-schedule-field ${compact?'assign-b-schedule-compact':''}"><span class="input-group-addon">${icon(symbol)}</span><span class="text-body-small ${compact?'sr-only':''}">${label}</span><span class="text-body-base font-semibold" data-schedule-value="${field}">${esc(scheduleDisplay(field,value))}</span><input class="input sr-only" type="${type}" data-field="${field}" aria-label="${label}" required value="${esc(value)}" ${disabled}></label>`;
+      // 18 Dec: Cognia date and time pickers (date-time-picker.js) in place of the browser's own.
+      const schedule=(label,field,kind,value,end=false)=>window.capPicker.field({kind,field,label,value,end,disabled:!!disabled});
+      const timeError=timeProblem(s);
       learnerSection.remove();
       host.querySelector('[data-sessions]').innerHTML=`
        <div class="assign-b-session-nav"><div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-add-session>${icon('plus')}Add session</button></div>
@@ -184,7 +188,7 @@
         </div>
         <div class="assign-b-session-body" id="assign-b-body-${esc(s.id)}">
          <section class="assign-b-setup" aria-label="Session setup">
-          <div class="field assign-b-schedule-group"><span class="label text-body-base font-semibold">Schedule</span>${schedule('Date','date','date',s.scheduleFields?.date??s.opens.slice(0,10),'calendar')}<div class="assign-b-schedule">${schedule('Start time','start','time',s.scheduleFields?.start??s.opens.slice(11,16),'clock')}${schedule('End time','end','time',s.scheduleFields?.end??s.due.slice(11,16),'clock')}</div></div>
+          <div class="field assign-b-schedule-group"><span class="label text-body-base font-semibold">Schedule</span>${schedule('Date','date','date',s.scheduleFields?.date??s.opens.slice(0,10))}<div class="assign-b-schedule">${schedule('Start time','start','time',s.scheduleFields?.start??s.opens.slice(11,16))}${schedule('End time','end','time',s.scheduleFields?.end??s.due.slice(11,16),true)}</div><p class="field-error" id="assign-b-time-error-${esc(s.id)}" data-time-error${timeError?'':' hidden'}>${esc(timeError)}</p></div>
           <label class="field assign-b-attempts"><span class="label text-body-base font-semibold">Attempts</span><select class="select" id="attempts" aria-label="Attempts">${['1','2','3'].map(v=>`<option value="${v}" ${data.attempts===v?'selected':''}>${v} ${v==='1'?'attempt':'attempts'}</option>`).join('')}</select></label>
           <div class="assign-b-settings-content" data-advanced ${settingsOpen.has(s.id)?'':'hidden'}><label class="allocation-check"><input class="checkbox" type="checkbox" data-anytime ${s.noLimit?'checked':''}>Available at any time</label><label class="field"><span class="label">Time limit</span><select class="select" id="deliveryTime">${['None','5 minutes','10 minutes','15 minutes','20 minutes'].map(v=>`<option ${data.time===v?'selected':''}>${v}</option>`).join('')}</select></label></div>
           <label class="field assign-b-instructions"><span class="label text-body-base font-semibold">Instructions</span><textarea class="textarea" maxlength="500" aria-label="Session instructions" rows="4" data-instructions placeholder="Add instructions for learners, for example, what to do, what to focus on, or any important details.">${esc(s.instructions||'')}</textarea></label>
@@ -342,15 +346,6 @@
         host.querySelector('[data-search]').focus();
       }
     });
-    // Keep the native date/time pickers behind the formatted, clickable schedule fields.
-    host.addEventListener('click',event=>{
-      const field=event.target.closest('.assign-b-schedule-field');
-      if(!field)return;
-      const input=field.querySelector('input');
-      if(input.disabled)return;
-      input.focus();
-      try{input.showPicker?.();}catch{}
-    });
     host.addEventListener('keydown',event=>{
       const input=host.querySelector('[data-search]');
       if(event.key==='Escape'&&pickerOpen){event.preventDefault();event.stopPropagation();closePicker();input.focus();return;}
@@ -394,6 +389,9 @@
         const display=card.querySelector('[data-schedule-value="'+el.dataset.field+'"]');
         if(display)display.textContent=scheduleDisplay(el.dataset.field,el.value);
         card.querySelector('[data-session-schedule]').innerHTML=icon('calendar')+esc(sessionSchedule(s));
+        const problem=timeProblem(s),err=card.querySelector('[data-time-error]'),endBtn=card.querySelector('[data-schedule-value="end"]')?.closest('.dt-trigger');
+        if(err){err.textContent=problem;err.hidden=!problem;}
+        if(endBtn){if(problem.startsWith('End')){endBtn.setAttribute('aria-invalid','true');endBtn.setAttribute('aria-describedby',err.id);}else{endBtn.removeAttribute('aria-invalid');endBtn.removeAttribute('aria-describedby');}}
       }
       if (el.hasAttribute('data-instructions')) s.instructions = el.value;
       save();
@@ -488,7 +486,7 @@
       const incomplete = data.sessions.find((s) => !s.name.trim() || (!s.noLimit && (!Number.isFinite(Date.parse(s.opens)) || !Number.isFinite(Date.parse(s.due)) || s.due <= s.opens)));
       const problem = empty || incomplete;
       if (empty) message = `Add at least one learner to ${empty.name || 'each session'} in ${testTitle(empty.testId)}, or remove that session.`;
-      else if (incomplete) message = `Complete the name of ${incomplete.name || 'each session'} in ${testTitle(incomplete.testId)} and set an end time after its start time.`;
+      else if (incomplete) message = !incomplete.name.trim() ? `Give each session in ${testTitle(incomplete.testId)} a name.` : `${incomplete.name} in ${testTitle(incomplete.testId)}: ${timeProblem(incomplete) || 'Set a date, start time and end time.'}`;
       const error = host.querySelector('[data-error]');
       if (problem) {
         event.preventDefault();

@@ -14249,3 +14249,56 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-next > .ovr-week { margin-block-end:var(--space-1); }
 .ovg-intro { display:grid; gap:var(--space-1); }
 .ovg-intro > * { margin:0; }
+
+/* Returning educator Overview */
+.ovr .ovr-tile, .ovr .ovr-next { border:0; outline:none; box-shadow:none; }
+.ovr .ovr-tile { gap:var(--space-3); padding:calc(var(--space-4) + var(--space-1)) var(--space-6) var(--space-6); }
+.ovr-open { display:flex; flex:1; align-items:center; color:inherit; text-decoration:none; border-radius:var(--radius-xl); }
+.ovr-open:not(.ovr-panel) { background:color-mix(in srgb,var(--secondary) 60%,var(--card)); padding-inline-end:var(--space-4); }
+.ovr-open > .ovr-panel { flex:1; background:transparent; min-width:0; }
+.ovr .ovr-panel-row { width:100%; align-items:center; }
+.ovr .ovr-th { margin-bottom:var(--space-1); }
+.ovr .ovr-panel-stack { align-items:stretch; justify-content:flex-start; gap:var(--space-3); }
+.ovr .ovr-open > .ovr-panel { background:transparent; }
+.ovr .ovr-panel-num { width:var(--space-12); height:var(--space-12); }
+.ovr .ovr-panel-copy, .ovr .ovr-band-copy, .ovr .ovr-day-copy { gap:0; }
+.ovr .ovr-navy .ovr-panel { flex:1; }
+.ovr .ovr-st, .ovr .ovr-pill { line-height:var(--space-4); }
+.ovr .ovr-band, .ovr .ovr-day.is-next { background:color-mix(in srgb,var(--accent-100) 38%,var(--card)); }
+.ovr .ovr-latest-body { padding:calc(var(--space-4) + var(--space-1)) var(--space-6) var(--space-6); }
+.ovr .ovr-look > .ovr-foot { margin-top:auto; padding-top:var(--space-3); }
+.ovr .ovr-date { min-height:calc(var(--space-12) + var(--space-2)); }
+.ovr .ovr-next > .btn { width:100%; }
+.ovr .ovr-days { grid-auto-rows:max-content; align-content:space-between; }
+.ovr .ovr-answer > span, .ovr .ovr-track { background:color-mix(in srgb,var(--secondary) 60%,var(--card)); }
+.ovr .ovr-answer.is-right > span { background:var(--success-light); }
+.ovr .ovr-track > span { line-height:calc(var(--space-6) + var(--space-1)); font-size:var(--text-body-small); }
+@media (min-width:1000px) { .ovr .ovr-main { grid-template-columns:minmax(0,2fr) minmax(0,1fr); } }
+.ovr-arrow { display:grid; place-items:center; flex:none; width:var(--space-8); height:var(--space-8); background:var(--card); border-radius:var(--radius); }
+.ovr-arrow svg { width:var(--space-4); height:var(--space-4); }
+.ovr-open:hover .ovr-arrow { background:var(--accent-100); }
+.ovr .ovr-look-head { justify-content:flex-start; flex-wrap:wrap; gap:var(--space-3); }
+.ovr-answers { display:grid; gap:var(--space-2); }
+.ovr-answer { display:grid; grid-template-columns:calc(var(--space-12) + var(--space-2)) minmax(0,1fr) calc(var(--space-24) + var(--space-6)); gap:var(--space-4); align-items:center; }
+.ovr-answer > span, .ovr-track, .ovr-track > span { background:var(--secondary); border-radius:var(--radius); }
+.ovr-answer > span { text-align:center; padding:var(--space-1); }
+.ovr-track > span { display:block; min-width:var(--space-6); text-align:end; padding-inline-end:var(--space-2); background:color-mix(in srgb,var(--muted-foreground) 32%,var(--card)); color:var(--primary-foreground); }
+.ovr-answer.is-picked .ovr-track > span { background:color-mix(in srgb,var(--warning) 78%,gold); }
+.ovr-answer.is-right .ovr-track > span { background:var(--success); }
+.ovr-answer.is-right > span { background:var(--success-light); color:var(--foreground); }
+.ovr .ovr-days { flex:1; gap:var(--space-3); }
+.ovr .ovr-day { padding:var(--space-3); }
+.ovr .ovr-day.is-next .ovr-when { position:static; outline:none; border:0; }
+.ovr .ovr-day.is-next .ovr-day-copy > :first-child { padding-inline-end:0; }
+.ovr .ovr-next { gap:var(--space-3); }
+.assign-b-schedule-group .btn.dt-trigger:not(:focus-visible):not([aria-invalid=true]) { outline:1px solid var(--input); outline-offset:-1px; border-color:var(--input); box-shadow:none; }
+@media(max-width:600px) {
+ .ovr-answer { grid-template-columns:auto minmax(0,1fr) auto; gap:var(--space-2); }
+ .ovr .ovr-day { flex-wrap:wrap; }
+}
+
+/* Overview assignment dialog */
+:root[data-cap-embed="assign"] .assign-b-session-name :is(.btn, [data-head-name], .input) { font-size:var(--text-body-base); line-height:var(--space-6); }
+:root[data-cap-embed="assign"] .assign-b-session-name { line-height:var(--space-6); }
+:root[data-cap-embed="assign"] .dt-trigger .dt-value { font-size:var(--text-body-small); font-weight:var(--weight-normal); }
+:root[data-cap-embed="assign"] [data-time-error]:focus { outline:none; }

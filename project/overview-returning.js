@@ -123,9 +123,9 @@
   // To score
   const scoreTile = `<article class="card ovr-tile">
    ${top(ICON.score + '<path d="m9 14 2 2 4-4"/>', 'To score', st.pending ? pill('warning', `About ${Math.max(1, st.pending)} min`) : pill('success', 'All scored'))}
-   ${st.pending ? panel(`<span class="ovr-panel-num text-body-base font-semibold">${st.pending}</span>`, `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ' on ' + pendQ.join(', ') : ''}`, esc(form.title))
+   <a class="ovr-open" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>   ${st.pending ? panel(`<span class="ovr-panel-num text-body-base font-semibold">${st.pending}</span>`, `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ' on ' + pendQ.join(', ') : ''}`, esc(form.title))
     : panel(`<span class="ovr-panel-num is-done" aria-hidden="true">${svg('<path d="M20 6 9 17l-5-5"/>')}</span>`, 'Nothing to score', `Last scored ${short(form.iso)}`)}
-   <a class="btn ovr-cta" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>${st.pending ? 'Score now' : 'Scoring queue'}</a>
+<span class="ovr-arrow" aria-hidden="true">${svg('<path d="m9 18 6-6-6-6"/>')}</span></a>
   </article>`;
   // Not submitted
   const names = missing.map(s => s.name);
@@ -142,45 +142,31 @@
   const liveNow = live ? live.start + 18 : 0;
   const liveTile = live ? `<article class="card ovr-tile">
    ${top('<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>', 'Live now', pill('accent', `Closes in ${Math.max(1, live.end - liveNow)} min`))}
-   <div class="ovr-panel ovr-panel-stack"><div class="ovr-panel-row"><p class="text-body-base font-semibold">${esc(live.title)}</p><p class="text-body-small ovr-line"><strong class="font-semibold ovr-strong">${liveN}</strong> of ${liveOf} in</p></div>
-    <span class="ovr-bar" role="img" aria-label="${liveN} submitted, ${liveWork} working, ${liveIdle} not started"><i class="ovr-bar-a" style="inline-size:${Math.round(100 * liveN / liveOf)}%"></i><i class="ovr-bar-b" style="inline-size:${Math.round(100 * liveWork / liveOf)}%"></i></span></div>
-   <a class="btn btn-ghost ovr-cta" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">Monitor</a>
+   <a class="ovr-open ovr-panel ovr-panel-stack" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog"><div class="ovr-panel-row"><div class="ovr-panel-copy"><p class="text-body-base font-semibold">${esc(live.title)}</p><p class="text-body-small ovr-line"><strong class="font-semibold ovr-strong">${liveN}</strong> of ${liveOf} submitted · ${liveWork} working</p></div><span class="ovr-arrow" aria-hidden="true">${svg('<path d="m9 18 6-6-6-6"/>')}</span></div>
+    <span class="ovr-bar" role="img" aria-label="${liveN} submitted, ${liveWork} working, ${liveIdle} not started"><i class="ovr-bar-a" style="inline-size:${Math.round(100 * liveN / liveOf)}%"></i><i class="ovr-bar-b" style="inline-size:${Math.round(100 * liveWork / liveOf)}%"></i></span></a>
   </article>` : `<article class="card ovr-tile">
    ${head(dot('grey') + 'In progress', '', '')}${figure(0, '', 'Nothing running now', 'Sessions show here while learners work.')}
    <div class="ovr-foot"><span></span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div></article>`;
 
-  // 21 Dec (person's latest-results-v5): no class average here (it lives on Results). One observed pattern across the card:
-  // how scored learners answered that question, with the correct answer and the common choice on a number line.
   let look = '';
   if (ins) {
    const q = form.qs[ins.qi], scored = admin.students.filter(s => s.status === 'sc');
    const right = Number.isInteger(q.key) ? q.key : Number.isInteger(q.correct) ? q.correct : q.options.findIndex(o => !o.tag);
-   const val = t => { const m = String(t).match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); return m ? +m[1] / +m[2] : NaN; };
-   const vals = q.options.map(o => val(o.t)), line = vals.every(v => v >= 0 && v <= 1);
    const count = i => scored.filter(s => s.resp[ins.qi]?.opt === i).length;
-   const at = (v, i) => line ? Math.round(1000 * v) / 10 : Math.round(100 * (i + 1) / (q.options.length + 1));
-   const cols = [right, ins.oi].filter(i => i >= 0).map(i => ({i, t: q.options[i].t, x: at(vals[i], i), n: count(i), kind: i === right ? 'correct' : 'chosen'}));
-   const ticks = [...(line ? [{x: 0, t: '0'}, {x: 100, t: '1'}] : []), ...cols].sort((a, b) => a.x - b.x);
-   const [lo, hi] = [...cols].sort((a, b) => a.x - b.x);
+   const answers = q.options.map((o,i)=>({i,t:esc(o.t),n:count(i)})).sort((a,b)=>b.n-a.n);
+   const chosen = answers.find(a=>a.i===ins.oi), most = chosen.n > (answers.find(a=>a!==chosen)?.n ?? 0);
    const who = ins.students.map(x => typeof x === 'string' ? x : x.name).filter(Boolean);
    look = `<section class="ovr-look">
      <div class="ovr-look-head"><span class="badge badge-warning">Worth a look</span><span class="text-body-small text-muted-foreground">${meta(['Q' + (ins.qi + 1), esc(q.prompt || q.name || '')])}</span></div>
-     <p class="text-body-base font-semibold">${ins.students.length} of ${st.scored} learners chose ${esc(q.options[ins.oi].t)}</p>
-     <div class="ovr-line-plot" role="img" aria-label="${esc(cols.map(x => `${x.n} chose ${x.t}${x.kind === 'correct' ? ', the correct answer' : ''}`).join(', '))}">
-      ${cols.filter(x => x.n).map(x => `<span class="ovr-stack ovr-stack-${x.kind}${x === lo && hi ? ' is-lo' : x === hi ? ' is-hi' : ''}" style="--x:${x.x}"><span class="badge badge-secondary ovr-count">${x.kind === 'correct' ? `${x.n} correct` : `${x.n} chose ${esc(x.t)}`}</span><span class="ovr-dots">${'<i></i>'.repeat(x.n)}</span></span>`).join('')}
-      <span class="ovr-axis"></span>${ticks.map(t => `<span class="ovr-tick" style="--x:${t.x}"><span class="text-body-small text-muted-foreground">${esc(t.t)}</span></span>`).join('')}
-     </div>
-     <div class="ovr-foot"><span class="ovr-people text-body-small text-muted-foreground"><span class="asf-faces ovr-faces">${people(who, 4)}</span><span>${ins.students.length} learners</span></span>
+     <div><p class="text-body-base font-semibold">${most?"Most learners picked":chosen.n+" learners picked"} ${chosen.t}${right>=0?", not the correct "+esc(q.options[right].t):""}</p>
+     <p class="text-body-small text-muted-foreground">${chosen.n} of ${scored.length} chose ${chosen.t}.${chosen.t==="1/4" && q.options[right]?.t==="3/6" ? " They may be halving the fraction instead of finding an equal one." : ""}</p></div>
+     <div class="ovr-answers">${answers.map(a=>`<div class="ovr-answer text-body-base font-semibold ${a.i===right?"is-right":a===chosen?"is-picked":""}"><span>${a.t}</span><div class="ovr-track"><span style="width:${100*a.n/Math.max(1,scored.length)}%">${a.n}</span></div><div>${a.i===right?'<span class="badge badge-success">Correct</span>':a===chosen&&most?'<span class="badge badge-warning">Most chosen</span>':""}</div></div>`).join("")}</div>
+     <div class="ovr-foot"><span class="ovr-people text-body-small text-muted-foreground"><span class="asf-faces ovr-faces">${people(who, 4)}</span><span>${ins.students.length} learners chose ${chosen.t}</span></span>
       <a class="btn btn-ghost ovr-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">${go('Show me where')}</a></div>
     </section>`;
   }
   const first3 = ahead.slice(0, 3);
   const inDays = s => { const n = Math.round((DAY(s.date) - DAY(M.C.today)) / 864e5); return n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
-  // This week, Monday to Friday, with a dot on days that have a session.
-  const t0 = DAY(M.C.today), mon = new Date(t0.getTime() - ((t0.getDay() + 6) % 7) * 864e5);
-  const week = Array.from({length: 5}, (_, i) => iso(new Date(mon.getTime() + i * 864e5)));
-  const busy = new Set([live, ...ahead].filter(Boolean).map(s => s.date));
-  const range = `${DAY(week[0]).getDate()}\u2013${DAY(week[4]).getDate()} ${fmt(week[4], {month: 'short'})}`;
   host.innerHTML = `<div class="ovr">
   <div class="ovr-tiles">${scoreTile}${missTile}${liveTile}</div>
   <div class="ovr-main">
@@ -194,13 +180,12 @@
     <div class="ovr-latest-body">${look || '<p class="text-body-small text-muted-foreground">Patterns show here once responses are scored.</p>'}</div>
    </article>
    <article class="card ovr-next">
-    <header class="ovr-next-head"><h2 class="text-body-base font-semibold">Up next</h2><span class="text-body-small text-muted-foreground">${range}</span></header>
-    <ol class="ovr-week" role="list" aria-label="This week">${week.map(d => `<li class="ovr-wd${d === M.C.today ? ' is-today' : ''}"><span class="text-body-small">${fmt(d, {weekday: 'short'})}</span><strong class="text-body-base font-semibold">${DAY(d).getDate()}</strong><span class="ovr-wd-dot${busy.has(d) ? ' is-on' : ''}" aria-hidden="true"></span>${busy.has(d) ? '<span class="sr-only">, session scheduled</span>' : ''}</li>`).join('')}</ol>
+    <header class="ovr-next-head"><h2 class="text-body-base font-semibold">Up next</h2><span class="text-body-small text-muted-foreground">This week</span></header>
     <ul class="ovr-days" role="list">${first3.map((s, i) => `<li><a class="ovr-day${i === 0 ? ' is-next' : ''}" href="${esc(s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`)}" data-ovx-session="${esc(s.id)}" aria-haspopup="dialog">
       <span class="ovr-date"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'}).toUpperCase()}</span><strong class="text-body-base font-semibold">${DAY(s.date).getDate()}</strong></span>
       <span class="ovr-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="text-body-small text-muted-foreground">${meta([`${hm(s.start)}\u2013${hm(s.end)}`, s.followUp ? `${s.learners} learners` : esc(s.cls)])}</span></span>
       ${i === 0 ? `<span class="badge badge-outline ovr-when">${inDays(s)}</span>` : `<span class="ovr-day-go">${svg('<path d="m9 18 6-6-6-6"/>')}</span>`}</a></li>`).join('') || '<li class="text-body-small text-muted-foreground">Nothing scheduled in the next 7 days.</li>'}</ul>
-    <div class="ovr-foot"><span class="text-body-small text-muted-foreground">${ahead.length} scheduled</span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div>
+    <a class="btn btn-outline" href="CAP-T03-Assessments.dc.html">Go to Assign &amp; Schedule</a>
    </article>
   </div></div>`;
  }

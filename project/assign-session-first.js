@@ -164,14 +164,15 @@
 
 
     const scheduleDisplay=(field,value)=>value?(field==='date'?new Date(value+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}):value):(field==='date'?'Select date':'Select time');
-    // End after start, same day (the session rule Continue already applies). Shown as soon as the times are set.
+    // End after start, same day (the session rule Continue already applies). Show validation after Continue.
+    let attempted = false;
     const timeProblem=s=>{if(s.noLimit)return '';const f=s.scheduleFields||{date:s.opens.slice(0,10),start:s.opens.slice(11,16),end:s.due.slice(11,16)};if(!f.date&&!f.start&&!f.end)return 'Add a date, start time and end time.';if(!f.date)return 'Select a date.';if(!f.start||!f.end)return 'Select a start and end time.';return f.end<=f.start?'End time must be later than start time.':'';};
     const sessionSchedule=s=>s.noLimit?'Available at any time':s.scheduleFields&&!s.scheduleFields.date&&!s.scheduleFields.start&&!s.scheduleFields.end?'Not scheduled yet':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
     function drawSessions() {
       const s=active(),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
       // 18 Dec: Cognia date and time pickers (date-time-picker.js) in place of the browser's own.
       const schedule=(label,field,kind,value,end=false)=>window.capPicker.field({kind,field,label,value,end,disabled:!!disabled});
-      const timeError=timeProblem(s);
+      const timeError=attempted ? timeProblem(s) : '';
       learnerSection.remove();
       host.querySelector('[data-sessions]').innerHTML=`
        <div class="assign-b-session-nav"><div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-add-session>${icon('plus')}Add session</button></div>
@@ -390,7 +391,7 @@
         const display=card.querySelector('[data-schedule-value="'+el.dataset.field+'"]');
         if(display)display.textContent=scheduleDisplay(el.dataset.field,el.value);
         card.querySelector('[data-session-schedule]').innerHTML=icon('calendar')+esc(sessionSchedule(s));
-        const problem=timeProblem(s),err=card.querySelector('[data-time-error]'),endBtn=card.querySelector('[data-schedule-value="end"]')?.closest('.dt-trigger');
+        const problem=attempted ? timeProblem(s) : '',err=card.querySelector('[data-time-error]'),endBtn=card.querySelector('[data-schedule-value="end"]')?.closest('.dt-trigger');
         if(err){err.textContent=problem;err.hidden=!problem;}
         if(endBtn){if(problem.startsWith('End')){endBtn.setAttribute('aria-invalid','true');endBtn.setAttribute('aria-describedby',err.id);}else{endBtn.removeAttribute('aria-invalid');endBtn.removeAttribute('aria-describedby');}}
       }
@@ -483,8 +484,9 @@
     page.addEventListener('click', (event) => {
       if (!event.target.closest('a[href="CAP-T09-ConfirmAssignment.dc.html"]')) return;
       let message = '';
+      attempted = true;
       const empty = data.sessions.find((s) => !s.recipients.length);
-      const incomplete = data.sessions.find((s) => !s.name.trim() || (!s.noLimit && (!Number.isFinite(Date.parse(s.opens)) || !Number.isFinite(Date.parse(s.due)) || s.due <= s.opens)));
+      const incomplete = data.sessions.find((s) => !s.name.trim() || (!s.noLimit && (timeProblem(s) || !Number.isFinite(Date.parse(s.opens)) || !Number.isFinite(Date.parse(s.due)) || s.due <= s.opens)));
       const problem = empty || incomplete;
       if (empty) message = `Add at least one learner to ${empty.name || 'each session'} in ${testTitle(empty.testId)}, or remove that session.`;
       else if (incomplete) message = !incomplete.name.trim() ? `Give each session in ${testTitle(incomplete.testId)} a name.` : `${incomplete.name} in ${testTitle(incomplete.testId)}: ${timeProblem(incomplete) || 'Set a date, start time and end time.'}`;
@@ -494,6 +496,14 @@
         testId = problem.testId;
         activeByTest[testId] = problem.id;
         update();
+        if (!empty && problem.name.trim() && timeProblem(problem)) {
+          error.hidden = true;
+          const inline = host.querySelector('[data-time-error]');
+          inline.tabIndex = -1;
+          inline.focus({preventScroll:true});
+          inline.scrollIntoView({block:'nearest'});
+          return;
+        }
         error.textContent = message;
         error.hidden = false;
         error.focus();

@@ -8,7 +8,8 @@ window.DCLogic = class {
   }
 };
 // Screens opened inside an Overview dialog (iframe[data-cap-embed]) hide their app shell (educator.css).
-if (window.frameElement?.hasAttribute('data-cap-embed')) document.documentElement.dataset.capEmbed = '';
+// data-cap-embed="booklet": the test booklet is the dialog itself, so the page drops its own background and header too.
+if (window.frameElement?.hasAttribute('data-cap-embed')) document.documentElement.dataset.capEmbed = window.frameElement.getAttribute('data-cap-embed');
 // Keep the raw template (with its dialogs and menus) out of sight until the first render, so no modal flashes on load.
 (() => {
   const hide = document.createElement('style');

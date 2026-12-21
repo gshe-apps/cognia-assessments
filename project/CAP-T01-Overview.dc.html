@@ -79,7 +79,7 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
               <p class="ovg-label text-body-base font-semibold"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Assigned<span class="sr-only">, done</span></p>
               <h3 class="text-heading font-semibold" data-ov-assigned-title></h3>
               <p class="text-body-base text-muted-foreground" data-ov-assigned-meta></p>
-              <a class="btn btn-ghost ov-start-change ovg-link" href="CAP-T03-Assessments.dc.html" aria-haspopup="dialog" data-ov-view-scheduled>View scheduled assessment<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
+              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled>View scheduled assessment</button>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
               <p class="text-body-small font-semibold ov-start-label text-muted-foreground"><span class="ov-start-dot ov-start-dot-theme" aria-hidden="true"></span><span class="ov-start-kicker" data-ov-step3-kicker><span>Step 3</span></span></p>
@@ -645,7 +645,7 @@ class Component extends DCLogic {
     const all=teacherClasses();
     if(!gSel.options.length){gSel.innerHTML='<option value="">All grades</option>'+[...new Set(all.map(x=>x.grade))].map(g=>'<option value="'+g+'">Grade '+g+'</option>').join('');sSel.innerHTML='<option value="">All subjects</option>'+SUBJ3.map(x=>'<option value="'+esc(x)+'">'+esc(short(x))+'</option>').join('')}
     const ok=x=>(!gSel.value||String(x.grade)===gSel.value)&&(!sSel.value||x.subject===sSel.value)&&(!q||(label(x)+' '+x.subject+' grade '+x.grade).toLowerCase().includes(q));
-    const row=x=>{const on=same(x,saved);return '<li><button type="button" class="ovg-row text-body-base'+(on?' is-on':'')+'" data-ovg-pick="'+esc(x.cls+'|'+x.subject)+'" aria-current="'+on+'"><span class="ovg-pair">'+labelHtml(x)+'</span><span class="text-body-small text-muted-foreground">'+x.n+' learners</span><span class="ovg-tick" aria-hidden="true">'+(on?svg(icon.check):'')+'</span></button></li>'};
+    const row=x=>{const on=same(x,saved);return '<li><button type="button" class="ovg-row text-body-base'+(on?' is-on':'')+'" data-ovg-pick="'+esc(x.cls+'|'+x.subject)+'" aria-current="'+on+'"><span class="ovg-pair">'+labelHtml(x)+'</span><span class="text-body-small text-muted-foreground">'+(x.n??learners(x))+' learners</span><span class="ovg-tick" aria-hidden="true">'+(on?svg(icon.check):'')+'</span></button></li>'};
     const rec=recent().filter(ok),list=all.filter(ok);
     pop.querySelector('[data-ovg-lists]').innerHTML=(rec.length&&!q?'<p class="ovg-group text-body-small font-semibold text-muted-foreground">Recent</p><ul class="ovg-list" role="list">'+rec.map(row).join('')+'</ul><hr class="ovg-rule">':'')
       +'<p class="ovg-group text-body-small font-semibold text-muted-foreground">All classes ('+list.length+')</p>'+(list.length?'<ul class="ovg-list" role="list">'+list.map(row).join('')+'</ul>':'<p class="text-body-small text-muted-foreground ovg-none">No classes match your search.</p>');
@@ -665,7 +665,7 @@ class Component extends DCLogic {
   /* Step 2 is done only once the assignment is confirmed in the dialog (overview-assign.js). */
   function renderSteps(page,set){
     const a=saved.assigned,n=a?2:1,li=page.querySelector('[data-ov-step2]'),bar=page.querySelector('.ov-start-progress .progress');
-    if(li){li.classList.toggle('card-themed',!!a);li.classList.toggle('card-themed-solid',!a);li.querySelector('[data-ov-step2-todo]').hidden=!!a;li.querySelector('[data-ov-step2-done]').hidden=!a}
+    if(li){li.querySelector('[data-ov-step2-todo]').hidden=!!a;li.querySelector('[data-ov-step2-done]').hidden=!a}
     if(a){set('[data-ov-assigned-title]',a.title);set('[data-ov-assigned-meta]',[a.cls,when(a.opens)].filter(Boolean).join(', '))}
     set('[data-ov-step3-when]',a?'Once '+(a.cls||'your learners')+' submit'+(a.cls?'s':'')+(a.opens?' (opens '+when(a.opens)+')':'')+', you\'ll see:':'Once '+(saved.cls||'your learners')+' submit'+(saved.cls?'s':'')+', you\'ll see:');
     const k=page.querySelector('[data-ov-step3-kicker]'),kh='<span>Results</span>'+(a?'<span>Up next</span>':'');if(k&&k.innerHTML!==kh)k.innerHTML=kh;
@@ -674,13 +674,13 @@ class Component extends DCLogic {
   }
   /* 21 Dec: Preview opens the test booklet and Assign opens Assign & Schedule, each in a dialog on Overview (overview-assign.js).
      The confirmed assignment comes back to the Assignment card. */
-  function assign(from,review){
+  function assign(from,review,title){
     const f=suggested(),roster={cls:saved.cls,learners:window.capOverviewRoster?.(saved.cls,learners(saved))||[]};
     if(!window.capOverviewAssign){location.assign('CAP-T03-Assessments.dc.html');return}
-    window.capOverviewAssign({trigger:from,review,title:'Assign to '+saved.cls,stamp:'onboarding:'+saved.grade+'|'+saved.subject+'|'+saved.cls,form:{title:f?.title,grade:saved.grade,subject:saved.subject},roster,
+    window.capOverviewAssign({trigger:from,review,title:title||'Assign to '+saved.cls,stamp:'onboarding:'+saved.grade+'|'+saved.subject+'|'+saved.cls,form:{title:f?.title,grade:saved.grade,subject:saved.subject},roster,
       onDone:r=>{saved={...saved,assigned:{title:r.title||f?.title,cls:saved.cls,opens:r.opens,due:r.due,limit:r.limit,learners:roster.learners.length,items:(f?.questions||[]).length,subject:saved.subject,standard:f?.standard}};store();renderPage()}});
   }
-  /* 21 Dec: step 2's "View scheduled assessment" opens the same scheduled preview as Assign & Schedule's cards. */
+  /* 21 Dec: step 2's "View scheduled assessment" reopens Assign & Schedule (dates left, learners right) so the educator can change it; viewScheduled is kept for reference. */
   function viewScheduled(from){
     const a=saved.assigned,min=v=>v?Number(v.slice(11,13))*60+Number(v.slice(14,16)):540,start=min(a.opens),sameDay=a.due&&a.opens&&a.due.slice(0,10)===a.opens.slice(0,10);
     window.capScheduledPreview({id:'overview-first',title:a.title,classLabel:a.cls,subject:a.subject||saved.subject,type:'Formative',start,end:sameDay?min(a.due):start+(a.limit||30),
@@ -735,7 +735,7 @@ class Component extends DCLogic {
     const sw=e.target.closest('[data-ovg-switch]');if(sw){toggleSwitch(document.getElementById('ovg-pop').hidden);return}
     const pk=e.target.closest('[data-ovg-pick]');if(pk){pickClass(pk.dataset.ovgPick);return}
     const gp=document.getElementById('ovg-pop');if(gp&&!gp.hidden&&!e.target.closest('#ovg-pop'))toggleSwitch(false);
-    const vs=e.target.closest('[data-ov-view-scheduled]');if(vs&&saved.assigned&&window.capScheduledPreview){e.preventDefault();viewScheduled(vs);return}
+    const vs=e.target.closest('[data-ov-view-scheduled]');if(vs&&saved.assigned){e.preventDefault();assign(vs,false,'Edit assignment for '+saved.cls);return}
     const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;
     if(e.target===d||e.target.closest('[data-ov-picker-close]')){d.close();return}

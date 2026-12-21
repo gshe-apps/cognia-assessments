@@ -14028,3 +14028,11 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovg-divider { background-color:color-mix(in srgb, var(--muted-foreground) 30%, var(--card)); }
 .ovg-pair { display:inline-flex; gap:var(--space-1); }
 .ovg-pair > span + span::before { content:"·"; margin-inline-end:var(--space-1); }
+
+/* 21 Dec: Get started tweaks. The class switcher's search follows the field radius; the Preview booklet is the dialog itself. */
+.ovg-search .search-input { border-radius:var(--radius); }
+.ov-assign-dialog.is-booklet { background-color:transparent; box-shadow:none; padding:0; }
+.ov-assign-dialog.is-booklet > .dialog-header { justify-content:flex-end; }
+.ov-assign-dialog.is-booklet > .dialog-footer { padding:0; }
+:root[data-cap-embed="booklet"], :root[data-cap-embed="booklet"] :is(body, .cap-root, .workspace, .main) { background-color:transparent; }
+:root[data-cap-embed="booklet"] .cap-root .tf-page .tf-hero { display:none; }

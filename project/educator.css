@@ -14089,18 +14089,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-actions .btn-inverse svg { inline-size:var(--space-4); block-size:var(--space-4); }
 .ovr-main { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 1fr); gap:var(--space-4); align-items:stretch; }
 .ovr-latest { display:flex; flex-direction:column; gap:0; padding:0; }
-.ovr-latest-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); padding:var(--space-6); border-block-end:1px solid var(--border); }
-.ovr-latest-copy { display:grid; gap:var(--space-1); }
-.ovr-latest-grid { display:grid; grid-template-columns:minmax(0, 0.86fr) minmax(0, 1fr); flex:1; }
-.ovr-avg { display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-6); border-inline-end:1px solid var(--border); }
-.ovr-avg figcaption { display:grid; gap:var(--space-1); }
-.ovr-avg-num { display:flex; align-items:baseline; gap:var(--space-2); }
-.ovr-avg-num strong { font-size:var(--text-body-base); line-height:1.5; }
-.ovr-bins { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:var(--space-3); align-items:end; margin-block-start:auto; }
-.ovr-bin { display:flex; flex-direction:column; align-items:center; gap:var(--space-2); }
 .ovr-bar { position:relative; inline-size:100%; block-size:calc(var(--space-16) * var(--h) / 100); border-radius:var(--radius); background-color:var(--accent-100); }
-.ovr-bin.is-median .ovr-bar { background-color:var(--accent-300); }
-.ovr-median { position:absolute; inset-block:0; inset-inline-start:calc(var(--m) * 1%); border-inline-start:1px dashed var(--accent-400); }
 .ovr-look { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-6); }
 .ovr-line-plot { position:relative; block-size:calc(var(--space-24) + var(--space-8)); margin:var(--space-2) var(--space-4) var(--space-6); }
 .ovr-axis { position:absolute; inset-inline:0; inset-block-end:var(--space-6); border-block-start:2px solid var(--foreground); }
@@ -14128,7 +14117,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-when { display:inline-flex; align-items:center; gap:var(--space-2); }
 .ovr-next > .ovr-foot { padding-block-start:var(--space-4); }
 :root[data-ov-user="returning"] .ov-start-hero > p.text-muted-foreground, :root[data-ov-user="returning"] [data-ov-examples] { display:none; }
-@media (max-width: 960px) { .ovr-tiles, .ovr-main, .ovr-latest-grid { grid-template-columns:minmax(0, 1fr); } }
+@media (max-width: 960px) { .ovr-tiles, .ovr-main { grid-template-columns:minmax(0, 1fr); } }
 
 /* 21 Dec: one type hierarchy under the greeting (24): section headings 20, card titles 16, labels 14. Content sits closer to the nav. */
 .ov-start { padding-block-start:var(--space-2); gap:var(--space-6); }
@@ -14139,3 +14128,36 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 :root:is([data-cap-embed="assign"], [data-cap-embed="booklet"]) { overflow:hidden; }
 .ov-assign-dialog:is(.is-booklet, .is-assign) { overflow-y:auto; }
 :root:has(.ov-assign-dialog[open]) { overflow:hidden; }
+
+/* 21 Dec v5: Latest results = tinted header band + one full-width "Worth a look" pane; Up next = week strip. */
+.ovr-band { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-6); border-start-start-radius:inherit; border-start-end-radius:inherit; background-color:color-mix(in srgb, var(--accent-100) 45%, var(--card)); background-image:repeating-radial-gradient(circle at 88% 30%, transparent 0 var(--space-12), color-mix(in srgb, var(--accent-200) 22%, transparent) var(--space-12) calc(var(--space-12) + 1px)); }
+.ovr-band-chip { flex:none; inline-size:var(--space-12); block-size:var(--space-12); border-radius:var(--radius-xl); background-color:var(--card); color:var(--foreground); }
+.ovr-band-chip svg { inline-size:var(--space-6); block-size:var(--space-6); }
+.ovr-band-copy { display:grid; gap:var(--space-1); flex:1; min-inline-size:0; }
+.ovr-pill { flex:none; padding:var(--space-1) var(--space-3); border-radius:var(--rounded-full); background-color:var(--card); outline:1px solid var(--border); white-space:nowrap; }
+.ovr-latest-body { display:flex; flex:1; padding:var(--space-6); }
+.ovr-latest-body > .ovr-look { flex:1; gap:var(--space-4); border:1px solid var(--border); border-radius:calc(var(--radius-xl) + var(--space-1)); }
+.ovr-look-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.ovr-look .ovr-line-plot { flex:1; min-block-size:var(--space-24); margin:var(--space-2) var(--space-8) 0; }
+.ovr-look .ovr-dots { grid-template-columns:repeat(4, var(--space-3)); gap:var(--space-2); direction:ltr; }
+.ovr-look .ovr-dots i { inline-size:var(--space-3); block-size:var(--space-3); }
+.ovr-stack.is-lo { align-items:flex-end; transform:translateX(calc(-100% + var(--space-3))); }
+.ovr-stack.is-hi { align-items:flex-start; transform:translateX(calc(var(--space-3) * -1)); }
+.ovr-stack.is-lo .ovr-dots { direction:rtl; }
+.ovr-count { background-color:var(--card); outline:1px solid var(--border); }
+.ovr-look > .ovr-foot { margin-block-start:0; }
+.ovr-week { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.ovr-wd { display:flex; flex-direction:column; align-items:center; gap:var(--space-1); padding:var(--space-2) 0; border-radius:var(--radius-xl); background-color:var(--secondary); }
+.ovr-wd > span:first-child { color:var(--muted-foreground); }
+.ovr-wd.is-today { background-color:var(--primary); color:var(--primary-foreground); }
+.ovr-wd.is-today > span:first-child { color:color-mix(in srgb, var(--primary-foreground) 75%, transparent); }
+.ovr-wd-dot { inline-size:var(--space-1); block-size:var(--space-1); border-radius:var(--rounded-full); background-color:transparent; }
+.ovr-wd-dot.is-on { background-color:var(--accent-300); }
+.ovr-wd.is-today .ovr-wd-dot.is-on { background-color:var(--primary-foreground); }
+.ovr-when { flex:none; margin-inline-start:auto; background-color:var(--card); white-space:nowrap; }
+.ovr-day-go { display:flex; flex:none; margin-inline-start:auto; color:var(--muted-foreground); }
+.ovr-day-go svg { inline-size:var(--space-4); block-size:var(--space-4); }
+.ovr-day.is-next { position:relative; }
+.ovr-day.is-next .ovr-day-copy { flex:1; }
+.ovr-day.is-next .ovr-day-copy > :first-child { padding-inline-end:calc(var(--space-20) + var(--space-4)); }
+.ovr-day.is-next .ovr-when { position:absolute; inset-block-start:var(--space-3); inset-inline-end:var(--space-3); }

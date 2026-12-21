@@ -93,68 +93,106 @@
  }
  const asItem = s => ({id: s.id, title: s.title, classLabel: s.cls, subject: s.subject, type: 'Formative', start: s.start, end: s.end, date: DAY(s.date),
   learnerCount: s.learners, testCount: s.tests, itemCount: s.items, standard: s.standard, ...(s.href ? {href: s.href} : {})});
+ /* 21 Dec (person's returning-Overview mock-up): three equal act-now tiles (To score, Not submitted on navy, Live now),
+    Latest results with the points distribution beside one observed response pattern on a number line, and Up next.
+    Every number comes from the shared models (evidence-report.js, class-schedule.js); no learner is labelled by performance. */
  function renderOvx(host) {
   const M = model(); if (!M) return;
-  const {E, C, c, admin, form, st, live, ahead, missing, ready} = M;
-  const pct = Math.round(100 * st.avg / form.max), peak = Math.max(1, ...st.dist);
+  const {E, c, admin, form, st, live, ahead, missing} = M;
+  const pct = Math.round(100 * st.avg / form.max);
   const ins = E.insights(admin).filter(i => i.kind === 'pattern').sort((a, b) => b.students.length - a.students.length)[0];
-  const opt = ins ? form.qs[ins.qi].options[ins.oi].t : '';
   const res = (tab, extra = {}) => E.resultsHref(c, form.id, tab) + (Object.keys(extra).length ? '&' + new URLSearchParams(extra) : '');
-  const mode = st.dist.indexOf(peak);
+  const short = d => fmt(d, {month: 'short', day: 'numeric'});
   const liveN = live ? (live.submitted || 0) : 0, liveOf = live ? live.learners : 0;
-  const awaiting = Math.max(0, st.submitted - st.scored), notIn = Math.max(0, st.assigned - st.submitted);
   const followed = added().some(s => s.followUp === form.id);
-  const up = svg(ICON.up), go = svg('<path d="m9 18 6-6-6-6"/>');
-  const face = i => `<span class="avatar asf-face ovx-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i};--portrait-row:${i % 2}"></span>`;
-  const chip = (d, tone = '') => `<span class="icon-chip ovx-chip${tone ? ' ovx-chip-' + tone : ''}" aria-hidden="true">${svg(d)}</span>`;
-  // 21 Dec (person, overview-results-card-v3): a small status dot is the only colour on a tile.
-  const dot = tone => `<span class="ovx-dot ovx-dot-${tone}" aria-hidden="true"></span>`;
-  const ring = (n, of, label) => `<span class="progress-ring ovx-ring" role="img" aria-label="${label || `${n} of ${of} learners submitted`}" style="--value:${of ? Math.round(100 * n / of) : 0}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg></span>`;
-  const tile = (tone, attrs, label, value, line, side) => `<a class="card ovx-tile ovx-tone-${tone}" ${attrs}><span class="ovx-tile-copy"><span class="text-body-small font-semibold">${label}</span><strong class="text-heading font-semibold">${value}</strong><span class="ovx-meta text-body-small">${line}</span></span><span class="ovx-tile-side">${side}</span><span class="ovx-tile-go">${up}</span></a>`;
-  const seg = (n, cls) => n ? `<div class="ovx-seg-part ${cls}" style="flex-grow:${n}"></div>` : '';
-  const rd = ready[0];
-  // Five equal points ranges for the class distribution (scored learners only).
-  const step = Math.ceil((form.max + 1) / 5), bins = Array.from({length: 5}, (_, i) => { const lo = i * step, hi = Math.min(form.max, lo + step - 1); return {label: lo === hi ? String(lo) : `${lo}\u2013${hi}`, n: st.dist.slice(lo, hi + 1).reduce((x, y) => x + y, 0)}; }).filter(x => x.label);
-  const binPeak = Math.max(1, ...bins.map(x => x.n)), top = bins.findIndex(x => x.n === binPeak);
-  const pendQ = form.qs.map((_, qi) => qi).filter(qi => admin.students.some(x => x.resp?.[qi]?.state === 'pending')).map(qi => qi + 1);
-  host.innerHTML = `
-  <div class="ovx-tiles">
-   ${tile('soft', `href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}`, dot('warning') + 'To score', st.pending, `<span>${st.pending === 1 ? 'Response' : 'Responses'} waiting</span>`, `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>${chip(ICON.score, 'warning')}`)}
-   ${tile('soft', live ? `href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog"` : 'href="CAP-T03-Assessments.dc.html"', 'In progress', live ? `${liveN} of ${liveOf}` : '0', `<span>${esc(live ? live.title : 'Nothing running now')}</span>`, live ? ring(liveN, liveOf) : '')}
-   ${tile('soft', `href="${esc(res('', {status: 'missing'}))}" data-ovx-open="missing" aria-haspopup="dialog"`, (missing.length ? dot('destructive') : '') + 'Not submitted', missing.length, `<span>${followed ? 'New session assigned' : `${missing.length === 1 ? 'Learner' : 'Learners'} to follow up`}</span>`, chip(ICON.bell, missing.length ? 'destructive' : ''))}
-   ${tile(rd ? 'dark ovx-deco' : 'soft', rd ? `href="CAP-T08-AudienceDelivery.dc.html" data-ovx-open="ready"` : 'href="CAP-T21-AssessmentLibrary.dc.html?view=mine"', (rd ? dot('success') : '') + 'Ready to assign', ready.length, rd ? `<span>Saved ${ready.length === 1 ? 'assessment' : 'assessments'}</span><span>${esc(rd.title)}</span>` : '<span>No saved assessments</span>', chip(ICON.cal))}
-  </div>
-  <div class="ovx-main">
-   <article class="card ovx-latest">
-    <div class="card-content ovx-latest-body">
-     <header class="ovx-latest-head"><div class="ovx-band-copy"><p class="text-body-small text-muted-foreground">Latest results · ${fmt(form.iso, {month: 'short', day: 'numeric'})}</p><h2 class="text-heading font-semibold">${esc(form.title)}</h2>
-       <p class="text-body-small text-muted-foreground">${esc(c)} · ${esc(form.subject)} · ${form.qs.length} ${form.qs.length === 1 ? 'item' : 'items'} · ${form.max} points</p></div>
-      <a class="btn btn-secondary" href="${esc(res(''))}">Open results ${arrow}</a></header>
-     <div class="ovx-latest-grid">
-      <figure class="ovx-avg">
-       <figcaption class="ovx-avg-copy"><span class="text-body-small text-muted-foreground">Class average</span><span class="ovx-avg-num"><strong class="text-heading font-semibold">${pct}%</strong> <span class="text-body-base text-muted-foreground">of points</span></span></figcaption>
-       <div class="ovx-bins" role="img" aria-label="${esc(bins.map(x => `${x.n} learners earned ${x.label} points`).join(', '))}">${bins.map((x, i) => `<span class="ovx-bin${i === top ? ' is-top' : ''}"><span class="text-body-small font-semibold ovx-bin-n"${i === top ? '' : ' aria-hidden="true"'}>${i === top ? x.n : ''}</span><span class="chart-bar ovx-bin-bar" style="--h:${Math.max(6, Math.round(100 * x.n / binPeak))}"></span><span class="text-body-small text-muted-foreground">${x.label}</span></span>`).join('')}</div>
-      </figure>
-      <ul class="ovx-facts-list" role="list">
-       <li><div class="ovx-fact-top"><span class="text-body-base font-semibold">Submitted</span><span class="text-body-base"><strong class="font-semibold">${st.submitted}</strong> <span class="text-muted-foreground">of ${st.assigned}</span></span></div>
-        <div class="ovx-seg" role="img" aria-label="${st.scored} scored, ${awaiting} waiting for scoring, ${notIn} not submitted">${Array.from({length: st.assigned}, (_, i) => `<span class="ovx-seg-part ${i < st.scored ? 'is-scored' : i < st.submitted ? 'is-awaiting' : 'is-missing'}"></span>`).join('')}</div>
-        <p class="text-body-small text-muted-foreground">${st.scored} scored · ${awaiting} waiting for scoring · ${notIn} not submitted</p></li>
-       <li><div class="ovx-fact-top"><span class="text-body-base font-semibold ovx-fact-label">${st.pending ? dot('warning') : ''}${st.pending ? `${st.pending} ${st.pending === 1 ? 'response' : 'responses'} to score` : 'All responses scored'}</span>${awaiting ? `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].slice(0, Math.min(2, awaiting)).map(face).join('')}</span>` : ''}</div>
-        <p class="text-body-small text-muted-foreground">${st.pending ? `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ` on ${pendQ.map(q => 'Q' + q).join(', ')}` : ''}. Scores update the average.` : 'Every submitted response has a score.'}</p></li>
-       ${ins ? `<li><span class="text-body-base font-semibold">${ins.students.length} of ${st.scored} chose ${esc(opt)} on Q${ins.qi + 1}</span>
-        <div class="ovx-fact-top"><p class="text-body-small text-muted-foreground">Worth a look before the next lesson.</p><a class="btn btn-link ovx-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">Show me where ${arrow}</a></div></li>` : ''}
-      </ul>
+  const dot = tone => `<span class="ovr-dot ovr-dot-${tone}" aria-hidden="true"></span>`;
+  const meta = parts => `<span class="ovr-meta">${parts.filter(Boolean).map(p => `<span>${p}</span>`).join('')}</span>`;
+  const go = label => `${label} ${arrow}`;
+  const people = (names, n) => faces(names.slice(0, n)).join('');
+  const first = n => n.split(' ')[0];
+  const ring = (n, of) => `<span class="progress-ring ovr-ring" role="img" aria-label="${n} of ${of} learners submitted" style="--value:${of ? Math.round(100 * n / of) : 0}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg></span>`;
+  const head = (label, extra, side) => `<div class="ovr-tile-head"><p class="ovr-label text-body-base font-semibold">${label}${extra ? `<span class="ovr-label-extra">${extra}</span>` : ''}</p>${side}</div>`;
+  const figure = (num, of, title, line) => `<div class="ovr-figure"><p class="ovr-num"><strong class="font-semibold">${num}</strong>${of ? `<span class="text-body-base">/ ${of}</span>` : ''}</p><div class="ovr-figure-copy"><p class="text-body-base font-semibold ovr-title">${title}</p><p class="text-body-small ovr-line">${line}</p></div></div>`;
+  const awaitNames = admin.students.filter(s => s.status === 'aw').map(s => s.name);
+  const pendQ = form.qs.map((_, qi) => qi).filter(qi => admin.students.some(x => x.resp?.[qi]?.state === 'pending')).map(qi => 'Q' + (qi + 1));
+
+  // To score
+  const scoreTile = `<article class="card ovr-tile">
+   ${head(dot(st.pending ? 'warning' : 'success') + 'To score', '', `<span class="icon-chip ovr-chip ovr-chip-${st.pending ? 'warning' : 'success'}" aria-hidden="true">${svg(st.pending ? ICON.score : '<path d="M20 6 9 17l-5-5"/>')}</span>`)}
+   ${st.pending ? figure(st.pending, '', `${st.pending === 1 ? 'Response' : 'Responses'} to score`, `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? ' on ' + pendQ.join(', ') : ''}.`)
+    : figure(0, '', 'Nothing to score', 'Every response has a score.')}
+   <div class="ovr-foot">${st.pending ? `<span class="asf-faces ovr-faces">${people(awaitNames, 2)}</span>` : `<span class="text-body-base text-muted-foreground">Last scored ${short(form.iso)}</span>`}
+    <a class="btn btn-ghost ovr-link" href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}>${go(st.pending ? 'Score now' : 'Scoring queue')}</a></div>
+  </article>`;
+  // Not submitted
+  const names = missing.map(s => s.name), rest = Math.max(0, names.length - 3);
+  const missTile = `<article class="card card-themed-solid ovr-tile ovr-navy">
+   ${head(dot('destructive') + 'Not submitted', missing.length ? `closed ${short(form.iso)}` : '', '')}
+   ${figure(missing.length, '', esc(form.title), missing.length ? (followed ? 'A new session is assigned.' : "Didn't submit. Offer a new session.") : 'Everyone submitted.')}
+   ${missing.length ? `<p class="ovr-people text-body-small"><span class="asf-faces ovr-faces">${people(names, 5)}</span><span>${esc(names.slice(0, 3).map(first).join(', '))}${rest ? ` +${rest}` : ''}</span></p>
+   <div class="ovr-actions"><button type="button" class="btn btn-inverse" data-ovr-reassign>${go('Assign new session')}</button><button type="button" class="btn btn-ghost ovr-link" data-ovx-open="missing" aria-haspopup="dialog">Who's missing</button></div>` : ''}
+  </article>`;
+  // Live now
+  const liveNames = window.capOverviewRoster?.(live?.cls || c, liveOf) || [];
+  const liveTile = live ? `<article class="card ovr-tile">
+   ${head(dot('accent') + 'Live now', `closes ${hm(live.end)}`, ring(liveN, liveOf))}
+   ${figure(liveN, liveOf, esc(live.title), meta(['Submitted so far', `${liveOf - liveN} still working`]))}
+   <div class="ovr-foot"><span class="asf-faces ovr-faces">${people(liveNames, 3)}<span class="badge badge-secondary ovr-more">+${Math.max(0, liveN - 3)}</span></span>
+    <a class="btn btn-ghost ovr-link" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">${go('Monitor')}</a></div>
+  </article>` : `<article class="card ovr-tile">
+   ${head(dot('grey') + 'In progress', '', '')}${figure(0, '', 'Nothing running now', 'Sessions show here while learners work.')}
+   <div class="ovr-foot"><span></span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div></article>`;
+
+  // Points distribution: five equal ranges of points earned (scored learners only), the median marked in its range.
+  const step = Math.ceil((form.max + 1) / 5);
+  const bins = Array.from({length: 5}, (_, i) => { const lo = i * step, hi = Math.min(form.max, lo + step - 1); return {lo, hi, label: lo === hi ? String(lo) : `${lo}\u2013${hi}`, n: st.dist.slice(lo, hi + 1).reduce((x, y) => x + y, 0)}; }).filter(x => x.lo <= form.max);
+  const peak = Math.max(1, ...bins.map(x => x.n)), mBin = bins.findIndex(x => st.median >= x.lo && st.median <= x.hi);
+  const chart = `<div class="ovr-bins" role="img" aria-label="${esc(bins.map(x => `${x.n} learners earned ${x.label} points`).join(', ') + `. Median ${st.median} points.`)}">${bins.map((x, i) => `<span class="ovr-bin${i === mBin ? ' is-median' : ''}"><span class="text-body-small font-semibold">${x.n}</span><span class="ovr-bar" style="--h:${Math.max(4, Math.round(100 * x.n / peak))}">${i === mBin ? `<span class="ovr-median" style="--m:${Math.round(100 * (st.median - x.lo + 0.5) / (x.hi - x.lo + 1))}"></span>` : ''}</span><span class="text-body-small text-muted-foreground">${x.label}</span></span>`).join('')}</div>`;
+
+  // Worth a look: how scored learners answered the question behind the pattern, placed on a number line when the options are fractions.
+  let look = '';
+  if (ins) {
+   const q = form.qs[ins.qi], scored = admin.students.filter(s => s.status === 'sc');
+   const right = Number.isInteger(q.correct) ? q.correct : Number.isInteger(q.answer) ? q.answer : q.options.findIndex(o => !o.tag);
+   const val = t => { const m = String(t).match(/^\s*(\d+)\s*\/\s*(\d+)\s*$/); return m ? +m[1] / +m[2] : NaN; };
+   const vals = q.options.map(o => val(o.t)), line = vals.every(v => v >= 0 && v <= 1);
+   const count = i => scored.filter(s => s.resp[ins.qi]?.opt === i).length;
+   const at = (v, i) => line ? Math.round(1000 * v) / 10 : Math.round(100 * (i + 1) / (q.options.length + 1));
+   const cols = q.options.map((o, i) => ({i, t: o.t, x: at(vals[i], i), n: count(i), kind: i === right ? 'correct' : i === ins.oi ? 'chosen' : 'other'}));
+   const ticks = [...(line ? [{x: 0, t: '0'}, {x: 100, t: '1'}] : []), ...cols].sort((a, b) => a.x - b.x);
+   look = `<div class="ovr-look">
+     <p class="text-body-base text-muted-foreground">${meta(['Worth a look', 'Q' + (ins.qi + 1)])}</p>
+     <p class="text-body-base font-semibold">${ins.students.length} of ${st.scored} chose ${esc(q.options[ins.oi].t)}${right >= 0 ? ` where ${esc(q.options[right].t)} belongs` : ''}</p>
+     <div class="ovr-line-plot" role="img" aria-label="${esc(cols.map(x => `${x.n} chose ${x.t}${x.kind === 'correct' ? ', the correct answer' : ''}`).join(', '))}">
+      ${cols.filter(x => x.n && x.kind !== 'other').map(x => `<span class="ovr-stack ovr-stack-${x.kind}" style="--x:${x.x}"><span class="badge ${x.kind === 'correct' ? 'badge-success' : 'badge-warning'}">${x.kind === 'correct' ? `Correct <span class="ovr-sep"></span>${x.n}` : `${x.n} chose`}</span><span class="ovr-dots">${'<i></i>'.repeat(x.n)}</span></span>`).join('')}
+      <span class="ovr-axis"></span>${ticks.map(t => `<span class="ovr-tick" style="--x:${t.x}"><span class="text-body-small text-muted-foreground">${esc(t.t)}</span></span>`).join('')}
      </div>
+     <a class="btn btn-ghost ovr-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">${go('Show me where')}</a>
+    </div>`;
+  }
+  const first3 = ahead.slice(0, 3);
+  const inDays = s => { const n = Math.round((DAY(s.date) - DAY(M.C.today)) / 864e5); return n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
+  host.innerHTML = `<div class="ovr">
+  <div class="ovr-tiles">${scoreTile}${missTile}${liveTile}</div>
+  <div class="ovr-main">
+   <article class="card ovr-latest">
+    <header class="ovr-latest-head"><div class="ovr-latest-copy"><p class="text-body-base text-muted-foreground">${meta(['Latest results', short(form.iso)])}</p><h2 class="text-heading font-semibold">${esc(form.title)}</h2>
+      <p class="text-body-base text-muted-foreground">${meta([`${st.scored} of ${st.assigned} scored`, `${form.max} points`])}</p></div>
+     <a class="btn btn-secondary" href="${esc(res(''))}">${go('Open results')}</a></header>
+    <div class="ovr-latest-grid">
+     <figure class="ovr-avg"><figcaption><span class="text-body-base text-muted-foreground">Class average</span><span class="ovr-avg-num"><strong class="font-semibold">${pct}%</strong><span class="text-body-base text-muted-foreground">of points</span></span></figcaption>
+      ${chart}<p class="text-body-small text-muted-foreground">${meta(['Points earned', `median ${st.median}`])}</p></figure>
+     ${look}
     </div>
    </article>
-   <article class="card ovx-next">
-    <header class="ovx-band"><div class="ovx-band-copy"><p class="ovx-kicker text-body-small text-muted-foreground">Up next</p><h2 class="text-heading font-semibold">${ahead.length} scheduled</h2></div></header>
-    <ul class="card-content ovx-days" role="list">${ahead.map((s, i) => `<li class="ovx-day"><a class="ovx-day-link" href="${esc(s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`)}" data-ovx-session="${esc(s.id)}" aria-haspopup="dialog">
-     <span class="ovx-date${i === 0 ? ' is-next' : ''}"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'})}</span><strong class="text-heading font-semibold">${DAY(s.date).getDate()}</strong></span>
-     <span class="ovx-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="ovx-meta text-body-small text-muted-foreground"><span>${hm(s.start)}–${hm(s.end)}</span><span>${esc(s.cls)}</span></span></span>
-     <span class="ovx-day-go">${go}</span></a></li>`).join('') || '<li class="text-body-small text-muted-foreground">Nothing scheduled in the next 7 days.</li>'}</ul>
+   <article class="card ovr-next">
+    <header class="ovr-next-head"><h2 class="text-heading font-semibold">Up next</h2><span class="text-body-base text-muted-foreground">This week</span></header>
+    <ul class="ovr-days" role="list">${first3.map((s, i) => `<li><a class="ovr-day${i === 0 ? ' is-next' : ''}" href="${esc(s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`)}" data-ovx-session="${esc(s.id)}" aria-haspopup="dialog">
+      <span class="ovr-date"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'}).toUpperCase()}</span><strong class="text-heading font-semibold">${DAY(s.date).getDate()}</strong></span>
+      <span class="ovr-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="text-body-small text-muted-foreground">${meta([`${hm(s.start)}\u2013${hm(s.end)}`, s.followUp ? '' : esc(s.cls), i === 0 || s.followUp ? `${s.learners} learners` : ''])}</span>${i === 0 ? `<span class="ovr-when text-body-small font-semibold">${dot('accent')}${inDays(s)}</span>` : ''}</span></a></li>`).join('') || '<li class="text-body-base text-muted-foreground">Nothing scheduled in the next 7 days.</li>'}</ul>
+    <div class="ovr-foot"><span class="text-body-base text-muted-foreground">${ahead.length} scheduled</span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div>
    </article>
-  </div>`;
+  </div></div>`;
  }
  /* 21 Dec (designer mock-ups, forma-redesign/overview-modals): the three Overview tile dialogs share one shell: a tinted
     hero band with faint rings (title, context line and a white summary card), a body and a quiet footer strip.
@@ -212,6 +250,14 @@
   d.addEventListener('click', e => {
    if (!e.target.closest('[data-ovx-reassign]')) return;
    d.close();
+   reassign(trigger);
+  });
+  show(d, trigger);
+ }
+ // A new session for the learners who didn't submit (from the Not submitted tile or its dialog).
+ function reassign(trigger) {
+  const M = model(); if (!M) return;
+  const {C, c, admin, form, missing} = M;
    window.capOverviewAssign?.({trigger, title: 'Assign new session', stamp: 'missing:' + admin.id,
     form: {title: form.title, grade: M.grade, subject: form.subject}, roster: {cls: 'Not submitted, ' + c, learners: missing.map(s => s.name)},
     onDone: r => {
@@ -221,8 +267,6 @@
      try { sessionStorage.setItem(ADDED, JSON.stringify([...added(), s])); } catch {}
      apply();
     }});
-  });
-  show(d, trigger);
  }
  // In progress: the session running today. Submitted so far comes from the class schedule; who is working now,
  // which question they are on and who has not started are sample data (the prototype has no live feed).
@@ -275,7 +319,7 @@
  }
  // In progress and Up next open the existing session details (overview-dashboard.js); Ready to assign opens Assign & Schedule.
  function onTile(e) {
-  const a = e.target.closest('.ovx [data-ovx-open], .ovx [data-ovx-session]'); if (!a) return;
+  const a = e.target.closest('.ovx [data-ovx-open], .ovx [data-ovx-session], .ovx [data-ovr-reassign]'); if (!a) return;
   const M = model(); if (!M) return;
   const kind = a.dataset.ovxOpen;
   if (kind === 'ready') {
@@ -285,6 +329,7 @@
    window.capRestoreWork(rd.id, null, 'CAP-T08-AudienceDelivery.dc.html?roster=1');
    return;
   }
+  if (a.matches('[data-ovr-reassign]')) { e.preventDefault(); return reassign(a); }
   if (kind === 'missing' || kind === 'score' || kind === 'progress') { e.preventDefault(); return (kind === 'missing' ? missingDialog : kind === 'score' ? scoreDialog : progressDialog)(a); }
   if (!window.capScheduledPreview) return;
   e.preventDefault();

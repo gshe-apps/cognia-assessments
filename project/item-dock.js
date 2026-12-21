@@ -101,14 +101,22 @@
     if (had) host.querySelector(open ? '.ibd-head-acts [data-ibd-toggle]' : '[data-ibd-toggle]')?.focus();
   }
 
+  // 21 Dec (person): the open panel slides down and fades out before it closes; opening slides up (CSS).
+  let closing = false;
+  const close = focus => {
+    const host = document.getElementById('ibd-host');
+    const done = () => { closing = false; host?.classList.remove('is-closing'); open = false; sig = ''; render(); if (focus) document.querySelector('[data-ibd-toggle]')?.focus(); };
+    if (!host?.querySelector('.ibd-panel') || matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+    if (closing) return; closing = true; host.classList.add('is-closing'); setTimeout(done, 200);
+  };
   document.addEventListener('click', e => {
     const api = window.capItemDock; if (!api || !e.target.closest('#ibd-host')) return;
-    if (e.target.closest('[data-ibd-toggle]')) { open = !open; sig = ''; render(); return; }
+    if (e.target.closest('[data-ibd-toggle]')) { if (open) close(); else { open = true; sig = ''; render(); } return; }
     const rm = e.target.closest('[data-ibd-remove]'); if (rm) { api.set({ibBulkIds: (api.state().ibBulkIds || []).filter(id => id !== rm.dataset.ibdRemove)}); setTimeout(render); return; }
     const add = e.target.closest('[data-ibd-add]'); if (add) { api.set({ibBulkIds: [...(api.state().ibBulkIds || []), add.dataset.ibdAdd]}); setTimeout(render); return; }
     if (e.target.closest('[data-ibd-clear]')) { api.set({ibBulkIds: []}); open = false; setTimeout(render); }
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { open = false; sig = ''; render(); document.querySelector('[data-ibd-toggle]')?.focus(); } });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) close(true); });
   // Drag a row to change the order of the test.
   document.addEventListener('dragstart', e => { const r = e.target.closest?.('.ibd-row'); if (r) { dragId = r.dataset.ibdId; e.dataTransfer.effectAllowed = 'move'; } });
   document.addEventListener('dragover', e => { if (dragId && e.target.closest?.('.ibd-row')) e.preventDefault(); });

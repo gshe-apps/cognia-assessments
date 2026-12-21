@@ -13799,3 +13799,15 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovx-latest .ovx-stats > div, .ovx-latest .ovx-stats > div + div { padding-inline:var(--space-6) var(--space-4); }
 /* 21 Dec: Up next date chips get more room inside (person). */
 .ovx-date { inline-size:var(--space-16); padding-block:var(--space-2); gap:var(--space-1); }
+/* 21 Dec (person): the open selection panel floats above the bottom edge, and opens and closes with a short slide and fade. */
+.ibd-panel { inset-block-end:var(--space-6); max-block-size:calc(100vh - var(--space-24) - var(--space-6)); border-radius:var(--radius-xl); box-shadow:var(--shadow-lg); transform-origin:50% 100%; animation:ibdPanelIn 200ms ease-out both; }
+.ibd-backdrop { animation:ibdFadeIn 200ms ease-out both; }
+.ibd-pill { animation:ibdPillIn 200ms ease-out both; }
+#ibd-host.is-closing .ibd-panel { animation:ibdPanelOut 200ms ease-in both; }
+#ibd-host.is-closing .ibd-backdrop { animation:ibdFadeOut 200ms ease-in both; }
+@keyframes ibdPanelIn { from { opacity:0; translate:0 var(--space-6); scale:.98; } to { opacity:1; translate:none; scale:none; } }
+@keyframes ibdPanelOut { from { opacity:1; translate:none; scale:none; } to { opacity:0; translate:0 var(--space-6); scale:.98; } }
+@keyframes ibdPillIn { from { opacity:0; translate:0 var(--space-2); } to { opacity:1; translate:none; scale:none; } }
+@keyframes ibdFadeIn { from { opacity:0; } to { opacity:1; } }
+@keyframes ibdFadeOut { from { opacity:1; } to { opacity:0; } }
+@media (prefers-reduced-motion:reduce) { .ibd-panel, .ibd-backdrop, .ibd-pill, #ibd-host.is-closing :is(.ibd-panel, .ibd-backdrop) { animation:none; } }

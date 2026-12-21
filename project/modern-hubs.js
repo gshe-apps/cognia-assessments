@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  // 1 Dec: top right of the nav bar reads: apps, a short separator line, notifications, then the profile.
  const bell=svg('<path d="M10.268 21a2 2 0 0 0 3.464 0" /><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />');
  const searchIcon=svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>');
- // 18 Dec: "Search Cognia", the approved destination names, and the shared Popover + Command pattern.
+ // 18 Dec: "Search items, assessments or learners" (person, 21 Dec; was "Search Cognia"), the approved destination names, and the shared Popover + Command pattern.
  // Open, Escape, outside click and filtering come from cognia-components.js; this adds the list and arrow keys.
  const searchPages=[
   ['Overview','Find guidance and get started','CAP-T01-Overview.dc.html'],
@@ -21,9 +21,9 @@ document.addEventListener('DOMContentLoaded',()=>{
   const id='shell-search-'+(++searchCount),esc=t=>t.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const item=(n,[title,description,url])=>'<a class="command-item shell-search-item" role="option" id="'+id+'-'+n+'" href="'+url+'" aria-selected="false">'+searchIcon+'<span class="shell-search-copy"><span class="font-semibold">'+esc(title)+'</span><span class="text-muted-foreground">'+esc(description)+'</span></span></a>';
   const wrap=document.createElement('div');wrap.className='popover-wrap popover-end shell-global-search';
-  wrap.innerHTML='<button class="btn btn-ghost btn-icon shell-search-trigger" type="button" aria-label="Search Cognia" aria-haspopup="dialog" aria-expanded="false" aria-controls="'+id+'">'+searchIcon+'</button>'
-   +'<div class="popover shell-search-pop" id="'+id+'" role="dialog" aria-label="Search Cognia" hidden><div class="command">'
-   +'<div class="command-search">'+searchIcon+'<input class="command-input" type="search" placeholder="Search Cognia" aria-label="Search Cognia" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="'+id+'-list" aria-autocomplete="list"></div>'
+  wrap.innerHTML='<button class="btn btn-ghost btn-icon shell-search-trigger" type="button" aria-label="Search items, assessments or learners" aria-haspopup="dialog" aria-expanded="false" aria-controls="'+id+'">'+searchIcon+'</button>'
+   +'<div class="popover shell-search-pop" id="'+id+'" role="dialog" aria-label="Search items, assessments or learners" hidden><div class="command">'
+   +'<div class="command-search">'+searchIcon+'<input class="command-input" type="search" placeholder="Search items, assessments or learners" aria-label="Search items, assessments or learners" autocomplete="off" role="combobox" aria-expanded="true" aria-controls="'+id+'-list" aria-autocomplete="list"></div>'
    +'<div class="command-list" id="'+id+'-list" role="listbox" aria-label="Go to"><div class="command-group" role="group" aria-labelledby="'+id+'-h"><div class="command-group-heading" id="'+id+'-h">Go to</div>'
    +searchPages.map((p,n)=>item(n,p)).join('')+'</div></div></div></div>';
   apps.before(wrap);

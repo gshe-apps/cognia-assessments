@@ -30,6 +30,7 @@ const one = n => (Math.round(n * 10) / 10).toString();
 const plural = (n, word, many = word + 's') => n + ' ' + (n === 1 ? word : many);
 /* CAP terminology: Assessments contain Tests, Tests contain Items. */
 const term = s => String(s).replace(/\bQuestions\b/g, 'Items').replace(/\bQuestion\b/g, 'Item').replace(/\bquestions\b/g, 'items').replace(/\bquestion\b/g, 'item');
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const letter = i => 'ABCDE'[i];
 const store = { get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
 const icon = (d, cls = 'icon') => `<svg class="${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -43,40 +44,36 @@ const I = {
 
 /* ---------- assessments, questions and standards ---------- */
 const STANDARDS = {
- '4.NF.A.1': 'Recognise and generate equivalent fractions',
+ '4.NF.A.1': 'Explain why fractions are equivalent using models',
+ '5.NF.A.1': 'Place and compare fractions on a number line',
+ '5.NF.A.2': 'Compare fractions with different denominators',
+ '5.NF.B.3': 'Interpret a fraction as division',
+ '5.NF.B.4': 'Multiply fractions using area models',
  '6.NS.C.6': 'Place rational numbers on a number line',
  '6.NS.C.7a': 'Compare and order rational numbers',
+ '6.RP.A.1': 'Use ratio language to describe a relationship',
  '7.RP.A.2': 'Recognise proportional relationships'
 };
 const o = (t, tag = '', why = '') => ({t, tag, why});
 const mc = (prompt, std, dok, key, options, extra = {}) => ({kind:'mc', prompt, std, dok, pts:1, key, options, ...extra});
-const SHARED = 'Questions 3 and 4 use the same number line, so their responses are related rather than independent.';
 const FORMS = {
- nl: {id:'nl', title:'Fractions on a number line', type:'Interim', date:'10 Dec 2026', iso:'2026-12-10', grade:6, subject:'Mathematics', qs:[
-  mc('On a number line from 0 to 1 split into four equal parts, which point is halfway between 0 and 1?', '6.NS.C.6', 1, 1, [o('1/4','ticks','Some students may be counting tick marks rather than equal distances from 0.'), o('1/2'), o('3/4','far','Some students may be measuring from 1 instead of from 0.')]),
-  mc('Which fraction names the same point as 3/4?', '6.NS.C.6', 2, 2, [o('3/8','num','Some students may be keeping the numerator and changing only the denominator.'), o('4/6','add','Some students may be adding the same number to the numerator and the denominator.'), o('6/8')]),
-  mc('Use the number line showing 1/3 and 1/4. Which fraction is farther to the right?', '6.NS.C.7a', 2, 1, [o('1/4','den','Some students may be reading a larger denominator as a larger fraction.'), o('1/3'), o('They are at the same point','same','Some students may be comparing the numerators only.')], {shared:SHARED}),
-  {kind:'written', prompt:'Explain how the number line shows which fraction, 1/3 or 1/4, is greater.', std:'6.NS.C.7a', dok:3, pts:2, shared:SHARED,
-   rubric:['No credit: the order is incorrect, or no reasoning is given.','Partial credit: states the correct order without using the number line.','Full credit: uses the positions or the size of the equal parts on the number line to explain the order.'],
-   samples:['1/4 is bigger because 4 is more than 3.','1/3 is bigger.','1/3 is farther right because splitting into 3 parts makes each part bigger than splitting into 4.'],
-   why:['says 1/4 is greater and compares only the denominators.','gives the correct order but does not use the number line.','uses the size of the equal parts to explain the order.']},
-  /* 20 Dec (designer): 16 more items, so Results shows a 20-item test to navigate. */
-  mc("Which point on the number line shows 2/3?", '6.NS.C.6', 1, 0, [o("B, two of three equal parts from 0"), o("A, the first mark",'ticks'), o("C, two marks after 1",'far')]),
-  mc("A number line from 0 to 2 has marks every 1/4. How many marks are there between 0 and 1?", '6.NS.C.6', 1, 1, [o("4",'ticks'), o("3"), o("5")]),
-  mc("Which number is halfway between 0 and 1/2?", '6.NS.C.6', 2, 2, [o("1/3",'den'), o("1/2"), o("1/4")]),
-  mc("Where is 5/4 on a number line?", '6.NS.C.6', 2, 0, [o("Just past 1"), o("Between 0 and 1",'num'), o("At 5",'far')]),
-  mc("Which fraction is shown by a point 3 equal parts from 0, when 0 to 1 is split into 8 parts?", '6.NS.C.6', 1, 1, [o("3/5",'ticks'), o("3/8"), o("8/3")]),
-  mc("Which is greater, 5/6 or 5/8?", '6.NS.C.7a', 2, 0, [o("5/6"), o("5/8",'den'), o("They are equal",'same')]),
-  mc("Order from least to greatest: 1/2, 1/3, 3/4.", '6.NS.C.7a', 2, 1, [o("1/2, 1/3, 3/4",'den'), o("1/3, 1/2, 3/4"), o("3/4, 1/2, 1/3")]),
-  mc("Which point is farther from 0: −3/4 or 1/2?", '6.NS.C.7a', 2, 0, [o("−3/4"), o("1/2",'neg'), o("They are the same distance",'same')]),
-  mc("Which fraction is less than 1/2?", '6.NS.C.7a', 1, 2, [o("3/5"), o("4/8"), o("2/5",'numbig')]),
-  mc("Which fraction names the same point as 1/2?", '6.NS.C.6', 1, 1, [o("2/3",'add'), o("3/6"), o("1/4",'ticks')]),
-  mc("Which is closest to 1 on the number line?", '6.NS.C.7a', 2, 2, [o("1/2"), o("2/3",'den'), o("7/8")]),
-  mc("A point is at 0.75. Which fraction names it?", '6.NS.C.6', 1, 0, [o("3/4"), o("7/5",'num'), o("1/75")]),
-  mc("Which statement is true?", '6.NS.C.7a', 2, 1, [o("2/5 > 1/2",'numbig'), o("3/4 > 2/3"), o("1/3 > 1/2",'den')]),
-  mc("Between which two whole numbers is 7/3?", '6.NS.C.6', 2, 1, [o("1 and 2",'num'), o("2 and 3"), o("7 and 8",'far')]),
-  mc("Which fraction is farthest to the right on a number line?", '6.NS.C.7a', 2, 2, [o("3/8",'den'), o("1/2"), o("5/6")]),
-  mc("Which point divides 0 to 1 into two equal parts?", '6.NS.C.6', 1, 0, [o("1/2"), o("1/3",'ticks'), o("2/1",'far')])
+ nl: {id:'nl', title:'Fractions on a number line', type:'Interim', date:'10 Dec 2026', closes:'Dec 19', iso:'2026-12-10', grade:6, subject:'Mathematics', qs:[
+  /* 21 Dec (designer's Results mock-ups): 12 items, 12 points. type and miss are the wording Results shows for an item. */
+  mc('Mark ½ on the number line', '4.NF.A.1', 1, 1, [o('½ placed at the first mark'), o('½ placed halfway between 0 and 1'), o('½ placed after 1')], {name:'Halves on a number line', type:'Number line'}),
+  mc('Order ⅓, ½ and ¾ on a line, from least to greatest', '5.NF.A.2', 2, 0, [o('⅓, ½, ¾'), o('½, ⅓, ¾','den','Some students may be reading a larger denominator as a larger fraction.'), o('¾, ½, ⅓')], {name:'Order three fractions on a line', type:'Ordering'}),
+  mc('Place ⅔ on the number line', '5.NF.A.1', 2, 0, [{...o('⅔ placed before 1, after ½'), short:'Before 1'}, {...o('⅔ placed after 1','past','This may mean they read the denominator as the whole.'), short:'After 1'}, {...o('⅔ placed at ⅓','ticks','Some students may be counting one part instead of two.'), short:'At ⅓'}], {type:'Number line', line:{max:2, at:[2/3, 1.32, .32]}}),
+  mc('3 pizzas are shared equally by 4 learners. How much does each learner get?', '5.NF.B.3', 2, 2, [o('4/3 of a pizza'), o('⅓ of a pizza'), o('¾ of a pizza')], {name:'Share 3 pizzas between 4', type:'Multiple choice'}),
+  {kind:'written', prompt:'Explain how your number line shows where ⅔ belongs.', name:'Explain your number line', type:'Written', std:'5.NF.A.1', dok:3, pts:1,
+   rubric:['No credit: the position is incorrect, or no reasoning is given.','Full credit: uses the size of the equal parts on the number line to explain the position.'],
+   samples:['I put it after 1 because 3 is a big number.','I split 0 to 1 into 3 equal parts and counted 2 parts from 0.'],
+   why:['places ⅔ after 1 and does not mention equal parts.','uses the size of the equal parts to explain the position.']},
+  mc('Which is greater, ⅔ or ¾?', '5.NF.A.2', 2, 1, [o('⅔','den','Some students may be comparing only the size of each part.'), o('¾'), o('They are equal','same','Some students may be counting that both are one part away from a whole.')], {type:'Multiple choice'}),
+  mc('Order ½, ⅔ and ¾ from least', '5.NF.A.2', 2, 0, [o('½, ⅔, ¾'), o('½, ¾, ⅔','den','Some students may be comparing only the size of each part.'), o('¾, ⅔, ½')], {type:'Ordering'}),
+  mc('Mark ⅙ on the number line', '5.NF.A.1', 1, 1, [o('⅙ placed at ½'), o('⅙ placed at the first of six equal parts'), o('⅙ placed at 6')], {type:'Number line'}),
+  mc('Which fraction is equivalent to ⅗?', '5.NF.A.1', 1, 2, [o('5/7'), o('3/10'), o('6/10')], {name:'Equivalent fractions to ⅗', type:'Multiple choice'}),
+  mc('¾ is the same point as ?/8. Find the missing numerator.', '5.NF.A.1', 2, 0, [o('6'), o('3'), o('7')], {name:'Find the missing numerator', type:'Fill in'}),
+  mc('A class has 2 calculators for every 3 learners. Which ratio describes calculators to learners?', '6.RP.A.1', 1, 1, [o('3 to 2'), o('2 to 3'), o('2 to 5')], {name:'Describe calculators to learners', type:'Multiple choice'}),
+  mc('Shade ¾ of the shape', '4.NF.A.1', 1, 2, [o('1 of 4 parts shaded'), o('2 of 4 parts shaded'), o('3 of 4 parts shaded')], {type:'Drag'})
  ]},
  cmp: {id:'cmp', title:'Comparing fractions', type:'Formative', date:'18 Nov 2026', iso:'2026-11-18', grade:6, subject:'Mathematics', qs:[
   mc('Which fraction is greater?', '6.NS.C.7a', 1, 1, [o('2/5','den','Some students may be reading a larger denominator as a larger fraction.'), o('2/3'), o('They are equal','same','Some students may be comparing the numerators only.')]),
@@ -103,12 +100,12 @@ const FORMS = {
 };
 Object.values(FORMS).forEach(f => { f.max = sum(f.qs.map(q => q.pts)); f.stds = [...new Set(f.qs.map(q => q.std))].sort(); });
 /* Short item names for the Results views. */
-const ITEM_NAMES = {nl: ['Equal intervals', 'Equivalent points', 'Comparing fractions', 'Explaining the order', "Placing two thirds", "Counting quarters", "Halfway to one half", "Fractions above one", "Reading eighths", "Same numerators", "Ordering three fractions", "Distance from 0", "Less than one half", "Same point as one half", "Closest to one", "Decimals as fractions", "True comparison", "Between whole numbers", "Farthest to the right", "Equal halves"], cmp: ['Comparing fractions', 'Distance from 0', 'Comparing with one half'],
+const ITEM_NAMES = {cmp: ['Comparing fractions', 'Distance from 0', 'Comparing with one half'],
  eq: ['Equal to one half', 'Equivalent eighths', 'Equal to two thirds', 'Not equal to one half'], dec: ['Decimals as fractions', 'Decimals on a number line', 'Comparing decimals'],
  pr: ['Proportional tables', 'Scaling a recipe', 'Proportional graphs', 'Constant of proportionality']};
-Object.values(FORMS).forEach(f => f.qs.forEach((q, i) => { q.name = ITEM_NAMES[f.id]?.[i] || 'Item ' + (i + 1); }));
-FORMS.nl.qs[0].line = 4; FORMS.nl.qs[0].mark = .5;
+Object.values(FORMS).forEach(f => f.qs.forEach((q, i) => { q.name = q.name || ITEM_NAMES[f.id]?.[i] || (f.id === 'nl' ? q.prompt : '') || 'Item ' + (i + 1); }));
 const SUGGEST = {
+ past: {action:'Ask students to mark 0 and 1 first, split that space into three equal parts, then count two parts from 0.', question:'Is ⅔ before or after 1 on a number line? Explain how you know.', title:'Review fractions less than 1 on a number line'},
  ticks: {action:'Revisit equal distances: ask students to fold a paper strip into equal parts, then mark 1/2 and explain how they found it.', question:'A number line from 0 to 1 is split into six equal parts. Which mark shows 1/2? Explain how you know.', title:'Review equal parts on a number line'},
  far: {action:'Ask students to say where they started counting from, then place the same fraction again starting at 0.', question:'Start at 0. Which point is 1/4 of the way to 1?', title:'Review measuring from 0'},
  num: {action:'Use a fraction wall to show why 3/4 and 6/8 cover the same amount, then ask students to find one more equal fraction.', question:'Which fraction is equal to 2/5: 2/10, 4/10 or 4/5? Draw a model to show it.', title:'Review equivalent fractions'},
@@ -128,7 +125,47 @@ const SCHOOLS = [
 const MY_SCHOOL = SCHOOLS[0].name, MY_CLASSES = ['Grade 6A','Grade 6B','Grade 6C'];
 const FIRST = 'Mia Eli Zoe Noah Ava Leo Sophia Omar Ella Kai Hana Alex Grace Liam Olivia Ruby Theo Aiden Maya Caleb Isla Lucas Samantha Jack Ben Lily Sofia Adam Nora Felix Ivy Jonah Amara Ravi Elena Mateo Priya Tess Hugo Lena'.split(' ');
 const LAST = 'Carter Chen Singh Wilson Brown Patel Garcia Nguyen Okafor Rossi Kim Lopez Murphy Adams Bennett Clarke Diaz Evans Fischer Haddad'.split(' ');
+/* 21 Dec (designer's Results mock-ups): Grade 6A at Lincoln is a fixed class. Each row is a name, a portrait in the shared
+   atlas, the option chosen on each of the 12 items of Fractions on a number line (- is blank, ? awaits scoring, empty means
+   not submitted; the written item holds its score) and the pattern a teacher would see first. Every count is worked out from these. */
+const CLASS_6A = [
+  ['Lily Chen', 3, '111200-00110', 'Places fractions past 1 on the number line'],
+  ['Sofia Rossi', 5, '1222?212-212'],
+  ['Nina Lopez', 7, '111200-11112', 'Thinks ¾ is less than ⅔ (Q3, Q6)'],
+  ['Maya Patel', 8, '1222?2--2212'],
+  ['Jonah Moyo', 2, '101-00212112', 'Missed comparing ⅔ and ¾ (Q3, Q6, Q7)'],
+  ['Ben Garcia', 6, '111202112-12', 'Ordering three fractions (Q2, Q7)'],
+  ['Amara Kim', 1, '10120001-212', 'Comparing unlike fractions (Q3, Q6)'],
+  ['Eli Okafor', 0, '10-202212112', 'Comparing unlike fractions (Q6, Q7)'],
+  ['Hana Diaz', 7, '101201110012', 'Explaining their reasoning (Q5, Q9)'],
+  ['Mia Fischer', 3, '1002?0012002'],
+  ['Liam Okafor', 4, '001-11012011'],
+  ['Caleb Clarke', 9, '10-011212012'],
+  ['Theo Lopez', 6, '100111012012'],
+  ['Tess Chen', 5, '101211012020'],
+  ['Ruby Garcia', 8, '102011102012'],
+  ['Leo Carter', 2, '120211212002'],
+  ['Sophia Bennett', 1, '101211012022'],
+  ['Noah Brown', 0, '110112012012'],
+  ['Isla Okafor', 7, '120011112012'],
+  ['Ella Garcia', 3, '100100012011'],
+  ['Adam Chen', 9, '100212012002'],
+  ['Kai Evans', 4, '110210012022'],
+  ['Thandi Nkosi', 8, ''],
+  ['Leo Brandt', 9, '']
+];
+const is6A = (school, cls) => school === 'Lincoln Middle School' && cls === 'Grade 6A';
+function sampleAnswer(q, c, idx) {
+ if (c === '-') return {state: 'unanswered', opt: null, score: 0, text: ''};
+ if (q.kind === 'written') { const auto = c === '?' ? (idx % 3 ? 1 : 0) : +c; return {state: c === '?' ? 'pending' : 'scored', auto, score: c === '?' ? null : auto, text: q.samples[auto]}; }
+ return {state: 'scored', opt: +c, score: +c === q.key ? 1 : 0};
+}
 function roster(school, cls, size) {
+ if (is6A(school, cls)) return CLASS_6A.map(([name, pic, picks, note]) => {
+  const t = rng('tags' + name + school)(), u = rng('sub' + name + school);
+  const tags = new Set([t < .26 ? 'ticks' : '', t > .58 && t < .82 ? 'den' : '', t > .74 && t < .9 ? 'num' : '', t > .9 ? 'add' : ''].filter(Boolean));
+  return {name, pic, picks, note, tags, el: u() < .12, iep: u() < .13};
+ });
  const r = rng(school + cls), used = new Set(), list = [];
  while (list.length < size) {
   const name = FIRST[Math.floor(r() * FIRST.length)] + ' ' + LAST[Math.floor(r() * LAST.length)];
@@ -141,7 +178,7 @@ function roster(school, cls, size) {
 }
 /* Who has not started, is in progress or is awaiting scoring, by administration. Everyone else is fully scored. */
 const PLAN = {
- 'Lincoln Middle School|Grade 6A|nl': {ns:3, ip:2, aw:2}, 'Lincoln Middle School|Grade 6B|nl': {ns:3, ip:4, aw:6}, 'Lincoln Middle School|Grade 6C|nl': {ns:2, ip:0, aw:0},
+ 'Lincoln Middle School|Grade 6B|nl': {ns:3, ip:4, aw:6}, 'Lincoln Middle School|Grade 6C|nl': {ns:2, ip:0, aw:0},
  'Lincoln Middle School|Grade 6A|dec': {ns:24, ip:0, aw:0}
 };
 const ADMINS = [];
@@ -155,6 +192,10 @@ SCHOOLS.forEach(s => s.classes.forEach(([cls, teacher, size]) => {
   const order = kids.map((k, i) => ({i, r: rng(key + k.name)()})).sort((a, b) => a.r - b.r).map(x => x.i);
   const admin = {id: hash(key).toString(36), school: s.name, cls, teacher, grade, form, version, rules: version === 'Version B' ? 'Scoring rules B' : 'Scoring rules A', students: []};
   admin.students = kids.map((k, i) => {
+   if (fid === 'nl' && is6A(s.name, cls)) {
+    const status = !k.picks ? 'ns' : k.picks.includes('?') ? 'aw' : 'sc';
+    return {...k, idx: i, status, resp: form.qs.map((q, qi) => k.picks ? sampleAnswer(q, k.picks[qi], i) : {state: 'unattempted'}), time: !k.picks ? null : k.name === 'Maya Patel' ? 9 : 12 + Math.floor(rng(key + k.name + 't')() * 11)};
+   }
    const pos = order.indexOf(i), status = pos < plan.ns ? 'ns' : pos < plan.ns + plan.ip ? 'ip' : pos < plan.ns + plan.ip + plan.aw ? 'aw' : 'sc';
    const resp = form.qs.map((q, qi) => answer(admin, k, q, qi, status));
    return {...k, idx: i, status, resp, time: status === 'aw' || status === 'sc' ? 9 + Math.floor(rng(key + k.name + 't')() * 14) : null};
@@ -168,7 +209,7 @@ function answer(admin, kid, q, qi, status) {
  if (status === 'ip') return {state: 'unattempted', saved: qi < 2};
  if (q.kind === 'written') {
   if (r < .03) return {state: 'unanswered', score: 0, text: ''};
-  const score = kid.tags.has('den') ? (r < .6 ? 0 : 1) : r < .62 ? 2 : r < .93 ? 1 : 0;
+  const score = r < (kid.tags.has('den') ? .4 : .78) ? q.pts : 0;
   return {state: status === 'aw' ? 'pending' : 'scored', auto: score, score: status === 'aw' ? null : score, text: q.samples[score]};
  }
  if (r < .03) return {state: 'unanswered', opt: null, score: 0};
@@ -217,7 +258,7 @@ function questionStats(rows, form, qi) {
  const q = form.qs[qi], scored = rows.filter(s => s.status === 'sc'), cells = scored.map(s => s.resp[qi]);
  const full = cells.filter(r => r.score === q.pts && r.state === 'scored').length, partial = cells.filter(r => r.state === 'scored' && r.score > 0 && r.score < q.pts).length;
  const unanswered = cells.filter(r => r.state === 'unanswered').length, none = cells.length - full - partial - unanswered;
- const options = q.kind === 'mc' ? q.options.map((_, i) => scored.filter(s => s.resp[qi].opt === i)) : [0, 1, 2].map(v => scored.filter(s => s.resp[qi].state === 'scored' && s.resp[qi].score === v));
+ const options = q.kind === 'mc' ? q.options.map((_, i) => scored.filter(s => s.resp[qi].opt === i)) : Array.from({length: q.pts + 1}, (_, v) => v).map(v => scored.filter(s => s.resp[qi].state === 'scored' && s.resp[qi].score === v));
  const pending = rows.filter(s => s.status === 'aw' && s.resp[qi].state === 'pending').length;
  return {q, n: scored.length, full, partial, none, unanswered, options, pending, earned: sum(cells.map(r => r.score || 0))};
 }
@@ -278,9 +319,46 @@ function recurring(admin, picked, tag) {
  return {count, where: [...where].join(' and ')};
 }
 
+/* ---------- earlier assessments for History (21 Dec, designer's mock-up) ----------
+   Short checks delivered to one class since September. They are kept out of ADMINS, so the latest assessment and every other
+   screen stay as they are, but have the same shape, so a row in History opens a full report. */
+const five = (std, rows) => rows.map(([name, prompt, key, ...opts]) => mc(prompt, std, 1, key, opts.map(t => o(t)), {name, type: 'Multiple choice'}));
+const CHECKS = {
+ 'Area models': five('5.NF.B.4', [['Half of a half', 'An area model shows ½ × ½. What part is shaded twice?', 1, '½', '¼', '1'], ['Two thirds of a half', 'What is ⅔ × ½?', 0, '⅓', '3/5', '⅔'], ['Parts in the model', 'A rectangle is split into 3 rows and 4 columns. How many equal parts is that?', 2, '7', '9', '12'], ['Three quarters of two thirds', 'What is ¾ × ⅔?', 1, '5/7', '½', '¾'], ['Reading the overlap', '6 of 12 equal parts are shaded twice. Which fraction is that?', 0, '½', '⅙', '⅓']]),
+ 'Fraction strips': five('4.NF.A.1', [['Halves and quarters', 'How many ¼ strips match a ½ strip?', 1, '1', '2', '4'], ['Thirds and sixths', 'How many ⅙ strips match a ⅔ strip?', 2, '2', '3', '4'], ['Equal strips', 'Which strip is as long as ¾?', 0, '6/8', '4/5', '3/8'], ['A longer strip', 'Which strip is longest?', 1, '½', '⅝', '⅜'], ['Whole strip', 'How many ⅕ strips make 1 whole?', 2, '1', '4', '5']]),
+ 'Exit ticket': five('5.NF.A.2', [['Greater fraction', 'Which is greater, ⅜ or ⅝?', 1, '⅜', '⅝', 'They are equal'], ['Closest to one half', 'Which is closest to ½?', 0, '4/7', '⅛', '⅞'], ['Less than one half', 'Which is less than ½?', 2, '⅗', '4/6', '⅖'], ['Order two fractions', 'Which statement is true?', 0, '⅓ < ½', '⅓ > ½', '⅓ = ½'], ['Closest to 1', 'Which is closest to 1?', 1, '¾', '9/10', '⅔']]),
+ 'Mixed numbers': five('5.NF.A.1', [['As a mixed number', 'Which mixed number equals 5/4?', 0, '1¼', '1½', '5¼'], ['As a fraction', 'Which fraction equals 2½?', 1, '3/2', '5/2', '7/2'], ['On the line', 'Between which whole numbers is 7/3?', 1, '1 and 2', '2 and 3', '7 and 8'], ['Greater than 2', 'Which is greater than 2?', 2, '7/4', '5/3', '9/4'], ['Whole and part', 'How many quarters are in 1¾?', 0, '7', '4', '5']]),
+ 'Ratio quick check': five('6.RP.A.1', [['Write a ratio', 'There are 4 red and 6 blue tiles. What is the ratio of red to blue?', 0, '4 to 6', '6 to 4', '4 to 10'], ['For every', '2 cups of rice need 3 cups of water. How much water is needed for every 1 cup of rice?', 1, '1 cup', '1½ cups', '2 cups'], ['Equal ratios', 'Which ratio is equal to 2 to 3?', 2, '3 to 4', '4 to 5', '4 to 6'], ['Part to whole', 'There are 3 cats and 5 dogs. What is the ratio of cats to all pets?', 1, '3 to 5', '3 to 8', '5 to 8'], ['Describe it', 'For every 5 learners there is 1 tablet. How many tablets are there for 20 learners?', 0, '4', '5', '15']])
+};
+CHECKS['Mixed numbers check'] = CHECKS['Mixed numbers warm-up'] = CHECKS['Mixed numbers'];
+/* date, title, learners who did not submit, average % of points */
+const PAST = [['2026-12-17', 'Area models', 2, 61], ['2026-12-16', 'Fraction strips', 1, 64], ['2026-12-15', 'Exit ticket', 0, 69], ['2026-12-15', 'Mixed numbers warm-up', 0, 72], ['2026-12-15', 'Ratio quick check', 3, 57], ['2026-12-09', 'Mixed numbers check', 2, 71], ['2026-12-08', 'Fraction strips', 3, 58], ['2026-12-03', 'Area models', 3, 74], ['2026-12-02', 'Mixed numbers', 1, 66],
+ ['2026-11-24', 'Exit ticket', 1, 63], ['2026-11-19', 'Ratio quick check', 2, 70], ['2026-11-12', 'Fraction strips', 0, 67], ['2026-11-10', 'Mixed numbers warm-up', 1, 59], ['2026-11-04', 'Area models', 2, 62], ['2026-10-29', 'Exit ticket', 0, 73], ['2026-10-27', 'Ratio quick check', 1, 60], ['2026-10-14', 'Mixed numbers check', 2, 65], ['2026-10-08', 'Fraction strips', 1, 71], ['2026-10-06', 'Area models', 3, 56], ['2026-09-30', 'Exit ticket', 0, 68], ['2026-09-24', 'Mixed numbers', 2, 64]];
+const pastCache = {};
+function pastFor(cls) {
+ if (pastCache[cls]) return pastCache[cls];
+ const base = ADMINS.find(a => a.school === MY_SCHOOL && a.cls === cls);
+ if (!base) return [];
+ return pastCache[cls] = PAST.map(([iso, title, out, avg]) => {
+  const qs = CHECKS[title], id = 'h-' + iso + '-' + title.toLowerCase().replace(/\W+/g, '-'), key = cls + id, max = sum(qs.map(q => q.pts));
+  const [y, m, d] = iso.split('-').map(Number), date = d + ' ' + MONTHS[m - 1].slice(0, 3) + ' ' + y;
+  const form = {id, title, type: 'Formative', date, iso, grade: base.grade, subject: 'Mathematics', qs, max, stds: [...new Set(qs.map(q => q.std))].sort()};
+  const order = base.students.map((s, i) => ({i, r: rng(key + s.name)()})).sort((a, b) => a.r - b.r).map(x => x.i), missing = new Set(order.slice(0, out));
+  const cells = base.students.flatMap((s, i) => missing.has(i) ? [] : qs.map((_, qi) => ({i, qi, r: .7 * rng(key + s.name + qi)() + .3 * rng(cls + s.name)()}))).sort((a, b) => a.r - b.r);
+  const right = new Set(cells.slice(0, Math.round(cells.length * avg / 100)).map(c => c.i + ':' + c.qi));
+  const students = base.students.map((s, i) => {
+   const away = missing.has(i), r = rng(key + s.name + 'at');
+   const resp = qs.map((q, qi) => { if (away) return {state: 'unattempted'}; const ok = right.has(i + ':' + qi), wrong = q.options.map((_, x) => x).filter(x => x !== q.key), opt = ok ? q.key : wrong[Math.floor(rng(key + s.name + qi + 'w')() * wrong.length)]; return {state: 'scored', opt, score: ok ? 1 : 0}; });
+   const at = away ? null : 480 + Math.floor(r() * 330);
+   return {name: s.name, pic: s.pic, tags: s.tags, el: s.el, iep: s.iep, idx: i, status: away ? 'ns' : 'sc', resp, time: away ? null : 5 + Math.floor(r() * 8), submittedAt: at, scoredAt: at};
+  });
+  return {id: hash(key).toString(36), school: MY_SCHOOL, cls, teacher: base.teacher, grade: base.grade, form, version: 'Version A', rules: 'Scoring rules A', students};
+ });
+}
+
 /* ---------- shared API (Overview and other screens read the same numbers) ---------- */
 const adminsFor = (school, cls) => ADMINS.filter(a => a.school === school && a.cls === cls).sort((a, b) => b.form.iso.localeCompare(a.form.iso));
-window.capEvidence = {FORMS, STANDARDS, ADMINS, SCHOOLS, MY_SCHOOL, MY_CLASSES, STATUS, STATUS_BADGE, stats, insights, questionStats, standardStats, adminsFor, total, yearOf,
+window.capEvidence = {FORMS, STANDARDS, ADMINS, SCHOOLS, MY_SCHOOL, MY_CLASSES, STATUS, STATUS_BADGE, stats, insights, questionStats, standardStats, adminsFor, pastFor, total, yearOf,
  latestWithResults: cls => adminsFor(MY_SCHOOL, cls).find(a => stats(a.students, a.form).scored),
  resultsHref: (cls, fid, tab) => 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: cls, form: fid, ...(tab ? {tab} : {})})};
 if (!MOUNT) return;
@@ -352,6 +430,7 @@ function contextCard(admins, st) {
    statistics as every other view: score distribution or scoring activity, scoring and completion,
    one AI suggestion, learning insights, this assessment's follow-ups and evidence by standard. */
 const TOPIC = {
+ past: ['Fractions less than 1', 'Revisit fractions less than 1', 'mark 0 and 1 first, then split that space into equal parts', 'ruler'],
  ticks: ['Equal intervals', 'Revisit equal intervals on a number line', 'fold a paper strip into equal parts and mark 1/2', 'ruler'],
  far: ['Measuring from 0', 'Revisit measuring from 0', 'place the same fraction again, starting at 0', 'ruler'],
  num: ['Equivalent fractions', 'Revisit equivalent fractions', 'use a fraction wall to find fractions that cover the same amount', 'layers'],
@@ -524,7 +603,7 @@ function openItem(qi) {
   : [{key: q.pts, label: 'Full credit', n: s.full, ok: true, ev: `q:${qi}`}, {key: 1, label: 'Partial credit', n: s.partial, ev: `q:${qi}`}, {key: 0, label: 'No credit', n: s.none, ev: `q:${qi}`}];
  if (s.unanswered) choices.push({key: '–', label: 'Unanswered', n: s.unanswered, ev: `q:${qi}`});
  const line = q.line ? `<div class="ev-nline" aria-hidden="true"><svg class="graphic" viewBox="0 0 400 40">${'<line class="ev-nl" x1="10" y1="16" x2="390" y2="16"/>' + Array.from({length: q.line + 1}, (_, i) => `<line class="ev-nl" x1="${10 + i * 380 / q.line}" y1="6" x2="${10 + i * 380 / q.line}" y2="26"/>`).join('') + (q.mark != null ? `<circle class="ev-nl-halo" cx="${10 + q.mark * 380}" cy="16" r="11"/><circle class="ev-nl-dot" cx="${10 + q.mark * 380}" cy="16" r="6"/>` : '')}</svg><div class="ev-nline-labels text-body-base font-semibold"><span>0</span><span>1</span></div></div>` : '';
- const correct = q.kind === 'mc' ? `Correct answer: ${letter(q.key)} (${frac(q.options[q.key].t)})` : `Full credit: ${q.rubric[2].replace(/^Full credit: /, '')}`;
+ const correct = q.kind === 'mc' ? `Correct answer: ${letter(q.key)} (${frac(q.options[q.key].t)})` : `Full credit: ${q.rubric[q.pts].replace(/^Full credit: /, '')}`;
  const action = () => frac(learnerWords(store.get(EDITS, {})[ins.id] || ins.action));
  const opt = ins ? q.options[ins.oi] : null;
  const nav = `<span class="ev-item-nav"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-item-nav="${qi - 1}" aria-label="Previous item" ${qi ? '' : 'disabled'}>${icon('<path d="m15 18-6-6 6-6"/>')}</button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-item-nav="${qi + 1}" aria-label="Next item" ${qi < form.qs.length - 1 ? '' : 'disabled'}>${icon('<path d="m9 18 6-6-6-6"/>')}</button></span>`;
@@ -562,7 +641,6 @@ function sheetRoutes(d, onEdit) {
 
 /* ---------- class overview: the default Results view for a class across the year ----------
    Participation and standards coverage only. No achievement or growth comparison across assessments. */
-const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 const NOW_MONTH = 11;
 const SUBJECT_STDS = {
  Mathematics: [['RP.A.1','Ratio language'],['RP.A.2','Unit rates'],['RP.A.3','Ratio reasoning'],['NS.A.1','Dividing fractions'],['NS.B.2','Multi-digit division'],['NS.B.3','Decimal operations'],['NS.B.4','Factors and multiples'],['NS.C.5','Positive and negative numbers'],['NS.C.6','Number line placement'],['NS.C.7a','Comparing rational numbers'],['NS.C.7b','Ordering rational numbers'],['NS.C.8','Coordinate plane problems'],['EE.A.1','Exponents'],['EE.A.2','Writing expressions'],['EE.A.3','Equivalent expressions'],['EE.A.4','Identifying equivalence'],['EE.B.5','Solving as a process'],['EE.B.6','Variables'],['EE.B.7','One-step equations'],['EE.B.8','Inequalities'],['EE.C.9','Dependent variables'],['G.A.1','Area of polygons'],['G.A.2','Volume of prisms'],['G.A.3','Polygons on the plane'],['G.A.4','Nets and surface area'],['SP.A.1','Statistical inquiry'],['SP.A.2','Distributions'],['SP.A.3','Centre and spread'],['SP.B.4','Data displays'],['SP.B.5','Summarising data']],
@@ -572,15 +650,17 @@ const SUBJECT_STDS = {
 const stdCode = (subject, g, c) => subject === 'Mathematics' ? g + '.' + c : subject === 'Science' ? 'MS-' + c : c.replace(/\./, '.' + g + '.');
 const classSize = cls => (SCHOOLS[0].classes.find(c => c[0] === cls) || [])[2] || 22 + hash(cls) % 9;
 function yearOf(cls) {
- const L = classSize(cls), real = adminsFor(MY_SCHOOL, cls).filter(a => !a.form.scheduled && a.form.iso.startsWith('2026-12'));
+ const L = classSize(cls);
  const months = MONTHS.map((name, m) => {
-  const h = hash(cls + '|' + m), n = m === NOW_MONTH ? 3 : 2 + h % 3, assigned = n * L;
+  // 21 Dec: October to December count the assessments History lists; earlier months are illustrative.
+  if (m >= 9 && m <= NOW_MONTH) {
+   const st = [...adminsFor(MY_SCHOOL, cls).filter(a => !a.form.scheduled), ...pastFor(cls)].filter(a => +a.form.iso.slice(5, 7) === m + 1).map(a => stats(a.students, a.form)), add = k => sum(st.map(x => x[k]));
+   return {m, name, n: st.length, L, assigned: add('assigned'), submitted: add('submitted'), scored: add('scored'), aw: add('aw'), ip: add('ip'), ns: add('ns'), closed: m !== NOW_MONTH};
+  }
+  const h = hash(cls + '|' + m), n = 5 + h % 3, assigned = n * L;
   const rate = Math.min(.97, Math.max(.52, .6 + m * .028 + ((h >> 5) % 11 - 5) / 100));
   const submitted = Math.round(rate * assigned), open = assigned - submitted;
-  if (m !== NOW_MONTH) return {m, name, n, L, assigned, submitted, scored: submitted, aw: 0, ip: 0, ns: open, closed: true};
-  const aw = real.length ? sum(real.map(a => a.students.filter(s => s.status === 'aw').length)) : 1 + h % 3;
-  const ip = Math.min(open, real.length ? sum(real.map(a => a.students.filter(s => s.status === 'ip').length)) : 1 + (h >> 3) % 2);
-  return {m, name, n, L, assigned, submitted, scored: submitted - aw, aw, ip, ns: open - ip, closed: false};
+  return {m, name, n, L, assigned, submitted, scored: submitted, aw: 0, ip: 0, ns: open, closed: true};
  });
  return {L, months, assigned: sum(months.map(x => x.assigned)), submitted: sum(months.map(x => x.submitted)), n: sum(months.map(x => x.n))};
 }

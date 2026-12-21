@@ -12,7 +12,7 @@
    S('2026-12-01', 'unit-rates', 'Unit rates', 'completed', 540, 600, {standard: '6.RP.A.2'}),
    S('2026-12-03', 'comparing-integers', 'Comparing integers', 'completed', 600, 660, {standard: '6.NS.C.7'}),
    S('2026-12-08', 'expressions', 'Expressions', 'completed', 540, 600, {standard: '6.EE.A.2'}),
-   S('2026-12-10', 'nl', 'Fractions on a number line', 'scoring', 600, 660, {standard: '6.NS.C.6', items: 5, form: 'nl'}),
+   S('2026-12-10', 'nl', 'Fractions on a number line', 'scoring', 600, 660, {standard: '5.NF.A.1', items: 12, form: 'nl'}),
    S('2026-12-11', 'equivalent-fractions-check', 'Equivalent fractions check', 'completed', 540, 600, {standard: '6.NS.A.1'}),
    S('2026-12-14', 'decimals', 'Decimals', 'completed', 540, 600, {standard: '6.NS.B.3'}),
    S('2026-12-15', 'exit-ticket', 'Exit ticket', 'completed', 840, 900, {standard: '6.NS.C.6', items: 3}),

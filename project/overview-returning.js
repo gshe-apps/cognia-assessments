@@ -153,14 +153,14 @@
    const q = form.qs[ins.qi], scored = admin.students.filter(s => s.status === 'sc');
    const right = Number.isInteger(q.key) ? q.key : Number.isInteger(q.correct) ? q.correct : q.options.findIndex(o => !o.tag);
    const count = i => scored.filter(s => s.resp[ins.qi]?.opt === i).length;
-   const answers = q.options.map((o,i)=>({i,t:esc(o.t),n:count(i)})).sort((a,b)=>b.n-a.n);
+   const answers = q.options.map((o,i)=>({i,t:esc(o.t),label:esc(o.short||o.t),n:count(i)})).sort((a,b)=>b.n-a.n);
    const chosen = answers.find(a=>a.i===ins.oi), most = chosen.n > (answers.find(a=>a!==chosen)?.n ?? 0);
    const who = ins.students.map(x => typeof x === 'string' ? x : x.name).filter(Boolean);
    look = `<section class="ovr-look">
      <div class="ovr-look-head"><span class="badge badge-warning">Worth a look</span><span class="text-body-small text-muted-foreground">${meta(['Q' + (ins.qi + 1), esc(q.prompt || q.name || '')])}</span></div>
      <div><p class="text-body-base font-semibold">${most?"Most learners picked":chosen.n+" learners picked"} ${chosen.t}${right>=0?", not the correct "+esc(q.options[right].t):""}</p>
      <p class="text-body-small text-muted-foreground">${chosen.n} of ${scored.length} chose ${chosen.t}.${chosen.t==="1/4" && q.options[right]?.t==="3/6" ? " They may be halving the fraction instead of finding an equal one." : ""}</p></div>
-     <div class="ovr-answers">${answers.map(a=>`<div class="ovr-answer text-body-base font-semibold ${a.i===right?"is-right":a===chosen?"is-picked":""}"><span>${a.t}</span><div class="ovr-track"><span style="width:${100*a.n/Math.max(1,scored.length)}%">${a.n}</span></div><div>${a.i===right?'<span class="badge badge-success">Correct</span>':a===chosen&&most?'<span class="badge badge-warning">Most chosen</span>':""}</div></div>`).join("")}</div>
+     <div class="ovr-answers">${answers.map(a=>`<div class="ovr-answer text-body-base font-semibold ${a.i===right?"is-right":a===chosen?"is-picked":""}"><span>${a.label}</span><div class="ovr-track"><span style="width:${100*a.n/Math.max(1,scored.length)}%">${a.n}</span></div><div>${a.i===right?'<span class="badge badge-success">Correct</span>':a===chosen&&most?'<span class="badge badge-warning">Most chosen</span>':""}</div></div>`).join("")}</div>
      <div class="ovr-foot"><span class="ovr-people text-body-small text-muted-foreground"><span class="asf-faces ovr-faces">${people(who, 4)}</span><span>${ins.students.length} learners chose ${chosen.t}</span></span>
       <a class="btn btn-ghost ovr-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">${go('Show me where')}</a></div>
     </section>`;
@@ -192,7 +192,7 @@
  /* 21 Dec (designer mock-ups, forma-redesign/overview-modals): the three Overview tile dialogs share one shell: a tinted
     hero band with faint rings (title, context line and a white summary card), a body and a quiet footer strip.
     Learner photos come from the shared portrait atlas, picked by first name so each face suits the name. */
- const GIRLS = /^(Maya|Mia|Tess|Ruby|Sophia|Isla|Hana|Ella|Lily|Amara|Ava|Zoe|Chloe|Emma|Grace|Harper|Jade|Nina|Priya|Tara|Lena|Lea|Sara)\b/;
+ const GIRLS = /^(Maya|Mia|Tess|Ruby|Sophia|Isla|Hana|Ella|Lily|Amara|Ava|Zoe|Chloe|Emma|Grace|Harper|Jade|Nina|Priya|Sofia|Thandi|Tara|Lena|Lea|Sara)\b/;
  const ATLAS = {g: [1, 3, 5, 7, 8], b: [0, 2, 4, 6, 9]};
  function faces(names) {
   const used = {g: 0, b: 0};

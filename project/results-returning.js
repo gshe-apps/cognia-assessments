@@ -29,14 +29,23 @@
 
   let tab = 'summary', sel = null, showAll = false, root, main;
 
+  const allAdmins = (E, cls) => [...E.adminsFor(E.MY_SCHOOL, cls), ...(E.pastFor ? E.pastFor(cls) : [])];
+  /* 21 Dec (designer): item counts cover every learner who submitted. Only a written answer still waiting for a score is left out. */
+  function itemStats(rows, q, i) {
+    const sub = rows.filter(s => s.status === 'sc' || s.status === 'aw'), by = f => sub.filter(s => f(s.resp[i])), scored = by(r => r.state === 'scored');
+    const full = scored.filter(s => s.resp[i].score === q.pts).length, partial = scored.filter(s => s.resp[i].score > 0 && s.resp[i].score < q.pts).length;
+    const blank = by(r => r.state === 'unanswered'), pending = by(r => r.state === 'pending').length;
+    return {i, q, n: scored.length + blank.length, full, partial, none: scored.length - full - partial, unanswered: blank.length, blank, pending,
+      options: q.kind === 'mc' ? q.options.map((_, o) => by(r => r.opt === o)) : Array.from({length: q.pts + 1}, (_, v) => scored.filter(s => s.resp[i].score === v))};
+  }
   function data() {
     const E = window.capEvidence;
     let cls = params.get('class') || E.MY_CLASSES[0];
     if (!E.MY_CLASSES.includes(cls)) cls = E.MY_CLASSES[0];
     const pick = (typeof V !== 'undefined' && V.pick) || params.get('form');
-    const admin = (pick && E.adminsFor(E.MY_SCHOOL, cls).find(a => a.form.id === pick && E.stats(a.students, a.form).submitted)) || E.latestWithResults(cls) || E.adminsFor(E.MY_SCHOOL, cls)[0];
+    const admin = (pick && allAdmins(E, cls).find(a => a.form.id === pick && E.stats(a.students, a.form).submitted)) || E.latestWithResults(cls) || E.adminsFor(E.MY_SCHOOL, cls)[0];
     const form = admin.form, rows = admin.students, st = E.stats(rows, form);
-    const qs = form.qs.map((q, i) => ({i, q, ...E.questionStats(rows, form, i)}));
+    const qs = form.qs.map((q, i) => itemStats(rows, q, i));
     return {E, cls, admin, form, rows, st, qs, year: E.yearOf ? E.yearOf(cls) : null};
   }
 
@@ -50,7 +59,7 @@
     const t = TABS.find(x => x[0] === k); if (!t) return;
     tab = k; main.dataset.rxView = 'summary'; delete main.dataset.rxReport;
     if (then && then.startsWith('student:')) V.lfocus = +then.slice(8);
-    if (then && then.startsWith('q:')) { V.qf = +then.slice(2); V.qopen = true; }
+    if (then && then.startsWith('q:')) { V.qf = +then.slice(2); }
     if (then === 'score-next') { const {form} = data(); main.dataset.rxView = k; main.dataset.rxReport = '1'; fire('pick-form:' + form.id); fire('tab:' + t[2]); fire(then); }
     draw();
     root.querySelector(`[data-rx-tab="${k}"]`)?.focus({preventScroll: true});
@@ -70,13 +79,13 @@
     const avg = st.scored ? Math.round(100 * st.avg / form.max) : 0;
     const open = st.ns + st.ip;
     const pendingQ = qs.filter(q => q.pending).sort((a, b) => b.pending - a.pending)[0];
-    const missed = [...qs].sort((a, b) => b.none - a.none || a.i - b.i)[0];
+    const missed = [...qs].sort((a, b) => (b.n - b.full) - (a.n - a.full) || a.i - b.i)[0];
     const pend = st.pending;
     const tiles = [
       tile({solid: true, icon: 'chart', label: 'Class average', value: st.scored ? avg + '%' : 'Not yet', ctx: st.scored ? `of points, ${st.scored} of ${st.assigned} scored` : 'No fully scored work yet', pct: avg, bar: 'progress-inverse', action: 'Review results by question', act: 'questions'}),
       tile({tone: 'tint-green', icon: 'users', label: 'Submitted', value: `${st.submitted} of ${st.assigned}`, ctx: open ? `${open} not submitted` : 'Everyone submitted', pct: Math.round(100 * st.submitted / st.assigned), bar: 'progress-success', action: open ? `Remind ${open} learner${open === 1 ? '' : 's'}` : 'View learners', act: open ? 'remind' : 'learners'}),
       tile({tone: 'tint-orange', icon: 'clock', label: 'Awaiting scoring', value: pend ? `${pend} response${pend === 1 ? '' : 's'}` : 'All scored', ctx: pendingQ ? `Q${pendingQ.i + 1} written` : 'Nothing to score', pct: st.submitted ? Math.round(100 * st.scored / st.submitted) : 0, bar: 'progress-warning', action: pend ? 'Score now' : 'View scored work', act: pend ? 'score' : 'learners'}),
-      tile({tone: 'tint-red', icon: 'target', label: 'Most missed question', value: missed && missed.none ? `Q${missed.i + 1}` : 'None', ctx: missed && missed.none ? `${missed.none} of ${missed.n} incorrect` : 'No incorrect answers yet', pct: missed && missed.n ? Math.round(100 * missed.none / missed.n) : 0, bar: 'progress-destructive', action: missed && missed.none ? `Plan a reteach for Q${missed.i + 1}` : 'Review questions', act: missed && missed.none ? 'plan:' + missed.i : 'questions'})
+      tile({tone: 'tint-red', icon: 'target', label: 'Most missed question', value: missed && missed.none ? `Q${missed.i + 1}` : 'None', ctx: missed && missed.none ? `${missed.full} of ${missed.n} correct` : 'No incorrect answers yet', pct: missed && missed.n ? Math.round(100 * (missed.n - missed.full) / missed.n) : 0, bar: 'progress-destructive', action: missed && missed.none ? `Plan a reteach for Q${missed.i + 1}` : 'Review questions', act: missed && missed.none ? 'plan:' + missed.i : 'questions'})
     ].join('');
 
     /* Assessment activity: submissions per month for the class (participation only). */
@@ -128,7 +137,7 @@
     const list = showAll ? rows : rows.slice(0, 6);
     const learners = `<section class="rx-learners" aria-labelledby="rx-lrn-title">
       <div class="rx-card-head"><h2 class="text-body-base font-semibold" id="rx-lrn-title">Learners <span class="badge badge-secondary">${rows.length}</span></h2>
-        <span class="rx-head-actions"><button type="button" class="btn btn-ghost" data-rx-act="learners">Create group${svg(I.plus)}</button>
+        <span class="rx-head-actions"><button type="button" class="btn btn-ghost" data-rx-act="pick">Create group${svg(I.plus)}</button>
         <button type="button" class="btn btn-ghost" data-rx-act="all" aria-expanded="${showAll}">${showAll ? 'Show fewer' : 'Show all ' + rows.length}${svg(I.arrow)}</button></span></div>
       <div class="table-wrap"><table class="table rx-table"><thead><tr><th scope="col">Learner</th><th scope="col">Points</th><th scope="col">Incorrect</th><th scope="col">Unanswered</th><th scope="col">Status</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead>
       <tbody>${list.map(s => {
@@ -136,7 +145,7 @@
         const wrong = done ? s.resp.map((r, i) => r.state === 'scored' && r.score === 0 ? i : -1).filter(i => i >= 0) : [];
         const blank = done ? s.resp.map((r, i) => r.state === 'unanswered' ? i : -1).filter(i => i >= 0) : [];
         const pts = done ? d.E.total(s) + ' / ' + form.max : '–';
-        return `<tr class="row-link" data-rx-student="${s.idx}"><th scope="row"><span class="rx-learner"><span class="avatar avatar-lg rx-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${s.idx % 5};--portrait-row:${Math.floor(s.idx / 5) % 2}"></span><span class="text-body-base">${esc(s.name)}</span></span></th>
+        return `<tr class="row-link" data-rx-student="${s.idx}"><th scope="row"><span class="rx-learner"><span class="avatar avatar-lg rx-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${(s.pic ?? s.idx) % 5};--portrait-row:${Math.floor((s.pic ?? s.idx) / 5) % 2}"></span><span class="text-body-base">${esc(s.name)}</span></span></th>
           <td class="font-semibold">${pts}${s.status === 'aw' ? ' <span class="text-body-small text-muted-foreground">so far</span>' : ''}</td><td>${done ? qn(wrong) : '–'}</td><td>${done ? qn(blank) : '–'}</td><td>${statusBadge(s)}</td>
           <td><button type="button" class="btn btn-ghost btn-icon btn-sm" data-rx-student="${s.idx}" aria-label="Open ${esc(s.name)}">${svg(I.arrow)}</button></td></tr>`;
       }).join('')}</tbody></table></div></section>`;
@@ -148,8 +157,8 @@
      Learners = item-by-learner response grid; Items = who answered what; Evidence by standard = a calm list;
      History = each assessment on its own. Three drill-down pages open from them: one learner's work, Score responses
      (names hidden) and Plan next steps (temporary groups built from responses). Same data and rules as the Summary. */
-  const V = {lf: 'all', lsel: new Set(), lsort: 'name', lonly: false, lfocus: null, lq: null, lall: false, lterm: '', qs: 'order', qf: null, qterm: '', qall: false, qview: false,
-    sf: undefined, ht: 'all', hterm: '', hsel: null, page: null, back: null, si: 0, hide: true, pick0: null, gsel: null, gextra: null, gout: {}, gdis: new Set(), dis: new Set(), notes: {}, fb: {}};
+  const V = {lf: 'all', lsel: new Set(), lsort: 'points', lonly: false, lpick: false, lwhy: '', lfocus: null, lq: null, lall: false, lterm: '', qf: null, qall: false,
+    ssort: 'code', ht: 'all', hterm: '', hsel: null, hspan: 3, hall: false, page: null, back: null, si: 0, hide: true, pick0: null, gsel: null, gextra: null, gout: {}, gdis: new Set(), dis: new Set(), notes: {}, fb: {}};
   const IC = {
     check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>', dash: '<path d="M5 12h14"/>',
     back: '<path d="m15 18-6-6 6-6"/>', chev: '<path d="m6 9 6 6 6-6"/>', left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>',
@@ -159,7 +168,7 @@
     search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'
   };
   const hm = m => m == null ? '' : String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
-  const face = (s, size = 'avatar-lg') => `<span class="avatar ${size} rx-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${s.idx % 5};--portrait-row:${Math.floor(s.idx / 5) % 2}"></span>`;
+  const face = (s, size = 'avatar-lg') => `<span class="avatar ${size} rx-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${(s.pic ?? s.idx) % 5};--portrait-row:${Math.floor((s.pic ?? s.idx) / 5) % 2}"></span>`;
   const faces = (list, n = list.length) => list.length ? `<span class="rx2-faces">${list.slice(0, 4).map(s => face(s, 'avatar-sm')).join('')}${n > Math.min(4, list.length) ? `<span class="text-body-small text-muted-foreground">+${n - Math.min(4, list.length)}</span>` : ''}</span>` : '';
   const pill = (attr, on, label, n) => `<button type="button" class="btn btn-pill ${on ? '' : 'btn-secondary'}" ${attr} aria-pressed="${on}">${esc(label)}${n == null ? '' : ` <span class="rx-count">${n}</span>`}</button>`;
   const searchBox = (id, ph, val) => `<div class="search rx-search" role="search">${svg(IC.search, 'search-icon')}<input class="input search-input" type="search" id="${id}" data-rx-search="${id}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" value="${esc(val)}"></div>`;
@@ -178,44 +187,59 @@
   const answerText = (q, r) => !r || r.state === 'unattempted' ? 'Not submitted' : r.state === 'unanswered' ? 'No answer' : q.kind === 'mc' ? `${'ABCDE'[r.opt]}, ${q.options[r.opt].t}` : r.state === 'pending' ? 'Written response' : `Written response, ${pts(r.score)}`;
   const legend = () => `<ul class="rx2-legend text-body-small" aria-label="Key">${['correct', 'partial', 'wrong', 'blank', 'pending'].map(k => `<li>${cell(k, STATE[k])}${STATE[k]}</li>`).join('')}</ul>`;
 
-  /* ---------- 1. Learners: item-by-learner response grid ---------- */
+  /* ---------- 1. Learners: one card per learner, fewest points first ---------- */
+  /* 21 Dec (designer mock-up results-learners-cards-v2): a class strip with the status filters, then cards with the points,
+     one bar per item, what was missed and one factual line. The order is a plain sort on points, not a label. */
+  const PAGE_N = 9;
+  const andList = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+  const patternLine = (d, s) => {
+    const {form} = d, st = s.resp.map((r, i) => cellState(r, form.qs[i])), qn = k => st.map((x, i) => x === k ? 'Q' + (i + 1) : '').filter(Boolean);
+    const blank = qn('blank'), pend = qn('pending');
+    if (blank.length > 1) return `Left ${andList(blank)} blank${s.time ? `, finished in ${s.time} min` : ''}`;
+    if (pend.length) return `${andList(pend)} written ${pend.length === 1 ? 'answer needs' : 'answers need'} your score`;
+    if (s.note && form.id === 'nl') return s.note;
+    const by = {}; st.forEach((x, i) => { if (x === 'wrong' || x === 'blank') (by[form.qs[i].std] ||= []).push('Q' + (i + 1)); });
+    const top = Object.entries(by).sort((a, b) => b[1].length - a[1].length)[0];
+    return top ? `${d.E.STANDARDS[top[0]] || top[0]} (${top[1].join(', ')})` : 'Every item correct';
+  };
   function learnersTab(d) {
-    const {E, form, rows, st, qs} = d;
+    const {E, form, rows, st} = d;
     const groups = {all: rows, sc: rows.filter(s => s.status === 'sc'), aw: rows.filter(s => s.status === 'aw'), ns: rows.filter(s => !done(s))};
     const term = V.lterm.trim().toLowerCase();
-    const order = {name: (a, b) => a.name.localeCompare(b.name), points: (a, b) => (done(b) ? E.total(b) : -1) - (done(a) ? E.total(a) : -1) || a.name.localeCompare(b.name), status: (a, b) => 'aw sc ip ns'.indexOf(a.status) - 'aw sc ip ns'.indexOf(b.status) || a.name.localeCompare(b.name)};
-    let list = groups[V.lf].filter(s => !term || s.name.toLowerCase().includes(term)).sort(order[V.lsort]);
-    if (V.lonly) list = list.filter(s => V.lsel.has(s.idx));
-    const shown = V.lall ? list : list.slice(0, 8);
-    const sel = rows.filter(s => V.lsel.has(s.idx));
-    const avg = st.scored ? Math.round(100 * st.avg / form.max) : null, open = st.ns + st.ip;
-    const sortLabel = {name: 'Name A–Z', points: 'Points earned', status: 'Status'}[V.lsort];
-    const head = qs.map(x => `<th scope="col" class="rx2-qcol${x.i === V.qf ? ' is-on' : ''}"><button type="button" class="rx2-qhead" data-rx-act="q:${x.i}" aria-label="Open Q${x.i + 1} in Items"><span class="text-body-small font-semibold">Q${x.i + 1}</span><span class="text-body-small text-muted-foreground">${x.q.pts > 1 ? pts(x.q.pts) : x.n ? Math.round(100 * x.full / x.n) + '%' : '–'}</span></button></th>`).join('');
-    const body = shown.map(s => {
-      const on = V.lsel.has(s.idx), p = done(s) ? E.total(s) : null, pend = s.resp.reduce((t, r, i) => t + (r.state === 'pending' ? form.qs[i].pts : 0), 0);
-      const sub = s.submittedAt != null ? `Submitted ${shortDate(form.date)}, ${hm(s.submittedAt)}` : s.status === 'ip' ? 'In progress' : 'Not started';
-      const cells = done(s) ? s.resp.map((r, i) => { const k = cellState(r, form.qs[i]); return `<td class="rx2-qcol${i === V.qf ? ' is-on' : ''}">${cell(k, `${s.name}, Q${i + 1}: ${STATE[k]}`, `data-rx-cell="${s.idx}:${i}"`)}</td>`; }).join('')
-        : `<td colspan="${form.qs.length}"><span class="rx2-inline"><span class="badge badge-secondary">${s.status === 'ip' ? 'In progress' : 'Not started'}</span><button type="button" class="btn btn-link text-body-small rx2-link" data-rx-act="remind">Send reminder</button></span></td>`;
-      return `<tr class="${on ? 'is-current' : ''}">
-        <td class="rx-check"><input type="checkbox" class="checkbox" data-rx-pick="${s.idx}" aria-label="Select ${esc(s.name)}"${on ? ' checked' : ''}></td>
-        <th scope="row"><button type="button" class="rx2-who" data-rx-learner="${s.idx}">${face(s)}<span class="rx-learner-copy"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(sub)}</span></span></button></th>
-        <td class="rx2-nowrap">${p == null ? '<span class="text-muted-foreground">–</span>' : `<span class="text-body-base"><strong class="font-semibold">${p}</strong> <span class="text-muted-foreground">/ ${form.max}</span></span>${pend ? `<span class="text-body-small rx2-warn">+ up to ${pend} pending</span>` : ''}`}</td>
-        ${cells}<td class="rx2-fill"></td><td class="rx2-nowrap text-muted-foreground rx2-right">${s.time ? s.time + ' min' : '–'}</td></tr>`;
-    }).join('');
-    return `<section class="card rx2-strip" aria-label="Class results"><div class="card-content">
-        <dl class="rx2-kpis"><div><dt class="text-body-small text-muted-foreground">Average</dt><dd><strong class="text-heading font-semibold">${avg == null ? '–' : avg + '%'}</strong> <span class="text-body-base text-muted-foreground">of points</span></dd></div>
-          <div><dt class="text-body-small text-muted-foreground">Median</dt><dd><strong class="text-heading font-semibold">${st.median ?? '–'}</strong> <span class="text-body-base text-muted-foreground">of ${form.max}</span></dd></div>
+    const order = {points: (a, b) => E.total(a) - E.total(b) || a.idx - b.idx, name: (a, b) => a.name.localeCompare(b.name), status: (a, b) => 'aw sc ip ns'.indexOf(a.status) - 'aw sc ip ns'.indexOf(b.status) || a.name.localeCompare(b.name)};
+    const sortLabel = {points: 'Fewest points', name: 'Name A–Z', status: 'Status'}[V.lsort];
+    const match = s => (!term || s.name.toLowerCase().includes(term)) && (!V.lonly || V.lsel.has(s.idx));
+    const list = groups[V.lf].filter(s => done(s) && match(s)).sort(order[V.lsort]);
+    const shown = V.lall || V.lonly ? list : list.slice(0, PAGE_N);
+    const sel = rows.filter(s => V.lsel.has(s.idx)), out = groups.ns, choosing = V.lpick || sel.length > 0;
+    const avg = st.scored ? Math.round(100 * st.avg / form.max) : null;
+    const card = s => {
+      const states = s.resp.map((r, i) => cellState(r, form.qs[i])), n = k => states.filter(x => x === k).length;
+      const counts = [[n('wrong'), 'incorrect'], [n('partial'), 'partial'], [n('blank'), 'blank']].filter(x => x[0]);
+      return `<li class="card rx4-lcard${V.lsel.has(s.idx) ? ' card-selected' : ''}"><div class="card-content">
+        <div class="rx4-lhead">${choosing ? `<input type="checkbox" class="checkbox" data-rx-pick="${s.idx}" aria-label="Select ${esc(s.name)}"${V.lsel.has(s.idx) ? ' checked' : ''}>` : ''}${face(s)}<h3 class="text-body-base font-semibold">${esc(s.name)}</h3>${s.status === 'aw' ? '<span class="badge badge-warning">Awaiting scoring</span>' : ''}<p class="rx4-score"><strong class="text-heading font-semibold">${E.total(s)}</strong><span class="text-body-small text-muted-foreground">/${form.max}</span></p></div>
+        <div class="rx4-bars" role="img" aria-label="${esc(states.map((k, i) => `Q${i + 1} ${STATE[k].toLowerCase()}`).join(', '))}">${states.map(k => `<span class="rx4-bar is-${k}"></span>`).join('')}</div>
+        <p class="text-body-small text-muted-foreground rx4-counts">${counts.length ? counts.map(([c, l]) => `<span><strong class="text-body-small font-semibold">${c}</strong> ${l}</span>`).join('') : '<span>No incorrect or blank items</span>'}</p>
+        <p class="text-body-base rx4-line">${esc(patternLine(d, s))}</p>
+        <button type="button" class="btn btn-link text-body-small font-semibold rx4-link" data-rx-learner="${s.idx}" aria-label="Review ${esc(s.name)}'s work">Review work${svg(I.arrow)}</button></div></li>`;
+    };
+    const names = out.map(s => s.name), strip = out.length && !V.lonly && V.lf !== 'sc' && V.lf !== 'aw' ? `<section class="card rx4-missing" aria-label="Not submitted"><div class="card-content">
+        <span class="rx2-faces">${out.slice(0, 4).map(s => face(s, 'avatar-sm')).join('')}</span>
+        <p class="text-body-small"><strong class="text-body-small font-semibold">${esc(names.length > 3 ? names.slice(0, 2).join(', ') + ` and ${names.length - 2} others` : andList(names))}</strong> ${out.length === 1 ? 'has' : 'have'} not submitted. ${out.length === 1 ? 'This learner is' : 'They are'} left out of the average, not counted as zero.${form.closes ? ` Closes ${esc(form.closes)}.` : ''}</p>
+        <button type="button" class="btn btn-ghost" data-rx-lf="${V.lf === 'ns' ? 'all' : 'ns'}">${V.lf === 'ns' ? 'Show all' : 'View'}</button><button type="button" class="btn" data-rx-act="remind">Remind ${out.length} learner${out.length === 1 ? '' : 's'}</button></div></section>` : '';
+    const missingCards = V.lf === 'ns' ? out.filter(match).map(s => `<li class="card rx4-lcard"><div class="card-content"><div class="rx4-lhead">${face(s)}<h3 class="text-body-base font-semibold">${esc(s.name)}</h3><span class="badge badge-secondary">${s.status === 'ip' ? 'In progress' : 'Not started'}</span></div><p class="text-body-small text-muted-foreground">${esc(form.title)}</p></div></li>`).join('') : '';
+    return `<section class="card rx4-strip" aria-label="Class results"><div class="card-content">
+        <dl class="rx2-kpis"><div><dt class="text-body-small text-muted-foreground">Class average</dt><dd><strong class="text-heading font-semibold">${avg == null ? '–' : avg + '%'}</strong> <span class="text-body-small text-muted-foreground">of points</span></dd></div>
+          <div><dt class="text-body-small text-muted-foreground">Median</dt><dd><strong class="text-heading font-semibold">${st.median ?? '–'}</strong> <span class="text-body-small text-muted-foreground">of ${form.max}</span></dd></div>
           <div><dt class="text-body-small text-muted-foreground">Range</dt><dd><strong class="text-heading font-semibold">${st.scored ? `${st.min}–${st.max}` : '–'}</strong></dd></div></dl>
-        <p class="text-body-small text-muted-foreground rx2-note">Based on ${st.scored} of ${st.assigned} learners with fully scored results. ${st.aw} awaiting scoring and ${open} not submitted are left out, not counted as zero.</p></div></section>
-      <section class="card rx-main-card" aria-label="Learners"><div class="card-content">
-        <div class="rx-toolbar"><div class="rx-pills" role="group" aria-label="Filter learners">${pill('data-rx-lf="all"', V.lf === 'all', 'All', rows.length)}${pill('data-rx-lf="sc"', V.lf === 'sc', 'Scored', groups.sc.length)}${pill('data-rx-lf="aw"', V.lf === 'aw', 'Awaiting scoring', groups.aw.length)}${pill('data-rx-lf="ns"', V.lf === 'ns', 'Not submitted', groups.ns.length)}</div>
-          <span class="rx2-tools"><button type="button" class="btn btn-pill btn-outline" data-rx-act="lsort" aria-label="Sort: ${sortLabel}. Change sort">${svg(IC.sort)}Sort: ${sortLabel}</button>${searchBox('rx-lterm', 'Search learners', V.lterm)}</span></div>
-        ${sel.length ? `<div class="rx-selbar" role="status"><p class="text-body-base"><strong class="font-semibold">${sel.length} selected</strong> <span class="rx-selnames">${esc(sel.map(s => s.name).join(', '))}</span></p><button type="button" class="btn btn-ghost" data-rx-act="clear">Clear</button><button type="button" class="btn btn-inverse btn-outline" data-rx-act="compare" aria-pressed="${V.lonly}">${V.lonly ? 'Show everyone' : 'Compare responses'}</button><button type="button" class="btn btn-inverse" data-rx-act="group-sel">${svg(I.plus)}Create group</button></div>` : ''}
-        <div class="table-wrap"><table class="table rx-table rx2-grid"><thead><tr><th scope="col"><span class="sr-only">Select</span></th><th scope="col">Learner</th><th scope="col">Points earned</th>${head}<th class="rx2-fill" aria-hidden="true"></th><th scope="col" class="rx2-right">Time</th></tr></thead>
-          <tbody>${body || `<tr><td colspan="${form.qs.length + 5}" class="text-muted-foreground">No learners match.</td></tr>`}</tbody></table></div>
-        <div class="rx-foot">${legend()}${list.length > 8 ? `<span class="rx2-inline"><span class="text-body-small text-muted-foreground">Showing ${shown.length} of ${list.length}</span><button type="button" class="btn btn-link rx2-link" data-rx-act="lall">${V.lall ? 'Show fewer' : 'Show all'}${svg(I.arrow)}</button></span>` : ''}</div>
-      </div></section>
-      <p class="text-body-small text-muted-foreground">Select a learner to see their work, a cell to open that response, or an item to open it in Items. The % under each item is the share of ${st.scored} fully scored learners who answered it correctly.</p>`;
+        <div class="rx-pills" role="group" aria-label="Filter learners">${pill('data-rx-lf="all"', V.lf === 'all', 'All', rows.length)}${pill('data-rx-lf="sc"', V.lf === 'sc', 'Scored', groups.sc.length)}${pill('data-rx-lf="aw"', V.lf === 'aw', 'Awaiting scoring', groups.aw.length)}${pill('data-rx-lf="ns"', V.lf === 'ns', 'Not submitted', out.length)}</div></div></section>
+      <div class="rx4-sechead"><div class="rx4-sectitle"><h2 class="text-body-base font-semibold">Learners to review</h2><span class="text-body-small text-muted-foreground">${{points: 'Fewest points first', name: 'By first name', status: 'Awaiting scoring first'}[V.lsort]}</span></div>
+        <div class="rx4-tools">${searchBox('rx-lterm', 'Search learners', V.lterm)}<button type="button" class="btn btn-pill btn-outline" data-rx-act="lsort" aria-label="Sort: ${sortLabel}. Change sort">${svg(IC.sort)}Sort: ${sortLabel}</button></div></div>
+      ${choosing ? `<div class="rx-selbar" role="status"><p class="text-body-base"><strong class="font-semibold">${sel.length ? sel.length + ' selected' : 'Choose learners for a group'}</strong> <span class="rx-selnames">${esc(V.lonly && V.lwhy ? V.lwhy : sel.slice(0, 5).map(s => s.name).join(', ') + (sel.length > 5 ? ` and ${sel.length - 5} more` : ''))}</span></p><button type="button" class="btn btn-ghost" data-rx-act="clear">${sel.length ? 'Clear' : 'Cancel'}</button>${sel.length ? `<button type="button" class="btn btn-inverse btn-outline" data-rx-act="compare" aria-pressed="${V.lonly}">${V.lonly ? 'Show everyone' : 'Show only these'}</button><button type="button" class="btn btn-inverse" data-rx-act="group-sel">${svg(I.plus)}Create group</button>` : ''}</div>` : ''}
+      ${shown.length || missingCards ? `<ul class="rx4-lgrid" role="list">${missingCards || shown.map(card).join('')}</ul>` : '<p class="text-body-base text-muted-foreground">No learners match.</p>'}
+      ${shown.length ? `<div class="rx-foot"><ul class="rx4-legend text-body-small text-muted-foreground" aria-label="Key">${['correct', ...(form.qs.some(q => q.pts > 1) ? ['partial'] : []), 'wrong', 'blank', 'pending'].map(k => `<li><span class="rx4-bar is-${k}" aria-hidden="true"></span>${STATE[k]}</li>`).join('')}</ul><p class="text-body-small text-muted-foreground rx4-counts"><span>Each bar is Q1 to Q${form.qs.length}</span><span>Showing ${shown.length} of ${list.length} submitted</span></p></div>` : ''}
+      ${strip}
+      ${list.length > PAGE_N && !V.lonly ? `<button type="button" class="btn btn-ghost rx4-more" data-rx-act="lall" aria-expanded="${V.lall}">${V.lall ? 'Show fewer learners' : `Show all ${list.length} learners`}${svg(I.arrow)}</button>` : ''}`;
   }
 
   /* ---------- 2. One learner's work ---------- */
@@ -232,7 +256,7 @@
     const detail = i => {
       const q = form.qs[i], r = s.resp[i];
       if (q.kind !== 'mc' || r.opt == null) return '';
-      const others = rows.filter(x => x !== s && x.status === 'sc' && x.resp[i].opt === r.opt).length;
+      const others = rows.filter(x => x !== s && done(x) && x.resp[i].opt === r.opt).length;
       return `<div class="card rx2-open"><div class="card-content">
         <ul class="rx2-choices" role="list">${q.options.map((o, oi) => `<li class="rx2-choice${oi === q.key ? ' is-key' : ''}${oi === r.opt ? ' is-picked' : ''}"><span class="rx-letter${oi === q.key ? ' is-ok' : ''}">${'ABCDE'[oi]}</span><span class="text-body-base">${esc(o.t)}</span>${oi === q.key ? '<span class="badge badge-success">Correct answer</span>' : ''}${oi === r.opt && oi !== q.key ? `<span class="badge badge-destructive">${esc(first(s))}'s answer</span>` : ''}</li>`).join('')}</ul>
         ${oi(q, r) && others ? `<p class="text-body-small text-muted-foreground">${others} other learner${others === 1 ? '' : 's'} in ${esc(cls)} also chose ${esc(q.options[r.opt].t)}. <button type="button" class="btn btn-link text-body-small rx2-link" data-rx-act="q:${i}">See them in Items</button></p>` : ''}</div></div>`;
@@ -288,85 +312,90 @@
   }
 
   /* ---------- 3. Items: who answered what ---------- */
+  /* 21 Dec (designer mock-up results-questions-v3): the list on the left, most incorrect first, and the chosen item beside it
+     with a count and the learners for every answer. Counts use every submitted response that has a score. */
+  const Q_N = 10;
+  const typeOf = q => q.type || KIND[q.kind] || q.kind;
+  const missedFirst = (a, b) => (b.n - b.full) - (a.n - a.full) || b.i - a.i;
+  const topWrong = x => x.q.kind === 'mc' ? x.q.options.map((o, oi) => ({o, oi, list: x.options[oi]})).filter(y => y.oi !== x.q.key && y.list.length).sort((a, b) => b.list.length - a.list.length)[0] : null;
   function questionsTab(d) {
-    const {E, admin, form, rows, st, qs} = d;
-    const term = V.qterm.trim().toLowerCase();
-    let list = qs.filter(x => !term || (x.q.prompt + ' ' + x.q.name).toLowerCase().includes(term));
-    if (V.qs === 'incorrect') list = [...list].sort((a, b) => b.none - a.none || a.i - b.i);
-    if (V.qs === 'unanswered') list = [...list].sort((a, b) => b.unanswered - a.unanswered || a.i - b.i);
-    if (V.qs === 'pending') list = list.filter(x => x.pending);
-    const focus = qs[V.qf ?? [...qs].sort((a, b) => b.none - a.none)[0].i];
-    /* 20 Dec (designer): items are full-width cards; the chosen item opens in a sheet from the right. */
-    const shown = list;
+    const {E, admin, form, rows, qs} = d;
+    const sorted = [...qs].sort(missedFirst), focus = qs[V.qf ?? sorted[0].i] || sorted[0];
+    const all = V.qall || sorted.indexOf(focus) >= Q_N, shown = all ? sorted : sorted.slice(0, Q_N);
     const rowsHtml = shown.map(x => {
-      const on = V.qopen && x.i === focus.i;
-      const cap = [`${x.full} correct`, x.partial && `${x.partial} partial`, `${x.none} incorrect`, x.unanswered && `${x.unanswered} blank`, x.pending && `${x.pending} to score`].filter(Boolean);
-      return `<li><button type="button" class="item rx2-qrow rx2-qcard${on ? ' is-on' : ''}" data-rx-qf="${x.i}" aria-haspopup="dialog"><span class="rx-qchip${on ? ' is-on' : ''}">Q${x.i + 1}</span>
-        <span class="item-content"><span class="item-title text-body-base font-semibold">${esc(x.q.name)}</span><span class="item-description text-body-small text-muted-foreground">${meta([x.q.std, KIND[x.q.kind] || x.q.kind, x.q.pts > 1 ? pts(x.q.pts) : ''])}</span></span>
-        <span class="rx2-qbar"><span class="rx-stack" aria-hidden="true">${seg(x.full, 'is-correct')}${seg(x.partial, 'is-partial')}${seg(x.none, 'is-wrong')}${seg(x.unanswered, 'is-blank')}${seg(x.pending, 'is-pending')}</span><span class="text-body-small text-muted-foreground">${meta(cap)}</span></span></button></li>`;
+      const on = x.i === focus.i;
+      return `<li><button type="button" class="rx4-qrow${on ? ' is-on' : ''}" data-rx-qf="${x.i}" aria-pressed="${on}"><span class="rx4-qnum text-body-small font-semibold">Q${x.i + 1}</span>
+        <span class="rx-learner-copy rx4-qname"><span class="text-body-small font-semibold">${esc(x.q.name)}</span><span class="text-body-small text-muted-foreground">${meta([typeOf(x.q), x.q.pts > 1 ? pts(x.q.pts) : '', x.q.std])}</span></span>
+        <span class="rx4-qstat"><span class="rx4-track" aria-hidden="true"><span style="inline-size:${x.n ? 100 * x.full / x.n : 0}%"></span></span><span class="text-body-small rx4-counts"><span><strong class="text-body-small font-semibold">${x.full} of ${x.n}</strong> <span class="text-muted-foreground">correct</span></span>${x.pending ? `<span class="badge badge-warning">${x.pending} to score</span>` : ''}</span></span></button></li>`;
     }).join('');
-    const q = focus.q, ins = ins4(admin, focus.i)[0];
-    const by = q.kind === 'mc' ? q.options.map((o, oi) => ({k: 'ABCDE'[oi], t: o.t, list: focus.options[oi], ok: oi === q.key, attr: `opt:${oi}`}))
-      : [...focus.options.map((l, v) => ({k: v, t: pts(v), sub: q.rubric ? q.rubric[v].split(':')[0] : '', list: l, ok: v === q.pts, part: v > 0 && v < q.pts, attr: `pts:${v}`}))].reverse();
-    const total = Math.max(1, focus.n);
-    const opts = by.map(o => `<li class="rx2-opt${ins && o.attr === 'opt:' + ins.oi ? ' is-on' : ''}"><span class="rx-letter${o.ok && !V.qview ? ' is-ok' : ''}">${o.k}</span>
-        <span class="rx-learner-copy rx2-optname"><span class="text-body-base font-semibold">${esc(o.t)}</span>${o.ok && !V.qview ? '<span><span class="badge badge-success">Correct answer</span></span>' : o.sub ? `<span class="text-body-small text-muted-foreground">${esc(o.sub)}</span>` : ''}</span>
-        <span class="rx-optbar rx2-grow"><span class="${o.ok ? 'is-correct' : o.part ? 'is-soft' : 'rx2-wrongbar'}${ins && o.attr === 'opt:' + ins.oi ? ' is-strong' : ''}" style="inline-size:${Math.round(100 * o.list.length / total)}%"></span></span>
-        <strong class="text-body-base font-semibold rx2-num">${o.list.length}</strong><span class="rx2-facecol">${faces(o.list)}</span>
-        <span class="rx2-selcol">${o.list.length && !o.ok ? `<button type="button" class="btn btn-link rx2-link" data-rx-selq="${focus.i}:${o.attr}">Select ${o.list.length}</button>` : ''}</span></li>`).join('');
-    const at = qs.indexOf(focus);
-    const panel = `<section class="card rx2-qdetail" aria-label="Q${focus.i + 1}"><div class="card-content">
-        <div class="rx-side-head"><button type="button" class="btn btn-ghost btn-icon btn-sm" data-rx-act="sheetclose" aria-label="Close">${svg(IC.x || '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button><span class="rx2-inline"><span class="badge badge-theme-light">${meta([`Q${focus.i + 1}`, KIND[q.kind] || q.kind, pts(q.pts)])}</span><span class="badge badge-secondary">${esc(q.std)}</span></span>
-          <span class="rx2-inline"><button type="button" class="btn btn-outline btn-pill btn-sm" data-rx-act="qview" aria-pressed="${V.qview}">${svg(IC.eye)}Learner view</button><button type="button" class="btn btn-outline btn-icon btn-pill btn-sm" data-rx-qf="${Math.max(0, at - 1)}" aria-label="Previous item"${at ? '' : ' disabled'}>${svg(IC.left)}</button><button type="button" class="btn btn-outline btn-icon btn-pill btn-sm" data-rx-qf="${Math.min(qs.length - 1, at + 1)}" aria-label="Next item"${at < qs.length - 1 ? '' : ' disabled'}>${svg(IC.right)}</button></span></div>
-        <h2 class="text-heading font-semibold">${esc(q.prompt)}</h2>
-        <dl class="rx2-qstats"><div><dd><strong class="text-heading font-semibold">${focus.full}</strong> <span class="text-body-base text-muted-foreground">of ${focus.n} correct</span></dd></div><div><dd><strong class="text-heading font-semibold">${focus.none + focus.partial}</strong> <span class="text-body-base text-muted-foreground">${focus.partial ? 'partly or not correct' : 'incorrect'}</span></dd></div><div><dd><strong class="text-heading font-semibold">${focus.unanswered}</strong> <span class="text-body-base text-muted-foreground">unanswered</span></dd></div>${focus.pending ? `<div><dd><strong class="text-heading font-semibold">${focus.pending}</strong> <span class="text-body-base text-muted-foreground">to score</span></dd></div>` : ''}</dl>
-        <h3 class="text-body-base font-semibold">Who answered what</h3>
-        <ul class="rx2-opts" role="list">${opts}</ul>
-        ${ins ? `<div class="rx-insight"><span class="icon-chip ovx-chip" aria-hidden="true">${svg(IC.bulb)}</span><div class="rx2-grow"><p class="text-body-base font-semibold">${ins.students.length} learners chose ${esc(q.options[ins.oi].t)} instead of ${esc(q.options[q.key].t)}</p><p class="text-body-base">${esc(ins.interpretation)}</p>
-          <span class="rx-head-actions"><button type="button" class="btn btn-link rx2-link" data-rx-selq="${focus.i}:opt:${ins.oi}">Show me where${svg(I.arrow)}</button><button type="button" class="btn btn-link rx2-link" data-rx-plan="${esc(ins.id)}">Suggested activity</button><button type="button" class="btn btn-link" data-rx-act="dis:${esc(ins.id)}">Dismiss</button></span></div></div>` : ''}
-        <div class="rx2-foot"><p class="text-body-small text-muted-foreground">${meta([`${focus.n} scored responses`, focus.pending ? `${focus.pending} awaiting scoring` : (q.kind === 'mc' ? 'all scored automatically' : 'scored with a rubric'), admin.version])}</p>
-          <span class="rx-head-actions"><button type="button" class="btn btn-outline btn-lg" data-rx-selq="${focus.i}:wrong">Review ${focus.n - focus.full} responses</button>${ins ? `<button type="button" class="btn btn-lg" data-rx-plan="${esc(ins.id)}">${svg(I.users)}Group the ${ins.students.length} who chose ${'ABCDE'[ins.oi]}</button>` : focus.pending ? `<button type="button" class="btn btn-lg" data-rx-act="score">Score ${focus.pending} responses${svg(I.arrow)}</button>` : `<button type="button" class="btn btn-lg" data-rx-selq="${focus.i}:wrong">${svg(I.users)}Group learners who missed it</button>`}</span></div>
-      </div></section>`;
-    return `<div class="rx2-qfull">
-      <section class="card rx-main-card" aria-label="Items"><div class="card-content">
-        <div class="rx-pills" role="group" aria-label="Sort items">${pill('data-rx-qs="order"', V.qs === 'order', 'In order')}${pill('data-rx-qs="incorrect"', V.qs === 'incorrect', 'Most incorrect')}${pill('data-rx-qs="unanswered"', V.qs === 'unanswered', 'Most unanswered')}${pill('data-rx-qs="pending"', V.qs === 'pending', 'To score', qs.filter(x => x.pending).length)}</div>
-        <ul class="rx2-qgrid" role="list">${rowsHtml || '<li class="text-body-base text-muted-foreground">No items match.</li>'}</ul>
-        <ul class="rx2-legend text-body-small" aria-label="Key"><li><span class="rx2-sw is-correct"></span>Correct</li><li><span class="rx2-sw is-wrong"></span>Incorrect</li><li><span class="rx2-sw is-blank"></span>Blank</li></ul>
-      </div></section>${V.qopen ? sheet(panel, 'Q' + (focus.i + 1)) : ''}</div>`;
+    const q = focus.q, ins = ins4(admin, focus.i)[0], wrong = topWrong(focus), n = Math.max(1, focus.n);
+    const answers = q.kind === 'mc' ? q.options.map((o, oi) => ({k: 'ABCDE'[oi], t: o.t, list: focus.options[oi], ok: oi === q.key}))
+      : focus.options.map((l, v) => ({k: v, t: `${pts(v)}${q.rubric ? ', ' + q.rubric[v].split(':')[0].toLowerCase() : ''}`, list: l, ok: v === q.pts})).reverse();
+    if (focus.unanswered) answers.push({k: q.kind === 'mc' ? 'ABCDE'[q.options.length] : '–', t: 'Left blank', list: focus.blank});
+    if (focus.pending) answers.push({k: '?', t: 'Awaiting scoring', list: rows.filter(s => s.resp[focus.i].state === 'pending'), wait: true});
+    const top = [...answers].filter(a => !a.wait).sort((a, b) => b.list.length - a.list.length)[0];
+    const optRow = a => `<li class="rx4-opt"><div class="rx4-opthead"><span class="rx4-letter text-body-small font-semibold${a.ok ? ' is-ok' : ''}">${a.k}</span><span class="text-body-small font-semibold">${esc(a.t)}</span>${a.ok ? '<span class="badge badge-theme-light">Correct</span>' : ''}<strong class="text-body-small font-semibold rx4-n">${a.list.length}<span class="sr-only"> learners</span></strong></div>
+        <span class="rx4-track${a.ok ? '' : ' is-soft'}" aria-hidden="true"><span style="inline-size:${100 * a.list.length / (n + focus.pending)}%"></span></span>
+        ${a.list.length ? `<span class="rx2-faces" title="${esc(a.list.map(s => s.name).join(', '))}">${a.list.slice(0, 5).map(s => face(s, 'avatar-sm')).join('')}${a.list.length > 5 ? `<span class="text-body-small text-muted-foreground">+${a.list.length - 5}</span>` : ''}</span><span class="sr-only">${esc(a.list.map(s => s.name).join(', '))}</span>` : ''}</li>`;
+    const line = q.line ? `<div class="rx4-line-box" role="img" aria-label="${esc(`Number line from 0 to ${q.line.max}. ` + q.options.map((o, i) => `${'ABCDE'[i]}: ${o.t}, ${focus.options[i].length} learners`).join('. '))}"><div class="rx4-axis" aria-hidden="true">${Array.from({length: q.line.max + 1}, (_, v) => `<span class="rx4-tick" style="--x:${100 * v / q.line.max}%"><span class="text-body-small">${v}</span></span>`).join('')}${q.options.map((o, i) => `<span class="rx4-flag text-body-small font-semibold${i === q.key ? ' is-ok' : ''}" style="--x:${100 * q.line.at[i] / q.line.max}%"><span>${'ABCDE'[i]}</span><span>${focus.options[i].length}</span></span>`).join('')}</div></div>` : '';
+    const note = focus.pending && !wrong ? {b: `${focus.pending} written ${focus.pending === 1 ? 'answer needs' : 'answers need'} your score.`, t: 'They are left out of the counts above until you score them.', act: `<button type="button" class="btn" data-rx-act="score">Score ${focus.pending} responses</button>`, see: false}
+      : wrong ? {b: `${wrong.list.length} learner${wrong.list.length === 1 ? '' : 's'} chose ${wrong.o.t}.`, t: `${ins && ins.oi === wrong.oi ? ins.interpretation.replace(/Some students/g, 'Some learners').replace(/these students/g, 'these learners') + ' ' : ''}Check their work before deciding.`, see: true,
+        act: ins && ins.oi === wrong.oi && ins.students.length === wrong.list.length ? `<button type="button" class="btn" data-rx-plan="${esc(ins.id)}">Group these ${wrong.list.length}</button>` : `<button type="button" class="btn" data-rx-groupopt="${focus.i}:${wrong.oi}">Group ${wrong.list.length === 1 ? 'this learner' : 'these ' + wrong.list.length}</button>`} : null;
+    if (note && q.line && wrong) note.b = `${wrong.list.length} learners ${wrong.o.t.replace(/^(\S+) placed/, 'placed $1')}.`;
+    return `<div class="rx4-qsplit">
+      <section class="card rx4-qlist" aria-label="Items"><div class="card-content"><ul class="rx4-qrows" role="list">${rowsHtml}</ul>
+        <div class="rx4-qfoot text-body-small text-muted-foreground"><p class="text-body-small rx4-counts"><span>Most incorrect first</span><span>Showing ${shown.length} of ${qs.length}</span></p>${qs.length > Q_N && sorted.indexOf(focus) < Q_N ? `<button type="button" class="btn btn-link text-body-small font-semibold rx4-link" data-rx-act="qall" aria-expanded="${all}">${all ? 'Show fewer' : 'Show all'}</button>` : ''}</div></div></section>
+      <section class="card rx4-qdetail" aria-labelledby="rx4-q-title"><div class="card-content">
+        <div class="rx4-qtop"><p class="text-body-small font-semibold">${meta([`Q${focus.i + 1}`, typeOf(q), q.std, pts(q.pts)])}</p><a class="btn btn-link text-body-small font-semibold rx4-link" href="CAP-T12-QuestionLibrary.dc.html">Open in Item Library${svg(I.up)}</a></div>
+        <div class="rx4-qtitle"><h2 class="text-heading font-semibold" id="rx4-q-title">${esc(q.prompt)}</h2><p class="text-body-small text-muted-foreground">Answered by ${focus.n + focus.pending - focus.unanswered} of ${focus.n + focus.pending} who submitted.${focus.unanswered ? ` ${focus.unanswered} left it blank.` : ''}${focus.pending ? ` ${focus.pending} to score.` : ''}</p></div>
+        ${line}
+        <dl class="rx2-kpis rx4-kpis"><div><dt class="text-body-small text-muted-foreground">Correct</dt><dd><strong class="text-heading font-semibold">${focus.full}</strong> <span class="text-body-small text-muted-foreground">of ${focus.n}</span></dd></div>${top && q.kind === 'mc' ? `<div><dt class="text-body-small text-muted-foreground">Most chosen</dt><dd><strong class="text-heading font-semibold">${top.k}</strong> <span class="text-body-small text-muted-foreground">${top.list.length} learners</span></dd></div>` : ''}<div><dt class="text-body-small text-muted-foreground">Blank</dt><dd><strong class="text-heading font-semibold">${focus.unanswered}</strong></dd></div></dl>
+        <ul class="rx4-opts" role="list" aria-label="Who answered what">${answers.map(optRow).join('')}</ul>
+        ${note ? `<div class="rx4-note"><p class="text-body-small"><strong class="text-body-small font-semibold">${esc(note.b)}</strong> ${esc(note.t)}</p><span class="rx4-noteacts">${note.see ? `<button type="button" class="btn btn-link text-body-small font-semibold rx4-link" data-rx-selq="${focus.i}:opt:${wrong.oi}">See responses</button>` : ''}${note.act}</span></div>` : ''}
+      </div></section></div>`;
   }
   /* 20 Dec (designer): a sheet from the right with rounded corners, for an item or a standard. */
   function sheet(inner, label) { return `<div class="rx2-scrim" data-rx-act="sheetclose" aria-hidden="true"></div><div class="rx2-sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}">${inner}</div>`; }
 
   /* ---------- 4. Evidence by standard ---------- */
+  /* 21 Dec (designer mock-up results-evidence-v3): three facts, then one row per standard in code order. Points cover every
+     scored answer from learners who submitted; blank and unscored answers are named, never counted as zero. */
+  function standardRows(d) {
+    const {form, rows, qs, E} = d, sub = rows.filter(done);
+    return form.stds.map(code => {
+      const ids = form.qs.map((q, i) => q.std === code ? i : -1).filter(i => i >= 0), cells = sub.flatMap(s => ids.map(i => ({s, i, r: s.resp[i]})));
+      const counted = cells.filter(c => c.r.state === 'scored');
+      return {code, label: E.STANDARDS[code] || code, ids, questions: ids.length, earned: counted.reduce((t, c) => t + (c.r.score || 0), 0), possible: counted.reduce((t, c) => t + form.qs[c.i].pts, 0),
+        unanswered: cells.filter(c => c.r.state === 'unanswered').length, pending: cells.filter(c => c.r.state === 'pending').length, students: new Set(cells.filter(c => c.r.state !== 'unanswered').map(c => c.s.idx)).size, shared: ids.some(i => form.qs[i].shared), qs: ids.map(i => qs[i])};
+    });
+  }
+  function standardSheet(d, s) {
+    const {admin} = d, pct = s.possible ? Math.round(100 * s.earned / s.possible) : 0;
+    const w = [...s.qs].sort((a, b) => (a.n ? a.full / a.n : 1) - (b.n ? b.full / b.n : 1))[0];
+    const others = s.qs.filter(x => x !== w && x.n && x.full / x.n >= .6).map(x => 'Q' + (x.i + 1)), wrongN = w.n - w.full, tw = topWrong(w);
+    return `<section class="card rx2-stdsheet" aria-label="${esc(s.code)}"><div class="card-content"><div class="rx-side-head"><span class="rx2-inline"><span class="badge badge-theme-light">${esc(s.code)}</span><span class="text-body-base text-muted-foreground">${meta([`${s.earned} of ${s.possible} points`, `${pct}% earned`, `${s.students} learners`])}</span></span><button type="button" class="btn btn-ghost btn-icon btn-sm" data-rx-act="sheetclose" aria-label="Close">${svg(IC.x)}</button></div><h2 class="text-heading font-semibold">${esc(s.label)}</h2>
+      <div class="rx2-stdmore"><ul class="rx2-stdqs" role="list">${s.qs.map(x => { const bad = x.n - x.full - x.partial - x.unanswered; return `<li><span class="text-body-base font-semibold rx2-qn">Q${x.i + 1}</span><span class="text-body-base rx2-stdname">${esc(x.q.name)}</span><span class="rx4-track rx2-grow" aria-hidden="true"><span style="inline-size:${x.n ? 100 * x.full / x.n : 0}%"></span></span><span class="text-body-small text-muted-foreground rx2-nowrap">${meta([`${x.full} correct`, x.partial ? `${x.partial} partial` : '', `${bad} incorrect`, x.unanswered ? `${x.unanswered} blank` : '', x.pending ? `${x.pending} to score` : ''])}</span></li>`; }).join('')}</ul>
+        <div class="card rx2-obs"><div class="card-content"><div class="rx-insight-title"><span class="icon-chip tint-accent-1" aria-hidden="true">${svg(IC.bulb)}</span><p class="text-body-base font-semibold">Most missed points here came from Q${w.i + 1}</p></div>
+          <p class="text-body-base">${tw ? `${tw.list.length} of ${w.n} learners chose ${esc(tw.o.t)} instead of ${esc(w.q.options[w.q.key].t)} on Q${w.i + 1}` : `${wrongN} of ${w.n} learners did not get Q${w.i + 1} fully correct`}${others.length ? `, while ${andList(others)} ${others.length === 1 ? 'was' : 'were'} mostly answered correctly` : ''}.${s.shared ? ' These items share one number line, so their responses are related.' : ''}</p>
+          <span class="rx-head-actions"><button type="button" class="btn btn-link rx2-link" data-rx-act="q:${w.i}">Open Q${w.i + 1}${svg(I.arrow)}</button>${wrongN ? `<button type="button" class="btn btn-link rx2-link" data-rx-selq="${w.i}:wrong">See ${wrongN} learners</button>` : ''}</span></div></div></div></div></section>`;
+  }
   function standardsTab(d) {
-    const {E, admin, form, rows, st, qs} = d;
-    const list = E.standardStats(rows, form); V.sheetHtml = '';
-    const openCode = V.sf === undefined ? list[0]?.code : V.sf;
-    const worstOf = s => s.ids.map(i => qs[i]).sort((a, b) => (a.n ? a.full / a.n : 1) - (b.n ? b.full / b.n : 1))[0];
-    const row = s => {
-      const pct = s.possible ? Math.round(100 * s.earned / s.possible) : 0, on = s.code === openCode;
-      const chips = s.ids.map(i => { const x = qs[i]; return `<span class="rx2-qpct"><span class="text-body-small font-semibold">Q${i + 1}</span><span class="text-body-small text-muted-foreground">${x.n ? Math.round(100 * x.full / x.n) + '%' : 'to score'}</span></span>`; }).join('');
-      let more = '';
-      if (V.sopen === s.code) {
-        const w = worstOf(s), others = s.ids.map(i => qs[i]).filter(x => x !== w && x.n && x.full / x.n >= .6).map(x => 'Q' + (x.i + 1));
-        const ins = ins4(admin, w.i)[0], wrong = w.n - w.full;
-        more = `<div class="rx2-stdmore"><ul class="rx2-stdqs" role="list">${s.ids.map(i => { const x = qs[i], bad = x.n - x.full; return `<li><span class="text-body-base font-semibold rx2-qn">Q${i + 1}</span><span class="text-body-base rx2-stdname">${esc(x.q.name)}</span><span class="rx-stack rx2-grow" aria-hidden="true">${seg(x.full, 'is-correct')}${seg(x.partial, 'is-partial')}${seg(bad - x.partial, 'is-wrong')}</span><span class="text-body-small text-muted-foreground rx2-nowrap">${meta([`${x.full} correct`, x.partial ? `${x.partial} partial` : '', `${bad - x.partial} incorrect`])}</span></li>`; }).join('')}</ul>
-          <div class="card rx2-obs"><div class="card-content"><div class="rx-insight-title"><span class="icon-chip tint-accent-1" aria-hidden="true">${svg(IC.bulb)}</span><p class="text-body-base font-semibold">Most missed points here came from Q${w.i + 1}</p></div>
-            <p class="text-body-base">${ins ? `${ins.students.length} of ${w.n} learners chose ${esc(w.q.options[ins.oi].t)} instead of ${esc(w.q.options[w.q.key].t)} on Q${w.i + 1}` : `${wrong} of ${w.n} learners did not get Q${w.i + 1} fully correct`}${others.length ? `, while ${others.join(' and ')} ${others.length === 1 ? 'was' : 'were'} mostly answered correctly` : ''}.${s.shared ? ' These items share one number line, so their responses are related.' : ''}</p>
-            <span class="rx-head-actions"><button type="button" class="btn btn-link rx2-link" data-rx-act="q:${w.i}">Open Q${w.i + 1}${svg(I.arrow)}</button>${wrong ? `<button type="button" class="btn btn-link rx2-link" data-rx-selq="${w.i}:wrong">Group ${wrong} learners</button>` : ''}</span></div></div></div>`;
-      }
-      if (more) V.sheetHtml = `<section class="card rx2-stdsheet" aria-label="${esc(s.code)}"><div class="card-content"><div class="rx-side-head"><span class="rx2-inline"><span class="badge badge-theme-light">${esc(s.code)}</span><span class="text-body-base text-muted-foreground">${meta([`${s.earned} of ${s.possible} points`, `${pct}% earned`, `${s.students} learners`])}</span></span><button type="button" class="btn btn-ghost btn-icon btn-sm" data-rx-act="sheetclose" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button></div><h2 class="text-heading font-semibold">${esc(s.label)}</h2>${more}</div></section>`;
-      return `<li class="rx2-std rx2-stdcard"><button type="button" class="rx2-std-row" data-rx-sopen="${esc(s.code)}" aria-haspopup="dialog">
-          <span class="rx2-c1"><span class="badge badge-theme-light">${esc(s.code)}</span><span class="text-body-base font-semibold">${esc(s.label)}</span></span>
-          <span class="rx2-c2"><span class="rx2-qpcts">${chips}</span><span class="text-body-small text-muted-foreground">${s.questions} ${s.questions === 1 ? 'item' : 'items'}, % answering correctly</span></span>
-          <span class="rx2-c3 rx-learner-copy"><span class="text-body-base"><strong class="font-semibold">${s.earned} of ${s.possible}</strong> <span class="text-muted-foreground">points</span></span><span class="text-body-small text-muted-foreground">${pct}% of points earned</span></span>
-          <span class="rx2-c4 rx-learner-copy"><span class="text-body-base font-semibold">${s.students} learners</span><span class="text-body-small text-muted-foreground">${meta([`${s.unanswered} unanswered`, s.pending ? `${s.pending} to score` : ''])}</span></span>
-          <span class="rx2-c5">${s.questions <= 2 ? `<span class="rx2-based text-body-small">Based on ${s.questions === 1 ? '1 item' : s.questions + ' items'}</span>` : ''}</span></button></li>`;
-    };
-    return `<section class="card rx2-strip" aria-label="About this view"><div class="card-content rx2-noteline"><span class="icon-chip tint-accent-1" aria-hidden="true">${svg(IC.book)}</span><p class="text-body-base"><strong class="font-semibold">This assessment only.</strong> Points earned on the items tagged to each standard, from ${st.scored} of ${st.assigned} fully scored learners. This is evidence from these items, not a proficiency level. Standards are listed by code.</p></div></section>
-      <section class="card rx-main-card" aria-label="Evidence by standard"><div class="card-content">
-        <ul class="rx2-stds rx2-stdgrid" role="list">${list.map(row).join('')}</ul></div></section>${V.sheetHtml ? sheet(V.sheetHtml, V.sopen) : ''}
-      <p class="text-body-small text-muted-foreground">A short assessment gives limited evidence. Consider it alongside other classroom work, especially for grading or placement decisions.</p>`;
+    const {form, st} = d, list = standardRows(d), linked = form.qs.filter(q => q.std).length;
+    const rowsOut = V.ssort === 'items' ? [...list].sort((a, b) => b.questions - a.questions || a.code.localeCompare(b.code)) : list;
+    const single = list.filter(s => s.questions === 1).map(s => s.code), open = list.find(s => s.code === V.sopen);
+    const fact = (icon, label, value) => `<div class="card rx4-fact"><div class="card-content"><span class="icon-chip rx4-chip" aria-hidden="true">${svg(icon)}</span><div><dt class="text-body-small text-muted-foreground">${label}</dt><dd class="text-heading font-semibold">${value}</dd></div></div></div>`;
+    const row = s => `<tr class="row-link" data-rx-sopen="${esc(s.code)}"><th scope="row"><span class="badge badge-theme-light rx4-code">${esc(s.code)}</span></th>
+        <td><span class="rx-learner-copy"><span class="text-body-base">${esc(s.label)}</span><span class="text-body-small text-muted-foreground">${s.ids.map(i => 'Q' + (i + 1)).join(', ')}</span></span></td>
+        <td><span class="rx-learner-copy"><span class="text-body-small font-semibold">${s.questions} ${s.questions === 1 ? 'item' : 'items'}</span><span class="text-body-small text-muted-foreground">in this assessment</span></span></td>
+        <td><span class="rx-learner-copy"><span class="text-body-small font-semibold">${s.students} learners</span><span class="text-body-small text-muted-foreground">with responses</span></span></td>
+        <td class="rx4-pts"><span class="text-body-small"><strong class="text-body-base font-semibold">${s.earned}</strong> <span class="text-muted-foreground">of ${s.possible} points</span></span><span class="rx4-track" aria-hidden="true"><span style="inline-size:${s.possible ? 100 * s.earned / s.possible : 0}%"></span></span><span class="text-body-small text-muted-foreground rx4-counts">${s.unanswered || s.pending ? `${s.unanswered ? `<span>${s.unanswered} blank</span>` : ''}${s.pending ? `<span class="badge badge-warning">${s.pending} awaiting scoring</span>` : ''}` : '<span>All responses scored</span>'}</span></td>
+        <td><button type="button" class="btn btn-ghost btn-icon btn-sm" data-rx-sopen="${esc(s.code)}" aria-haspopup="dialog" aria-label="Open ${esc(s.code)}">${svg(I.arrow)}</button></td></tr>`;
+    return `<dl class="rx4-facts">${fact(IC.book, 'Standards in this assessment', list.length)}${fact(I.doc, 'Items linked to a standard', `${linked} of ${form.qs.length}`)}${fact(I.clock, 'Responses awaiting scoring', st.pending)}</dl>
+      <div class="rx4-sechead"><div class="rx4-sectitle"><h2 class="text-body-base font-semibold">Evidence by standard</h2><span class="text-body-small text-muted-foreground">Points earned by the ${st.submitted} learners who submitted, ${V.ssort === 'items' ? 'most items first' : 'in code order'}</span></div>
+        <button type="button" class="btn btn-pill btn-outline" data-rx-act="ssort">${svg(IC.sort)}Sort: ${V.ssort === 'items' ? 'Most items' : 'Standard code'}</button></div>
+      <div class="table-wrap"><table class="table rx4-stds"><thead><tr><th scope="col">Standard</th><th scope="col">Description</th><th scope="col">Items</th><th scope="col">Learners</th><th scope="col">Points earned</th><th scope="col"><span class="sr-only">Open</span></th></tr></thead><tbody>${rowsOut.map(row).join('')}</tbody></table></div>
+      ${single.length ? `<div class="rx4-note"><p class="text-body-small"><strong class="text-body-small font-semibold">${esc(andList(single))} ${single.length === 1 ? 'is' : 'are each'} based on 1 item.</strong> One item tells you little on its own. Add a few more if you want a clearer picture.</p><a class="btn btn-link text-body-small font-semibold rx4-link" href="CAP-T12-QuestionLibrary.dc.html">Find items for ${single.length === 1 ? 'this' : 'these'}</a></div>` : ''}
+      <p class="text-body-small text-muted-foreground">Points are shown per standard for this assessment only. Blank and unscored responses are not counted as zero.</p>${open ? sheet(standardSheet(d, open), open.code) : ''}`;
   }
 
   /* ---------- 5. Score responses (names hidden) ---------- */
@@ -449,12 +478,12 @@
     const acts = [[I.users, 'Small-group reteach, 15 min', g.action, 'Open activity', 'act-activity'], [I.doc, 'Gather more evidence', g.followUp ? `Try this follow-up item: “${g.followUp}”` : `Short items on ${g.std} from the Item Library.`, 'Preview items', 'act-items'], [IC.pen, 'Quick check-in', 'Ask each learner to explain their answer out loud or on a whiteboard. Record a note on their page.', 'Add notes', 'act-notes']];
     return `${head}<div class="rx2-plan">
       <div class="rx2-col"><p class="text-body-small text-muted-foreground font-semibold">Suggested from responses</p><ul class="rx2-gcards" role="list">${cards}</ul>
-        <button type="button" class="btn btn-secondary btn-lg rx2-wide rx2-start" data-rx-act="learners">${svg(I.plus)}Start an empty group</button></div>
+        <button type="button" class="btn btn-secondary btn-lg rx2-wide rx2-start" data-rx-act="pick">${svg(I.plus)}Start an empty group</button></div>
       <section class="card rx2-gdetail" aria-labelledby="rx2-g-title">
         <div class="card-content rx2-ghead"><div class="rx-side-head"><div><p class="text-body-small text-muted-foreground">Group</p><h2 class="text-heading font-semibold" id="rx2-g-title">${esc(g.title)}</h2></div><button type="button" class="btn btn-ghost" data-rx-act="gdis">Dismiss group</button></div>
           <p class="text-body-base">${esc(g.text)} <button type="button" class="btn btn-link rx2-link" data-rx-act="q:${g.qi}">Show me where</button></p></div>
         <div class="rx2-gbody">
-          <div class="card-content"><div class="rx-side-head"><h3 class="text-body-base font-semibold">Learners, ${g.members.length}</h3><button type="button" class="btn btn-link rx2-link" data-rx-act="learners">${svg(I.plus)}Add</button></div>
+          <div class="card-content"><div class="rx-side-head"><h3 class="text-body-base font-semibold">Learners, ${g.members.length}</h3><button type="button" class="btn btn-link rx2-link" data-rx-act="pick">${svg(I.plus)}Add</button></div>
             <ul class="rx2-members" role="list">${shown.map(s => `<li>${face(s)}<span class="rx-learner-copy rx2-grow"><span class="text-body-base font-semibold">${esc(s.name)}</span><span class="text-body-small text-muted-foreground">${esc(g.reason(s))}</span></span><button type="button" class="btn btn-ghost btn-icon btn-sm" data-rx-gout="${s.idx}" aria-label="Remove ${esc(s.name)} from this group">${svg(IC.x)}</button></li>`).join('')}</ul>
             ${g.members.length > 5 ? `<button type="button" class="btn btn-link text-body-small" data-rx-act="gall">${V.gall ? 'Show fewer' : `+ ${g.members.length - 5} more, each shows why they're here`}</button>` : ''}</div>
           <div class="card-content"><h3 class="text-body-base font-semibold">What you could do</h3>
@@ -465,39 +494,44 @@
   }
 
   /* ---------- 7. History ---------- */
+  /* 21 Dec (designer mock-up results-history): every assessment for the class by week, with one shown beside the list.
+     Each stands on its own: no trend, comparison or combined score. */
+  const DAYMS = 864e5, dayOf = iso => new Date(iso + 'T12:00:00'), mday = t => t.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+  const weekOf = iso => { const t = dayOf(iso); return new Date(t.getTime() - ((t.getDay() + 6) % 7) * DAYMS); };
+  const NOW = '2026-12-21', H_WEEKS = 3, SPANS = {1: 'Last month', 3: 'Last 3 months'};
   function historyTab(d) {
     const {E, cls, admin: latest} = d;
-    const all = E.adminsFor(E.MY_SCHOOL, cls).filter(a => !a.form.scheduled).map(a => ({a, s: E.stats(a.students, a.form)})).filter(x => x.s.submitted);
-    const types = [...new Set(all.map(x => x.a.form.type))];
-    const term = V.hterm.trim().toLowerCase();
-    const list = all.filter(x => (V.ht === 'all' || x.a.form.type === V.ht) && (!term || x.a.form.title.toLowerCase().includes(term))).sort((x, y) => y.a.form.iso.localeCompare(x.a.form.iso));
+    const since = dayOf(NOW); since.setMonth(since.getMonth() - V.hspan);
+    const all = allAdmins(E, cls).filter(a => !a.form.scheduled && dayOf(a.form.iso) >= since).map(a => ({a, s: E.stats(a.students, a.form)})).filter(x => x.s.submitted).sort((x, y) => y.a.form.iso.localeCompare(x.a.form.iso));
+    const need = all.filter(x => x.s.pending), term = V.hterm.trim().toLowerCase();
+    const list = (V.ht === 'score' ? need : all).filter(x => !term || x.a.form.title.toLowerCase().includes(term));
     const cur = all.find(x => x.a.id === V.hsel) || all.find(x => x.a.id === latest.id) || all[0];
-    const TERMS = [[9, 11, 'Term 4', 'Oct – Dec'], [6, 8, 'Term 3', 'Jul – Sep'], [3, 5, 'Term 2', 'Apr – Jun'], [0, 2, 'Term 1', 'Jan – Mar']];
-    const row = ({a, s}) => {
-      const dt = new Date(a.form.iso + 'T12:00:00'), on = a === cur.a;
-      return `<li><button type="button" class="item rx2-hrow${on ? ' is-on' : ''}" data-rx-hsel="${esc(a.id)}" aria-pressed="${on}">
-        <span class="rx-hdate rx2-hdate${on ? ' is-on' : ''}"><span class="text-body-small font-semibold">${dt.toLocaleDateString('en-US', {month: 'short'}).toUpperCase()}</span><strong class="text-body-base font-semibold">${dt.getDate()}</strong></span>
-        <span class="item-content"><span class="item-title text-body-base font-semibold">${esc(a.form.title)}</span><span class="item-description text-body-small text-muted-foreground">${meta([a.form.type, a.version, `${a.form.qs.length} items`, pts(a.form.max)])}</span></span>
-        <span class="rx-learner-copy rx2-hstat"><span class="text-body-base font-semibold">${s.submitted} of ${s.assigned} submitted</span><span>${s.aw ? '<span class="badge badge-warning">Scoring in progress</span>' : '<span class="badge badge-success">Fully scored</span>'}</span></span>
-        <span class="rx2-go" aria-hidden="true">${svg(I.up)}</span></button></li>`;
-    };
-    const groups = TERMS.map(([lo, hi, t, r]) => ({t, r, items: list.filter(x => { const m = +x.a.form.iso.slice(5, 7) - 1; return m >= lo && m <= hi; })})).filter(g => g.items.length);
-    const {a, s} = cur, peak = Math.max(1, ...s.dist), pct = s.scored ? Math.round(100 * s.avg / a.form.max) : null;
-    const preview = `<section class="card rx2-hprev" aria-labelledby="rx2-h-title"><div class="card-content">
-      <div class="rx-side-head">${s.aw ? '<span class="badge badge-warning">Scoring in progress</span>' : '<span class="badge badge-success">Fully scored</span>'}<span class="text-body-small text-muted-foreground">${meta([shortDate(a.form.date), a.version])}</span></div>
-      <div><h2 class="text-heading font-semibold" id="rx2-h-title">${esc(a.form.title)}</h2><p class="text-body-base text-muted-foreground">${meta([cls, a.form.subject, `${a.form.qs.length} items`, pts(a.form.max), a.rules === 'Scoring rules A' ? 'default scoring rules' : a.rules])}</p></div>
-      <dl class="rx2-facts rx2-facts-4"><div><dt class="text-body-small text-muted-foreground">Assigned</dt><dd><strong class="text-heading font-semibold">${s.assigned}</strong></dd></div><div><dt class="text-body-small text-muted-foreground">Submitted</dt><dd><strong class="text-heading font-semibold">${s.submitted}</strong></dd></div><div><dt class="text-body-small text-muted-foreground">Fully scored</dt><dd><strong class="text-heading font-semibold">${s.scored}</strong></dd></div><div><dt class="text-body-small text-muted-foreground">Not submitted</dt><dd><strong class="text-heading font-semibold">${s.ns + s.ip}</strong></dd></div></dl>
-      <div class="rx-side-head rx2-rule"><h3 class="text-body-base font-semibold">Points earned</h3><span class="text-body-small text-muted-foreground">${s.scored} scored learners</span></div>
-      <div class="rx2-dist" role="img" aria-label="${esc(s.dist.map((n, v) => `${n} learners earned ${v} points`).join(', '))}">${s.dist.map((n, v) => `<span class="rx2-dcol"><span class="text-body-small text-muted-foreground">${n || ''}</span><span class="chart-bar chart-bar-soft rx2-dbar" style="--h:${Math.round(100 * n / peak)}"></span><span class="text-body-small text-muted-foreground">${v}</span></span>`).join('')}</div>
-      <p class="text-body-small text-muted-foreground">Number of learners at each score, 0 to ${a.form.max} points</p>
-      <dl class="rx2-facts rx2-facts-3"><div><dt class="text-body-small text-muted-foreground">Average</dt><dd class="text-body-base font-semibold">${pct == null ? '–' : pct + '% of points'}</dd></div><div><dt class="text-body-small text-muted-foreground">Median</dt><dd class="text-body-base font-semibold">${s.median ?? '–'} of ${a.form.max}</dd></div><div><dt class="text-body-small text-muted-foreground">Range</dt><dd class="text-body-base font-semibold">${s.scored ? `${s.min}–${s.max}` : '–'}</dd></div></dl>
-      <span class="rx2-btns"><button type="button" class="btn btn-lg rx2-grow" data-rx-pickform="${esc(a.form.id)}">Open full results${svg(I.arrow)}</button><button type="button" class="btn btn-outline btn-lg" data-rx-act="export">${svg(I.doc)}Export</button></span>
-    </div></section>`;
-    return `<div class="rx2-hsplit"><section class="card rx-main-card" aria-label="History"><div class="card-content">
-      <div class="rx-toolbar"><div class="rx-pills" role="group" aria-label="Filter by type">${pill('data-rx-ht="all"', V.ht === 'all', 'All types')}${types.map(t => pill(`data-rx-ht="${esc(t)}"`, V.ht === t, t)).join('')}</div>${searchBox('rx-hterm', 'Search assessments', V.hterm)}</div>
-      ${groups.map(g => `<h2 class="rx-term text-body-small font-semibold">${meta([g.t, g.r])}</h2><ul class="item-group rx2-hlist" role="list">${g.items.map(row).join('')}</ul>`).join('') || '<p class="text-body-base text-muted-foreground">No assessments match.</p>'}
-      <p class="text-body-small text-muted-foreground">Each assessment is shown on its own, with the version and scoring rules used when it was delivered. Different assessments are not combined or compared.</p>
-    </div></section>${preview}</div>`;
+    const weeks = []; list.forEach(x => { const w = weekOf(x.a.form.iso), k = w.getTime(); let g = weeks.find(y => y.k === k); if (!g) weeks.push(g = {k, w, items: []}); g.items.push(x); });
+    const shown = V.hall || term || V.ht === 'score' ? weeks : weeks.slice(0, H_WEEKS), last = weekOf(NOW).getTime() - 7 * DAYMS;
+    const wk = g => { const end = new Date(g.k + 4 * DAYMS), range = `${mday(g.w)} – ${end.getMonth() === g.w.getMonth() ? end.getDate() : mday(end)}`; return meta([Math.abs(g.k - last) < DAYMS ? 'Last week' : '', range]); };
+    const pctOf = (a, s) => s.scored ? Math.round(100 * s.avg / a.form.max) + '%' : '–';
+    const row = ({a, s}) => { const on = a === cur.a, t = dayOf(a.form.iso); return `<li><button type="button" class="rx4-hrow${on ? ' is-on' : ''}" data-rx-hsel="${esc(a.id)}" aria-pressed="${on}"><span class="text-body-small font-semibold">${t.toLocaleDateString('en-US', {weekday: 'short'})} ${t.getDate()}</span><span class="text-body-small font-semibold">${esc(a.form.title)}</span><span class="text-body-small text-muted-foreground"><span class="sr-only">Submitted </span>${s.submitted}/${s.assigned}</span><span class="text-body-small font-semibold"><span class="sr-only">Average </span>${pctOf(a, s)}</span><span>${s.pending ? `<span class="badge badge-warning">${s.pending} to score</span>` : '<span class="badge badge-secondary">Scored</span>'}</span></button></li>`; };
+    const spans = `<div class="dropdown"><button type="button" class="btn btn-pill btn-outline" aria-haspopup="menu" aria-expanded="false">${SPANS[V.hspan]}${svg(IC.chev)}</button><div class="menu" role="menu" hidden>${Object.entries(SPANS).map(([k, t]) => `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${+k === V.hspan}" data-rx-hspan="${k}">${t}</button>`).join('')}</div></div>`;
+    let preview = '';
+    if (cur) {
+      const {a, s} = cur, peak = Math.max(1, ...s.dist);
+      preview = `<section class="card rx4-hprev" aria-labelledby="rx4-h-title"><div class="card-content">
+        <div><p class="text-body-small font-semibold">${dayOf(a.form.iso).toLocaleDateString('en-US', {weekday: 'short', month: 'short', day: 'numeric'})}</p><h2 class="text-heading font-semibold" id="rx4-h-title">${esc(a.form.title)}</h2><p class="text-body-small text-muted-foreground">${meta([a.version, `${a.form.qs.length} items`, pts(a.form.max)])}</p></div>
+        <p class="rx4-big"><strong class="text-heading font-semibold">${pctOf(a, s)}</strong> <span class="text-body-small text-muted-foreground">of points, ${s.scored} scored</span></p>
+        <dl class="rx4-boxes"><div><dt class="text-body-small text-muted-foreground">Submitted</dt><dd class="text-body-base font-semibold">${s.submitted} of ${s.assigned}</dd></div><div><dt class="text-body-small text-muted-foreground">Median</dt><dd class="text-body-base font-semibold">${s.median ?? '–'} of ${a.form.max}</dd></div></dl>
+        <div><h3 class="text-body-base font-semibold">Points earned</h3><p class="text-body-small text-muted-foreground">Learners at each score</p></div>
+        <div class="rx4-dist" role="img" aria-label="${esc(s.dist.map((n, v) => `${n} learners earned ${pts(v)}`).join(', '))}">${s.dist.map((n, v) => `<span class="rx4-dcol"><span class="chart-bar chart-bar-current" style="--h:${100 * n / peak}"></span><span class="text-body-small text-muted-foreground">${v}</span></span>`).join('')}</div>
+        ${s.pending ? `<p class="text-body-small rx4-warnbox">${s.pending} written ${s.pending === 1 ? 'answer' : 'answers'} still ${s.pending === 1 ? 'needs' : 'need'} scoring.</p>` : ''}
+        <div class="rx4-hacts"><button type="button" class="btn btn-lg" data-rx-pickform="${esc(a.form.id)}">Open results</button>${s.pending ? `<button type="button" class="btn btn-link text-body-small font-semibold rx4-link" data-rx-scoreform="${esc(a.form.id)}">Score ${s.pending} ${s.pending === 1 ? 'response' : 'responses'}</button>` : ''}</div>
+      </div></section>`;
+    }
+    return `<div class="rx4-hsplit"><section class="card rx4-hlist" aria-label="Assessments"><div class="card-content">
+      <div class="rx4-htools"><div class="rx-pills">${spans}<div class="rx-pills" role="group" aria-label="Filter assessments">${pill('data-rx-ht="all"', V.ht === 'all', 'All', all.length)}${pill('data-rx-ht="score"', V.ht === 'score', 'Needs scoring', need.length)}</div></div>${searchBox('rx-hterm', 'Search assessments', V.hterm)}</div>
+      <div class="rx4-hhead text-body-small text-muted-foreground" aria-hidden="true"><span>Date</span><span>Assessment</span><span>Submitted</span><span>Avg</span><span>Status</span></div>
+      ${shown.map(g => `<div class="rx4-week"><div class="rx4-weekhead text-body-small text-muted-foreground"><h2 class="text-body-small font-semibold">${wk(g)}</h2><span>${g.items.length}<span class="sr-only"> assessments</span></span></div><ul class="rx4-hrows" role="list">${g.items.map(row).join('')}</ul></div>`).join('') || '<p class="text-body-base text-muted-foreground">No assessments match.</p>'}
+      ${weeks.length > H_WEEKS && !term && V.ht !== 'score' ? `<button type="button" class="btn btn-ghost rx4-more" data-rx-act="hall" aria-expanded="${!!V.hall}">${V.hall ? 'Show recent weeks only' : 'Show earlier weeks'}${svg(V.hall ? '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>' : '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>')}</button>` : ''}
+    </div></section>${preview}</div>
+    <p class="text-body-small text-muted-foreground rx4-info"><span class="icon-chip rx4-chip" aria-hidden="true">${svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>')}</span>Each assessment is shown on its own. Scores are not combined or compared across assessments.</p>`;
   }
 
   function draw() {
@@ -525,29 +559,31 @@
   function selectBy(d, qi, how) {
     const {form, rows} = d, q = form.qs[qi];
     const [k, v] = how.split(':');
-    const pick = rows.filter(s => s.status === 'sc' && (k === 'opt' ? s.resp[qi].opt === +v : k === 'pts' ? s.resp[qi].score === +v : cellState(s.resp[qi], q) !== 'correct'));
+    const pick = rows.filter(s => done(s) && (k === 'opt' ? s.resp[qi].opt === +v : k === 'pts' ? s.resp[qi].score === +v : !['correct', 'pending'].includes(cellState(s.resp[qi], q))));
     return {pick, label: k === 'opt' ? `Chose ${q.options[+v].t} on Q${qi + 1}` : k === 'pts' ? `${pts(+v)} on Q${qi + 1}` : `Did not get Q${qi + 1} fully correct`};
   }
+  function ownGroup(g) { V.gextra = g; V.gsel = 'mine'; V.gdis.delete('mine'); V.gout.mine = new Set(); go('plan'); }
   function onClick(e) {
     const d = () => data();
-    const t = e.target.closest('[data-rx-tab]'); if (t) { V.page = null; V.qopen = false; V.sopen = null; openTab(t.dataset.rxTab); return; }
+    const t = e.target.closest('[data-rx-tab]'); if (t) { V.page = null; V.sopen = null; openTab(t.dataset.rxTab); return; }
     const pk = e.target.closest('[data-rx-pick]'); if (pk) { const i = +pk.dataset.rxPick; V.lsel.has(i) ? V.lsel.delete(i) : V.lsel.add(i); if (!V.lsel.size) V.lonly = false; redraw(); return; }
     const set = (attr, key, num) => { const el = e.target.closest('[' + attr + ']'); if (!el) return false; const v = el.getAttribute(attr); V[key] = num ? +v : v; redraw(); return true; };
-    if (e.target.closest('.rx2-qcard')) V.qopen = true;
     const so = e.target.closest('[data-rx-sopen]'); if (so) { V.sopen = so.dataset.rxSopen; redraw(); sheetFocus(); return; }
-    if (set('data-rx-lf', 'lf') || set('data-rx-qs', 'qs') || (set('data-rx-qf', 'qf', 1) && (sheetFocus(), true)) || set('data-rx-ht', 'ht') || set('data-rx-hsel', 'hsel') || set('data-rx-l2', 'lsort2')) return;
+    if (set('data-rx-lf', 'lf') || set('data-rx-ht', 'ht') || set('data-rx-hspan', 'hspan', 1) || set('data-rx-hsel', 'hsel') || set('data-rx-l2', 'lsort2')) return;
+    const qf = e.target.closest('[data-rx-qf]'); if (qf) { V.qf = +qf.dataset.rxQf; redraw(); root.querySelector(`[data-rx-qf="${V.qf}"]`)?.focus({preventScroll: true}); if (innerWidth <= 1100) root.querySelector('.rx4-qdetail')?.scrollIntoView({block: 'start'}); return; }
+    const gop = e.target.closest('[data-rx-groupopt]'); if (gop) { const [qi, oi] = gop.dataset.rxGroupopt.split(':').map(Number), {form, qs} = d(), t = form.qs[qi].options[oi].t; ownGroup({title: `Chose ${t}`, from: `From Q${qi + 1}, answer ${'ABCDE'[oi]}`, text: `These learners chose ${t} on Q${qi + 1}. Check their work, then add or remove learners.`, qi, ids: qs[qi].options[oi].map(s => s.idx), why: () => `Chose ${'ABCDE'[oi]} on Q${qi + 1}`}); return; }
+    const scf = e.target.closest('[data-rx-scoreform]'); if (scf) { V.pick = scf.dataset.rxScoreform; V.si = 0; V.pts = null; go('score'); return; }
     const si = e.target.closest('[data-rx-si]'); if (si) { V.si = +si.dataset.rxSi; V.pts = null; redraw(); return; }
     const lq = e.target.closest('[data-rx-lq]'); if (lq) { const i = +lq.dataset.rxLq; V.lq = V.lq === i ? -1 : i; redraw(); return; }
-    const sf = e.target.closest('[data-rx-sf]'); if (sf && !e.target.closest('a')) { const c = sf.dataset.rxSf, cur = V.sf === undefined ? data().E.standardStats(data().rows, data().form)[0]?.code : V.sf; V.sf = cur === c ? null : c; redraw(); return; }
     const fbc = e.target.closest('[data-rx-fbchip]'); if (fbc) { const ta = root.querySelector('[data-rx-fb]'); if (ta) { const k = ta.dataset.rxFb, t = fbc.dataset.rxFbchip; V.fb[k] = (V.fb[k] ? V.fb[k].replace(/\s*$/, ' ') : '') + t + '.'; redraw(); } return; }
     const ptsEl = e.target.closest('[data-rx-pts]'); if (ptsEl && ptsEl.matches('input')) { V.pts = +ptsEl.dataset.rxPts; redraw(); return; }
     const lr = e.target.closest('[data-rx-learner]'); if (lr) { V.lfocus = +lr.dataset.rxLearner; V.lq = null; V.lsort2 = 'all'; go('learner'); return; }
     const ce = e.target.closest('[data-rx-cell]'); if (ce) { const [s, q] = ce.dataset.rxCell.split(':').map(Number); V.lfocus = s; V.lq = q; V.lsort2 = 'all'; go('learner'); return; }
     const stp = e.target.closest('[data-rx-step]'); if (stp) { const {rows} = d(), sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name)), i = sorted.findIndex(s => s.idx === V.lfocus); const n = sorted[Math.max(0, Math.min(sorted.length - 1, (i < 0 ? 0 : i) + +stp.dataset.rxStep))]; V.lfocus = n.idx; V.lq = null; redraw(); return; }
-    const sq = e.target.closest('[data-rx-selq]'); if (sq) { const [qi, ...how] = sq.dataset.rxSelq.split(':'); const {pick} = selectBy(d(), +qi, how.join(':')); V.lsel = new Set(pick.map(s => s.idx)); V.lonly = true; V.lf = 'all'; V.qf = +qi; V.page = null; openTab('learners'); return; }
+    const sq = e.target.closest('[data-rx-selq]'); if (sq) { const [qi, ...how] = sq.dataset.rxSelq.split(':'); const {pick, label} = selectBy(d(), +qi, how.join(':')); V.lsel = new Set(pick.map(s => s.idx)); V.lonly = true; V.lwhy = label; V.sopen = null; V.lf = 'all'; V.qf = +qi; V.page = null; openTab('learners'); return; }
     const pl = e.target.closest('[data-rx-plan]'); if (pl) { V.gsel = pl.dataset.rxPlan; V.gall = false; if (V.page === 'plan') redraw(); else go('plan'); return; }
     const go2 = e.target.closest('[data-rx-gout]'); if (go2) { const G = groupsFor(d()), g = G.find(x => x.id === V.gsel) || G[0]; (V.gout[g.id] ||= new Set()).add(+go2.dataset.rxGout); redraw(); return; }
-    const pf = e.target.closest('[data-rx-pickform]'); if (pf) { e.preventDefault(); V.pick = pf.dataset.rxPickform; V.qf = V.lfocus = null; V.sf = undefined; V.hsel = null; V.page = null; V.lsel.clear(); V.lonly = false; openTab(tab === 'history' && pf.closest('.rx2-hprev') ? 'summary' : tab); return; }
+    const pf = e.target.closest('[data-rx-pickform]'); if (pf) { e.preventDefault(); V.pick = pf.dataset.rxPickform; V.qf = V.lfocus = null; V.hsel = null; V.sopen = null; V.lpick = false; V.page = null; V.lsel.clear(); V.lonly = false; openTab(tab === 'history' && pf.closest('.rx4-hprev') ? 'summary' : tab); return; }
     const mo = e.target.closest('[data-rx-month]'); if (mo) { sel = +mo.dataset.rxMonth; draw(); root.querySelector(`[data-rx-month="${sel}"]`)?.focus(); return; }
     const stu = e.target.closest('[data-rx-student]'); if (stu) { V.lfocus = +stu.dataset.rxStudent; V.lq = null; go('learner'); return; }
     const a = e.target.closest('[data-rx-act]'); if (!a) return;
@@ -555,18 +591,18 @@
     const k = a.dataset.rxAct;
     if (k === 'back') { const b = V.back; V.page = b && b.page && b.page !== V.page ? b.page : null; V.back = null; if (b && !V.page) tab = b.tab; draw(); scrollTo(0, 0); return; }
     if (k === 'all') { showAll = !showAll; draw(); root.querySelector('[data-rx-act="all"]')?.focus(); return; }
-    if (k === 'lall' || k === 'qall' || k === 'gall') { V[k] = !V[k]; redraw(); return; }
-    if (k === 'lsort') { V.lsort = {name: 'points', points: 'status', status: 'name'}[V.lsort]; redraw(); return; }
-    if (k === 'clear') { V.lsel.clear(); V.lonly = false; redraw(); return; }
+    if (k === 'lall' || k === 'qall' || k === 'gall' || k === 'hall') { V[k] = !V[k]; redraw(); return; }
+    if (k === 'lsort') { V.lsort = {points: 'name', name: 'status', status: 'points'}[V.lsort]; redraw(); return; }
+    if (k === 'ssort') { V.ssort = V.ssort === 'items' ? 'code' : 'items'; redraw(); return; }
+    if (k === 'pick') { V.lpick = true; V.lf = 'all'; V.lonly = false; V.page = null; openTab('learners'); return; }
+    if (k === 'clear') { V.lsel.clear(); V.lonly = V.lpick = false; redraw(); return; }
     if (k === 'compare') { V.lonly = !V.lonly; redraw(); return; }
-    if (k === 'qview') { V.qview = !V.qview; redraw(); return; }
     if (k === 'sheetclose') { closeSheet(); return; }
     if (k === 'hide') { V.hide = !V.hide; redraw(); return; }
     if (k === 'save-score') { saveScore(d()); redraw(); return; }
     if (k === 'group-sel' || k === 'group-one') {
       const ids = k === 'group-one' ? [V.lfocus] : [...V.lsel], {form} = d();
-      V.gextra = {title: 'Your group', from: `${ids.length} learner${ids.length === 1 ? '' : 's'} you picked`, text: 'A group you made from the Learners tab. Rename it, add or remove learners, then choose what to do next.', qi: V.qf ?? 0, ids, why: s => { const wrong = s.resp.map((r, i) => cellState(r, form.qs[i]) === 'wrong' ? 'Q' + (i + 1) : '').filter(Boolean); return wrong.length ? `Incorrect on ${wrong.join(', ')}` : 'Added by you'; }};
-      V.gsel = 'mine'; V.gdis.delete('mine'); V.gout.mine = new Set(); go('plan'); return;
+      ownGroup({title: 'Your group', from: `${ids.length} learner${ids.length === 1 ? '' : 's'} you picked`, text: 'A group you made from the Learners tab. Rename it, add or remove learners, then choose what to do next.', qi: V.qf ?? 0, ids, why: s => { const wrong = s.resp.map((r, i) => cellState(r, form.qs[i]) === 'wrong' ? 'Q' + (i + 1) : '').filter(Boolean); return wrong.length ? `Incorrect on ${wrong.join(', ')}` : 'Added by you'; }}); return;
     }
     if (k === 'gdis') { const G = groupsFor(d()), g = G.find(x => x.id === V.gsel) || G[0]; if (g) { V.gdis.add(g.id); V.gsel = null; toast('Group dismissed.'); } redraw(); return; }
     if (k === 'gsave') { toast('Group saved. Only you can see it.'); return; }
@@ -584,8 +620,8 @@
     V.page = null; openTab(k);
   }
   function sheetFocus() { setTimeout(() => { const s = root.querySelector('.rx2-sheet'); if (s && !s.contains(document.activeElement)) s.querySelector('[data-rx-act="sheetclose"]')?.focus(); }); }
-  function closeSheet() { const back = V.qopen ? `[data-rx-qf="${V.qf}"].rx2-qcard` : V.sopen ? `[data-rx-sopen="${V.sopen}"]` : ''; V.qopen = false; V.sopen = null; redraw(); if (back) root.querySelector(back)?.focus(); }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && (V.qopen || V.sopen) && root?.querySelector('.rx2-sheet')) { e.preventDefault(); closeSheet(); } });
+  function closeSheet() { const back = V.sopen ? `button[data-rx-sopen="${V.sopen}"]` : ''; V.sopen = null; redraw(); if (back) root.querySelector(back)?.focus(); }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && V.sopen && root?.querySelector('.rx2-sheet')) { e.preventDefault(); closeSheet(); } });
   function redraw() { const y = scrollY, id = document.activeElement?.id; draw(); scrollTo(0, y); if (id) { const el = document.getElementById(id); if (el) { el.focus(); if (el.setSelectionRange) el.setSelectionRange(el.value.length, el.value.length); } } }
   function toast(msg) {
     let region = document.querySelector('.rx-toasts');

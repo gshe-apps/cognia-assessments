@@ -370,38 +370,47 @@
   }
 
   /* ---------- 5. Score responses (names hidden) ---------- */
+  /* 21 Dec (designer mock-up, forma-redesign/overview-modals/score-responses-page): the item and the queue sit in one tinted
+     band; the response is large on the left; on the right, one card per scoring-guide level with a big score number, the
+     suggested level marked with its reason, and one save button. */
   function queue(d) { const out = []; d.rows.filter(s => s.status === 'aw' || s.scoredNow).forEach(s => s.resp.forEach((r, qi) => { if (r.state === 'pending' || r.scoredNow) out.push({s, qi, r}); })); return out; }
+  const FB_CHIPS = ['Look at where each fraction sits', 'Compare the size of the parts'];
   function scorePage(d) {
-    const {admin, form, rows, st} = d, Q = queue(d);
+    const {admin, form, st} = d, Q = queue(d);
     const todo = Q.filter(x => x.r.state === 'pending'), cur = Q[Math.min(V.si, Math.max(0, Q.length - 1))];
-    const head = `<div class="rx2-pagehead">${backBtn('Back to Results')}<div class="rx2-grow"><h1 class="text-heading font-semibold">Score responses</h1><p class="text-body-base text-muted-foreground">${meta([form.title, d.cls, cur ? `Q${cur.qi + 1} ${form.qs[cur.qi].name}` : ''])}</p></div>
-      <span class="card rx2-toggle"><span class="card-content"><button type="button" class="switch" role="switch" aria-checked="${V.hide}" data-rx-act="hide" aria-labelledby="rx2-hide"></button><span class="text-body-base" id="rx2-hide">Hide names while scoring</span></span></span></div>`;
+    const eye = V.hide ? '<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="m2 2 20 20"/>' : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+    const head = `<div class="rx2-pagehead rx3-head">${backBtn('Back to Results')}<div class="rx2-grow"><h1 class="text-heading font-semibold">Score responses</h1><p class="text-body-base text-muted-foreground">${meta([form.title, d.cls, shortDate(form.date)])}</p></div>
+      <span class="card rx2-toggle rx3-toggle"><span class="card-content">${svg(eye)}<span class="text-body-base" id="rx2-hide">${V.hide ? 'Names hidden' : 'Names showing'}</span><button type="button" class="switch" role="switch" aria-checked="${V.hide}" data-rx-act="hide" aria-labelledby="rx2-hide"></button></span></span></div>`;
     if (!Q.length || !todo.length && !cur?.r.scoredNow) return `${head}<section class="card"><div class="card-content rx2-done"><span class="icon-chip tint-green" aria-hidden="true">${svg(IC.check)}</span><h2 class="text-heading font-semibold">Everything is scored</h2><p class="text-body-base text-muted-foreground">Class results now include ${st.scored} of ${st.assigned} learners.</p><button type="button" class="btn btn-lg" data-rx-act="back">Back to Results${svg(I.arrow)}</button></div></section>`;
-    const q = form.qs[cur.qi], name = i => V.hide ? `Response ${'ABCDEFGHIJ'[i]}` : Q[i].s.name;
+    const q = form.qs[cur.qi], L = 'ABCDEFGHIJ', ci = Q.indexOf(cur), name = i => V.hide ? `Response ${L[i]}` : Q[i].s.name;
     if (V.pts == null && cur.r.state === 'pending') V.pts = cur.r.auto;
     const chosen = cur.r.state === 'pending' ? (V.pts ?? null) : cur.r.score;
     const levels = (q.rubric || []).map((t, v) => ({v, label: t.split(':')[0], text: (x => x.charAt(0).toUpperCase() + x.slice(1))(t.split(':').slice(1).join(':').trim())})).reverse();
-    const guide = levels.map(l => `<li><label class="rx2-level${chosen === l.v ? ' is-on' : ''}"><input type="radio" class="radio" name="rx2-pts" value="${l.v}" data-rx-pts="${l.v}"${chosen === l.v ? ' checked' : ''}><span class="rx-learner-copy"><span class="text-body-base font-semibold">${pts(l.v)}</span><span class="text-body-small text-muted-foreground">${esc(l.text || l.label)}</span></span></label></li>`).join('');
-    const sug = cur.r.auto, sugTxt = levels.find(l => l.v === sug);
-    const ndone = Q.filter(x => x.r.state !== 'pending').length;
-    return `${head}<div class="rx2-three">
-      <section class="card" aria-labelledby="rx2-q-title"><div class="card-content"><div><h2 class="text-body-base font-semibold" id="rx2-q-title">To score</h2><p class="text-body-small text-muted-foreground">${ndone} of ${Q.length} done</p></div>
-        <div class="progress progress-accent" role="progressbar" aria-label="Scored" aria-valuenow="${Math.round(100 * ndone / Q.length)}" aria-valuemin="0" aria-valuemax="100" style="--value:${Math.round(100 * ndone / Q.length)}%"><div class="progress-indicator"></div></div>
-        <ul class="item-group" role="list">${Q.map((x, i) => { const on = x === cur, ok = x.r.state !== 'pending'; return `<li><button type="button" class="item rx2-qitem${on ? ' is-on' : ''}" data-rx-si="${i}" aria-current="${on}"><span class="rx2-step${ok ? ' is-done' : on ? ' is-on' : ''}" aria-hidden="true">${ok ? svg(IC.check) : 'ABCDEFGHIJ'[i]}</span><span class="item-content"><span class="item-title text-body-base font-semibold">${esc(name(i))}</span><span class="item-description text-body-small text-muted-foreground">${ok ? `Scored ${x.r.score} of ${form.qs[x.qi].pts}` : on ? 'Now scoring' : 'Waiting'}</span></span></button></li>`; }).join('')}</ul>
-        <p class="text-body-small text-muted-foreground">${V.hide ? 'Names are hidden to keep scoring fair. They come back when you finish.' : 'Names are showing. Turn on Hide names to score without knowing who wrote each response.'}</p></div></section>
-      <section class="card" aria-labelledby="rx2-prompt"><div class="card-content">
-        <div class="rx-side-head"><span class="rx2-inline"><span class="badge badge-theme-light">${meta([`Q${cur.qi + 1}`, KIND[q.kind] || q.kind, pts(q.pts)])}</span><span class="badge badge-secondary">${esc(q.std)}</span></span><span class="text-body-small text-muted-foreground">${esc(name(Q.indexOf(cur)))} of ${Q.length}</span></div>
-        <div><p class="text-body-small text-muted-foreground">Item</p><h2 class="text-body-base font-semibold" id="rx2-prompt">${esc(q.prompt)}</h2></div>
-        <div class="card card-tinted rx2-answer"><div class="card-content"><p class="text-body-small text-muted-foreground">Learner's response</p><p class="text-body-base rx2-quote">${esc(q.samples[cur.r.auto] || cur.r.text || 'No written response.')}</p></div></div>
-        <div class="field"><label class="label" for="rx2-fb">Feedback for the learner <span class="text-muted-foreground">(optional)</span></label><textarea class="textarea" id="rx2-fb" data-rx-fb="${cur.s.idx}:${cur.qi}" placeholder="Write a short note the learner will see with their result">${esc(V.fb[cur.s.idx + ':' + cur.qi] || '')}</textarea></div>
-      </div></section>
-      <div class="rx2-col">
-        <section class="card" aria-labelledby="rx2-guide"><div class="card-content"><div><h2 class="text-body-base font-semibold" id="rx2-guide">Scoring guide</h2><p class="text-body-small text-muted-foreground">Pick the description that fits best</p></div>
-          <ul class="rx2-levels" role="radiogroup" aria-labelledby="rx2-guide">${guide}</ul><p class="text-body-small text-muted-foreground">${meta(['Scoring guide from the item author', admin.version])}</p></div></section>
-        ${sugTxt ? `<section class="card" aria-labelledby="rx2-sug"><div class="card-content"><div class="rx-insight-title"><span class="icon-chip tint-accent-1" aria-hidden="true">${svg(IC.bulb)}</span><h2 class="text-body-base font-semibold" id="rx2-sug">Suggested: ${pts(sug)}</h2></div><p class="text-body-small">This response matches the ${pts(sug)} description: ${esc((sugTxt.text || sugTxt.label).replace(/\.$/, '').toLowerCase())}. You decide the score.</p></div></section>` : ''}
-        <button type="button" class="btn btn-lg rx2-wide" data-rx-act="save-score"${chosen == null ? ' disabled' : ''}>${chosen == null ? 'Pick a score' : `Save ${pts(chosen)} and ${todo.length > 1 || cur.r.state !== 'pending' ? 'next' : 'finish'}`}${svg(I.arrow)}</button>
-        <p class="text-body-small text-muted-foreground rx2-center">When all ${Q.length} are scored, class results include ${st.scored + new Set(todo.map(x => x.s.idx)).size} learners instead of ${st.scored}.</p>
-      </div></div>`;
+    const sug = cur.r.auto, why = q.why?.[sug];
+    const ndone = Q.filter(x => x.r.state !== 'pending').length, mins = Math.max(1, todo.length);
+    const answer = q.samples[cur.r.auto] || cur.r.text || '';
+    const guide = levels.map(l => { const on = chosen === l.v, s = l.v === sug; return `<li><label class="rx3-level${on ? ' is-on' : ''}"><input type="radio" class="sr-only" name="rx2-pts" value="${l.v}" data-rx-pts="${l.v}"${on ? ' checked' : ''}><span class="rx3-num text-heading font-semibold" aria-hidden="true">${l.v}</span><span class="rx3-level-copy"><span class="rx3-level-top"><span class="text-body-small font-semibold">${esc(l.label)}<span class="sr-only">, ${pts(l.v)}</span></span>${s ? `<span class="badge rx3-sug">${'<span class="rx3-sugdot" aria-hidden="true"></span>'}Suggested</span>` : ''}</span><span class="text-body-small text-muted-foreground">${esc(l.text || l.label)}</span>${s ? `<span class="rx3-why text-body-small">Why: ${esc(why || `this response matches the ${l.label.toLowerCase()} description.`)} You decide the score.</span>` : ''}</span></label></li>`; }).join('');
+    const chips = Q.map((x, i) => { const on = x === cur, ok = x.r.state !== 'pending'; return `<button type="button" class="rx3-chip text-body-small${on ? ' is-on' : ok ? ' is-done' : ''}" data-rx-si="${i}" aria-current="${on}" aria-label="${esc(name(i))}${ok ? `, scored ${x.r.score} of ${form.qs[x.qi].pts}` : ''}">${ok && !on ? svg(IC.check) : ''}${V.hide ? L[i] : esc(first(x.s))} · ${on ? 'now' : ok ? 'scored' : 'next'}</button>`; }).join('');
+    const nav = (i, label, icon) => `<button type="button" class="btn btn-secondary btn-icon rx3-nav" ${i < 0 || i >= Q.length ? 'disabled' : `data-rx-si="${i}"`} aria-label="${label}">${svg(icon)}</button>`;
+    const fbKey = cur.s.idx + ':' + cur.qi;
+    return `${head}
+      <section class="rx3-band" aria-label="Item being scored"><div class="rx3-band-copy"><ul class="rx3-pills" role="list"><li class="badge rx3-pill rx3-pill-dark">Q${cur.qi + 1}</li><li class="badge rx3-pill">${KIND[q.kind] === 'Written' ? 'Written response' : esc(KIND[q.kind] || q.kind)}</li><li class="badge rx3-pill">${pts(q.pts)}</li><li class="badge rx3-pill">${esc(q.std)}</li></ul><h2 class="text-body-base font-semibold" id="rx2-prompt">${esc(q.prompt)}</h2></div>
+        <div class="rx3-queue"><div class="rx3-queue-top"><span class="text-body-base font-semibold">${ndone} of ${Q.length} scored</span><span class="text-body-small text-muted-foreground">${todo.length ? `~${mins} min left` : 'All scored'}</span></div><div class="rx3-chips" role="group" aria-label="Responses to score">${chips}</div></div></section>
+      <div class="rx3-grid">
+        <section class="card rx3-resp" aria-labelledby="rx3-resp-title"><div class="card-content">
+          <div class="rx3-resp-head"><span class="rx3-letter text-body-base font-semibold" aria-hidden="true">${V.hide ? L[ci] : esc(cur.s.name[0])}</span><div class="rx2-grow"><h2 class="text-body-base font-semibold" id="rx3-resp-title">${esc(name(ci))}</h2><p class="text-body-small text-muted-foreground">${V.hide ? 'Learner hidden' : esc(d.cls)}${cur.s.submittedAt != null ? ` · submitted ${hm(cur.s.submittedAt)}` : ''}</p></div>
+            <span class="rx2-btns">${nav(ci - 1, 'Previous response', '<path d="m15 18-6-6 6-6"/>')}${nav(ci + 1, 'Next response', '<path d="m9 18 6-6-6-6"/>')}</span></div>
+          <div class="rx3-answer"><p class="text-body-small text-muted-foreground">Learner's answer</p><p class="text-heading rx3-quote">${answer ? `“${esc(answer)}”` : 'No written response.'}</p>${answer ? `<p class="text-body-small text-muted-foreground">${answer.split(/\s+/).length} words</p>` : ''}</div>
+          <div class="field rx3-fb"><div class="rx3-fb-top"><label class="label" for="rx2-fb">Feedback for the learner</label><span class="text-body-small text-muted-foreground">Optional</span></div><textarea class="textarea" id="rx2-fb" data-rx-fb="${fbKey}" placeholder="Write a short note the learner sees with their result…">${esc(V.fb[fbKey] || '')}</textarea>
+            <div class="rx3-fbchips">${FB_CHIPS.map(t => `<button type="button" class="badge rx3-fbchip" data-rx-fbchip="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div></div>
+        </div></section>
+        <section class="card rx3-score" aria-labelledby="rx2-guide"><div class="card-content">
+          <div><h2 class="text-body-base font-semibold" id="rx2-guide">Pick a score</h2><p class="text-body-small text-muted-foreground">${meta(['Scoring guide', admin.version])}</p></div>
+          <ul class="rx3-levels" role="radiogroup" aria-labelledby="rx2-guide">${guide}</ul>
+          <div class="rx3-save"><button type="button" class="btn btn-lg rx2-wide" data-rx-act="save-score"${chosen == null ? ' disabled' : ''}>${chosen == null ? 'Pick a score' : `Save ${pts(chosen)} and ${todo.length > 1 || cur.r.state !== 'pending' ? 'next' : 'finish'}`}${svg(I.arrow)}</button>
+          <p class="text-body-small text-muted-foreground rx2-center">${todo.length ? `Scoring ${todo.length === 1 ? 'it' : todo.length === 2 ? 'both' : 'all'} adds ${new Set(todo.map(x => x.s.idx)).size} ${new Set(todo.map(x => x.s.idx)).size === 1 ? 'learner' : 'learners'} to class results (${st.scored} → ${st.scored + new Set(todo.map(x => x.s.idx)).size})` : 'Class results are up to date'}</p></div>
+        </div></section>
+      </div>`;
   }
   function saveScore(d) {
     const Q = queue(d), cur = Q[Math.min(V.si, Q.length - 1)]; if (!cur || V.pts == null) return;
@@ -530,6 +539,7 @@
     const si = e.target.closest('[data-rx-si]'); if (si) { V.si = +si.dataset.rxSi; V.pts = null; redraw(); return; }
     const lq = e.target.closest('[data-rx-lq]'); if (lq) { const i = +lq.dataset.rxLq; V.lq = V.lq === i ? -1 : i; redraw(); return; }
     const sf = e.target.closest('[data-rx-sf]'); if (sf && !e.target.closest('a')) { const c = sf.dataset.rxSf, cur = V.sf === undefined ? data().E.standardStats(data().rows, data().form)[0]?.code : V.sf; V.sf = cur === c ? null : c; redraw(); return; }
+    const fbc = e.target.closest('[data-rx-fbchip]'); if (fbc) { const ta = root.querySelector('[data-rx-fb]'); if (ta) { const k = ta.dataset.rxFb, t = fbc.dataset.rxFbchip; V.fb[k] = (V.fb[k] ? V.fb[k].replace(/\s*$/, ' ') : '') + t + '.'; redraw(); } return; }
     const ptsEl = e.target.closest('[data-rx-pts]'); if (ptsEl && ptsEl.matches('input')) { V.pts = +ptsEl.dataset.rxPts; redraw(); return; }
     const lr = e.target.closest('[data-rx-learner]'); if (lr) { V.lfocus = +lr.dataset.rxLearner; V.lq = null; V.lsort2 = 'all'; go('learner'); return; }
     const ce = e.target.closest('[data-rx-cell]'); if (ce) { const [s, q] = ce.dataset.rxCell.split(':').map(Number); V.lfocus = s; V.lq = q; V.lsort2 = 'all'; go('learner'); return; }

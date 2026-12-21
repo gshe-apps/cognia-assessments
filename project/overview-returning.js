@@ -119,7 +119,7 @@
   const pendQ = form.qs.map((_, qi) => qi).filter(qi => admin.students.some(x => x.resp?.[qi]?.state === 'pending')).map(qi => qi + 1);
   host.innerHTML = `
   <div class="ovx-tiles">
-   ${tile('soft', `href="${esc(res('', {score: 1}))}"`, dot('warning') + 'To score', st.pending, `<span>${st.pending === 1 ? 'Response' : 'Responses'} waiting</span>`, `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>${chip(ICON.score, 'warning')}`)}
+   ${tile('soft', `href="${esc(res('', {score: 1}))}"${st.pending ? ' data-ovx-open="score" aria-haspopup="dialog"' : ''}`, dot('warning') + 'To score', st.pending, `<span>${st.pending === 1 ? 'Response' : 'Responses'} waiting</span>`, `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>${chip(ICON.score, 'warning')}`)}
    ${tile('soft', live ? `href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog"` : 'href="CAP-T03-Assessments.dc.html"', 'In progress', live ? `${liveN} of ${liveOf}` : '0', `<span>${esc(live ? live.title : 'Nothing running now')}</span>`, live ? ring(liveN, liveOf) : '')}
    ${tile('soft', `href="${esc(res('', {status: 'missing'}))}" data-ovx-open="missing" aria-haspopup="dialog"`, (missing.length ? dot('destructive') : '') + 'Not submitted', missing.length, `<span>${followed ? 'New session assigned' : `${missing.length === 1 ? 'Learner' : 'Learners'} to follow up`}</span>`, chip(ICON.bell, missing.length ? 'destructive' : ''))}
    ${tile(rd ? 'dark ovx-deco' : 'soft', rd ? `href="CAP-T08-AudienceDelivery.dc.html" data-ovx-open="ready"` : 'href="CAP-T21-AssessmentLibrary.dc.html?view=mine"', (rd ? dot('success') : '') + 'Ready to assign', ready.length, rd ? `<span>Saved ${ready.length === 1 ? 'assessment' : 'assessments'}</span><span>${esc(rd.title)}</span>` : '<span>No saved assessments</span>', chip(ICON.cal))}
@@ -156,30 +156,59 @@
    </article>
   </div>`;
  }
+ /* 21 Dec (designer mock-ups, forma-redesign/overview-modals): the three Overview tile dialogs share one shell: a tinted
+    hero band with faint rings (title, context line and a white summary card), a body and a quiet footer strip.
+    Learner photos come from the shared portrait atlas, picked by first name so each face suits the name. */
+ const GIRLS = /^(Maya|Mia|Tess|Ruby|Sophia|Isla|Hana|Ella|Lily|Amara|Ava|Zoe|Chloe|Emma|Grace|Harper|Jade|Nina|Priya|Tara|Lena|Lea|Sara)\b/;
+ const ATLAS = {g: [1, 3, 5, 7, 8], b: [0, 2, 4, 6, 9]};
+ function faces(names) {
+  const used = {g: 0, b: 0};
+  return names.map(n => { const k = GIRLS.test(n) ? 'g' : 'b', i = ATLAS[k][used[k]++ % 5]; return `<span class="avatar avatar-lg asf-face ovm-face" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i % 5};--portrait-row:${Math.floor(i / 5)}"></span>`; });
+ }
+ const CLOCK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';
+ const mdot = tone => `<span class="ovm-dot ovm-tone-${tone}" aria-hidden="true"></span>`;
+ const legend = parts => `<ul class="ovm-legend text-body-small" role="list">${parts.filter(p => p[1]).map(([tone, n, label]) => `<li>${mdot(tone)}<strong class="font-semibold">${n}</strong> <span class="text-muted-foreground">${label}</span></li>`).join('')}</ul>`;
+ const bar = parts => `<span class="ovm-bar" aria-hidden="true">${parts.filter(p => p[1]).map(([tone, n]) => `<span class="ovm-bar-part ovm-tone-${tone}" style="flex-grow:${n}"></span>`).join('')}</span>`;
+ const mini = (pct, tone) => `<span class="ovm-mini" aria-hidden="true"><span class="ovm-mini-fill ovm-tone-${tone}" style="inline-size:${pct}%"></span></span>`;
+ const person = (face, name, line, extra = '') => `<li class="ovm-person">${face}<span class="ovm-person-copy"><span class="text-body-small font-semibold">${esc(name)}</span><span class="text-body-small text-muted-foreground">${line}</span></span>${extra}</li>`;
+ function shell({id, size, tone = '', icon, title, titleExtra = '', sub, card = '', top = '', body, foot}) {
+  const d = document.createElement('dialog');
+  d.className = `dialog ovm ovm-${size}`;
+  d.setAttribute('aria-labelledby', id);
+  d.innerHTML = `<header class="ovm-hero${tone ? ' ovm-hero-' + tone : ''}">
+    ${top}<div class="ovm-titlerow">${icon ? `<span class="icon-chip ovm-chip" aria-hidden="true">${svg(icon)}</span>` : ''}<div class="ovm-titles"><div class="ovm-titleline"><h2 class="dialog-title" id="${id}">${title}</h2>${titleExtra}</div><p class="text-body-small ovm-sub">${sub}</p></div></div>
+    ${card ? `<div class="ovm-card">${card}</div>` : ''}<button type="button" class="btn btn-ghost btn-icon dialog-close ovm-close" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button></header>
+   <div class="ovm-body">${body}</div>
+   <footer class="ovm-foot">${foot}</footer>`;
+  d.addEventListener('click', e => { if (e.target.closest('[data-ovx-close]')) d.close(); });
+  return d;
+ }
+ function show(d, trigger) {
+  d.addEventListener('close', () => { d.remove(); if (!document.querySelector('dialog[open]')) trigger?.focus({preventScroll: true}); }, {once: true});
+  (trigger?.closest('.theme-assessments') || document.querySelector('.theme-assessments') || document.body).append(d);
+  d.showModal();
+ }
  // Not submitted: who has not handed in the latest assessment, and a new session for them. No reminder is offered:
- // the prototype cannot send notifications, so nothing pretends to.
+ // the prototype cannot send notifications, so nothing pretends to. How far each started learner got is sample data.
  function missingDialog(trigger) {
   const M = model(); if (!M) return;
-  const {E, C, c, admin, form, st, missing, session} = M;
+  const {C, c, admin, form, st, missing, session} = M;
   const closed = !session || session.date < C.today;
-  const when = session ? `${fmt(session.date, {weekday: 'short', month: 'short', day: 'numeric'})}, ${hm(session.start)}–${hm(session.end)}` : form.date;
-  const d = document.createElement('dialog');
-  d.className = 'dialog ovx-dialog';
-  d.setAttribute('aria-labelledby', 'ovx-missing-title');
-  d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title" id="ovx-missing-title">Not submitted</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close">${svg('<path d="M18 6 6 18"/><path d="m6 6 12 12"/>')}</button>
-    <p class="dialog-description">${esc(form.title)}, ${esc(c)}, ${esc(form.subject)}</p></div>
-   <div class="dialog-body">
-    <dl class="ovx-facts">
-     <div><dt class="text-body-small text-muted-foreground">Session</dt><dd class="text-body-base font-semibold">${esc(when)}</dd></div>
-     <div><dt class="text-body-small text-muted-foreground">Session status</dt><dd class="text-body-base font-semibold">${closed ? 'Closed' : 'Open'}</dd></div>
-     <div><dt class="text-body-small text-muted-foreground">Not submitted</dt><dd class="text-body-base font-semibold">${missing.length} of ${st.assigned} learners</dd></div>
-    </dl>
-    <ul class="item-group" role="list">${missing.map(s => `<li class="item item-outline"><span class="item-media"><span class="avatar" aria-hidden="true">${esc(initials(s.name))}</span></span><span class="item-content"><span class="item-title">${esc(s.name)}</span></span><span class="item-actions"><span class="badge ${E.STATUS_BADGE[s.status]}">${esc(E.STATUS[s.status])}</span></span></li>`).join('')}</ul>
-    <p class="text-body-small text-muted-foreground">${closed ? 'This session has closed.' : 'Reminders are not available yet.'} Assign a new session to give these learners another opportunity.</p>
-   </div>
-   <div class="dialog-footer"><button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Close</button><button type="button" class="btn btn-lg" data-ovx-reassign>Assign new session</button></div>`;
+  const started = missing.filter(s => s.status === 'ip'), none = missing.filter(s => s.status === 'ns');
+  const n = form.qs.length, got = s => Math.max(1, Math.min(n - 1, Math.round(n * (0.25 + ((s.idx * 7) % 9) / 20))));
+  const seen = s => hm((session?.start ?? 600) + 20 + (s.idx * 13) % 40);
+  const pics = faces(missing.map(s => s.name)), pic = s => pics[missing.indexOf(s)];
+  const group = (label, list, fn) => list.length ? `<section class="ovm-group" aria-label="${label}"><h3 class="ovm-group-title text-body-small font-semibold">${label} <span class="ovm-count">${list.length}</span></h3><ul class="ovm-people" role="list">${list.map(fn).join('')}</ul></section>` : '';
+  const parts = [['accent', st.submitted, 'submitted'], ['warn', started.length, 'started, not submitted'], ['grey', none.length, 'not started']];
+  const who = missing.length === 1 ? 'learner' : 'learners';
+  const d = shell({id: 'ovx-missing-title', size: 'md', icon: ICON.bell,
+   title: `${missing.length} ${who} didn't submit`, sub: `${esc(form.title)} · ${esc(c)} · ${esc(form.subject)}`,
+   card: `<div class="ovm-card-row"><span class="ovm-when">${svg(ICON.cal)}<strong class="text-body-small font-semibold">${session ? fmt(session.date, {weekday: 'short', month: 'short', day: 'numeric'}) : esc(form.date)}</strong>${session ? `<span class="text-body-small text-muted-foreground">${hm(session.start)} – ${hm(session.end)}</span>` : ''}</span><span class="badge badge-secondary ovm-badge">${mdot('grey-dark')}${closed ? 'Session closed' : 'Session open'}</span></div>${bar(parts)}${legend(parts)}`,
+   body: group('Started, not submitted', started, s => person(pic(s), s.name, `Answered ${got(s)} of ${n} · last active ${seen(s)}`, mini(Math.round(100 * got(s) / n), 'warn')))
+    + group('Not started', none, s => person(pic(s), s.name, "Didn't open the test"))
+    + `<p class="ovm-note text-body-small">${svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>')}<span class="text-muted-foreground">Missing work isn't scored as zero. ${closed ? 'This session has closed. ' : ''}A new session gives ${missing.length === 1 ? 'this learner' : `these ${missing.length} learners`} another opportunity.</span></p>`,
+   foot: `<button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Close</button><button type="button" class="btn btn-lg" data-ovx-reassign>Assign new session to ${missing.length} ${who}</button>`});
   d.addEventListener('click', e => {
-   if (e.target.closest('[data-ovx-close]')) d.close();
    if (!e.target.closest('[data-ovx-reassign]')) return;
    d.close();
    window.capOverviewAssign?.({trigger, title: 'Assign new session', stamp: 'missing:' + admin.id,
@@ -192,9 +221,56 @@
      apply();
     }});
   });
-  d.addEventListener('close', () => { d.remove(); if (!document.querySelector('dialog[open]')) trigger?.focus({preventScroll: true}); }, {once: true});
-  document.body.append(d);
-  d.showModal();
+  show(d, trigger);
+ }
+ // In progress: the session running today. Submitted so far comes from the class schedule; who is working now,
+ // which question they are on and who has not started are sample data (the prototype has no live feed).
+ function progressDialog(trigger) {
+  const M = model(); if (!M || !M.live) return;
+  const {c, live} = M, total = live.learners, sub = live.submitted || 0, left = total - sub, work = Math.ceil(left * 0.6), idle = left - work;
+  const names = window.capOverviewRoster?.(c, total) || [];
+  const people = Array.from({length: total}, (_, i) => ({name: names[i] || 'Learner ' + (i + 1), i, st: i < sub ? 'done' : i < sub + work ? 'work' : 'ns'}));
+  const n = live.items || 6, now = live.start + 18, last = sub + work - 1;
+  const on = p => Math.max(1, n - 1 - ((p.i - sub) % (n - 1)));
+  const lists = {all: people, work: people.filter(p => p.st === 'work'), ns: people.filter(p => p.st === 'ns'), done: people.filter(p => p.st === 'done')};
+  const line = p => p.st === 'done' ? 'Submitted' : p.st === 'ns' ? 'Not started' : `Question ${on(p)} of ${n}${p.i === last ? ' · idle 6 min' : ''}`;
+  const meter = p => p.st === 'work' ? mini(Math.round(100 * on(p) / n), p.i === last ? 'warn' : 'soft') : p.st === 'done' ? `<span class="ovm-tick" aria-hidden="true">${svg('<path d="M20 6 9 17l-5-5"/>')}</span>` : '';
+  const grid = k => { const pics = faces(lists[k].map(p => p.name)); return lists[k].map((p, j) => person(pics[j], p.name, line(p), meter(p))).join(''); };
+  const tabs = [['all', 'All'], ['work', 'Working now'], ['ns', 'Not started'], ['done', 'Submitted']];
+  const pct = v => Math.round(100 * v / total);
+  const d = shell({id: 'ovx-progress-title', size: 'lg', icon: '<path d="m12 2 10 5-10 5L2 7z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/>',
+   title: esc(live.title), titleExtra: `<span class="badge badge-success ovm-badge">${mdot('live')}Live now</span>`,
+   sub: `${esc(c)} · ${esc(live.subject)} · Formative · ${live.tests} ${live.tests === 1 ? 'test' : 'tests'}, ${n} items${live.standard ? ' · ' + esc(live.standard) : ''}`,
+   card: `<div class="ovm-live-card"><span class="ovm-ring" role="img" aria-label="${sub} of ${total} submitted, ${work} working now" style="--a:${pct(sub)};--b:${pct(sub + work)}"><span class="ovm-ring-copy"><strong class="text-body-base font-semibold">${sub}</strong><span class="text-body-small text-muted-foreground">of ${total}</span></span></span>
+     <div class="ovm-live-copy"><div class="ovm-card-row"><strong class="text-body-base font-semibold">${sub} of ${total} submitted</strong><span class="ovm-when text-body-small text-muted-foreground">${svg(CLOCK)}<span>${fmt(live.date, {weekday: 'short', month: 'short', day: 'numeric'})} · ${hm(live.start)} – ${hm(live.end)} · <strong class="font-semibold ovm-fg">closes in ${live.end - now} min</strong></span></span></div>
+     ${legend([['accent', sub, 'submitted'], ['soft', work, 'working now'], ['grey', idle, 'not started']])}</div></div>`,
+   body: `<div class="ovm-listhead"><h3 class="text-body-base font-semibold">Learners</h3><div class="tabs-list tabs-list-segmented ovm-tabs" role="group" aria-label="Show learners">${tabs.map(([k, l]) => `<button type="button" class="tab" data-ovm-tab="${k}" aria-pressed="${k === 'work'}">${l} <span class="ovm-count">${lists[k].length}</span></button>`).join('')}</div></div>
+    <ul class="ovm-people ovm-people-2" role="list" data-ovm-list>${grid('work')}</ul>`,
+   foot: `<span class="text-body-small text-muted-foreground ovm-foot-note">Updates live · submitted work goes to Results</span><button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Close</button><a class="btn btn-lg" href="${esc(window.capOverviewBooklet?.(asItem(live)) || 'CAP-T21-AssessmentLibrary.dc.html')}">Review test</a>`});
+  d.addEventListener('click', e => {
+   const t = e.target.closest('[data-ovm-tab]'); if (!t) return;
+   d.querySelectorAll('[data-ovm-tab]').forEach(b => b.setAttribute('aria-pressed', String(b === t)));
+   d.querySelector('[data-ovm-list]').innerHTML = grid(t.dataset.ovmTab);
+  });
+  show(d, trigger);
+ }
+ // To score: what is waiting, how scoring works and what it changes, before opening Score responses.
+ function scoreDialog(trigger) {
+  const M = model(); if (!M) return;
+  const {E, c, admin, form, st} = M;
+  const pend = admin.students.filter(s => s.resp?.some(r => r.state === 'pending'));
+  const qi = form.qs.findIndex((_, i) => pend.some(s => s.resp[i]?.state === 'pending')), q = form.qs[qi];
+  if (!q) return;
+  const levels = [...Array(q.pts + 1).keys()].reverse().join(', ').replace(/, (\d+)$/, ' or $1');
+  const steps = [['Read the response', 'Names are hidden so scoring stays fair'], ['Pick the matching guide level', `${levels} points, with a suggestion to check`], ['Save and go to the next one', 'Add optional feedback for the learner']];
+  const d = shell({id: 'ovx-score-title', size: 'sm', tone: 'dark', top: `<span class="asf-faces ovm-top-faces" aria-hidden="true">${faces(pend.map(s => s.name)).slice(0, 3).join('')}</span>`,
+   title: `${st.pending} written ${st.pending === 1 ? 'response' : 'responses'} to score`, sub: `${esc(form.title)} · ${esc(c)} · ${fmt(form.iso, {month: 'short', day: 'numeric'})}`,
+   body: `<div class="ovm-q"><ul class="ovm-pills" role="list"><li class="badge ovm-pill ovm-pill-tint">Q${qi + 1} · Written</li><li class="badge ovm-pill">${q.pts} ${q.pts === 1 ? 'point' : 'points'}</li><li class="badge ovm-pill">${esc(q.std)}</li></ul><p class="text-body-base font-semibold">${esc(q.prompt)}</p></div>
+    <div class="ovm-howto"><p class="text-body-small text-muted-foreground">How it works</p>
+    <ol class="ovm-steps" role="list">${steps.map(([t, l], i) => `<li><span class="ovm-step text-body-small font-semibold" aria-hidden="true">${i + 1}</span><span class="ovm-person-copy"><span class="text-body-small font-semibold">${t}</span><span class="text-body-small text-muted-foreground">${l}</span></span></li>`).join('')}</ol></div>
+    <p class="ovm-note ovm-note-tint text-body-small">${svg(ICON.chart)}<span>When ${st.pending === 1 ? 'it is' : st.pending === 2 ? 'both are' : 'all are'} scored, class results include <strong class="font-semibold">${st.scored + pend.length} learners</strong> instead of ${st.scored}.</span></p>`,
+   foot: `<span class="ovm-when text-body-small text-muted-foreground ovm-foot-note">${svg(CLOCK)}About ${st.pending} min</span><button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Later</button><a class="btn btn-lg" href="${esc(E.resultsHref(c, form.id, '') + '&score=1')}">Start scoring ${arrow}</a>`});
+  show(d, trigger);
  }
  // In progress and Up next open the existing session details (overview-dashboard.js); Ready to assign opens Assign & Schedule.
  function onTile(e) {
@@ -208,10 +284,9 @@
    window.capRestoreWork(rd.id, null, 'CAP-T08-AudienceDelivery.dc.html?roster=1');
    return;
   }
-  if (!window.capScheduledPreview && kind !== 'missing') return;
+  if (kind === 'missing' || kind === 'score' || kind === 'progress') { e.preventDefault(); return (kind === 'missing' ? missingDialog : kind === 'score' ? scoreDialog : progressDialog)(a); }
+  if (!window.capScheduledPreview) return;
   e.preventDefault();
-  if (kind === 'missing') return missingDialog(a);
-  if (kind === 'progress') return window.capScheduledPreview({...asItem(M.live), progress: {submitted: M.live.submitted || 0}}, a);
   const s = M.ahead.find(x => x.id === a.dataset.ovxSession);
   if (s) window.capScheduledPreview(asItem(s), a);
  }

@@ -109,6 +109,7 @@
   return dialog;
  }
  window.capScheduledPreview = scheduledPreview;
+ window.capOverviewBooklet = bookletHref;
 
  function ready() {
   const root = document.querySelector('.od-dashboard');

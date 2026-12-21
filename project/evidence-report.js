@@ -58,7 +58,8 @@ const FORMS = {
   mc('Use the number line showing 1/3 and 1/4. Which fraction is farther to the right?', '6.NS.C.7a', 2, 1, [o('1/4','den','Some students may be reading a larger denominator as a larger fraction.'), o('1/3'), o('They are at the same point','same','Some students may be comparing the numerators only.')], {shared:SHARED}),
   {kind:'written', prompt:'Explain how the number line shows which fraction, 1/3 or 1/4, is greater.', std:'6.NS.C.7a', dok:3, pts:2, shared:SHARED,
    rubric:['No credit: the order is incorrect, or no reasoning is given.','Partial credit: states the correct order without using the number line.','Full credit: uses the positions or the size of the equal parts on the number line to explain the order.'],
-   samples:['1/4 is bigger because 4 is more than 3.','1/3 is bigger.','1/3 is farther right because splitting into 3 parts makes each part bigger than splitting into 4.']},
+   samples:['1/4 is bigger because 4 is more than 3.','1/3 is bigger.','1/3 is farther right because splitting into 3 parts makes each part bigger than splitting into 4.'],
+   why:['says 1/4 is greater and compares only the denominators.','gives the correct order but does not use the number line.','uses the size of the equal parts to explain the order.']},
   /* 20 Dec (designer): 16 more items, so Results shows a 20-item test to navigate. */
   mc("Which point on the number line shows 2/3?", '6.NS.C.6', 1, 0, [o("B, two of three equal parts from 0"), o("A, the first mark",'ticks'), o("C, two marks after 1",'far')]),
   mc("A number line from 0 to 2 has marks every 1/4. How many marks are there between 0 and 1?", '6.NS.C.6', 1, 1, [o("4",'ticks'), o("3"), o("5")]),

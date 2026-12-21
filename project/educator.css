@@ -13763,3 +13763,27 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 /* 21 Dec (flow QC): the item pages use the same full content width and title line as Create your test. */
 .icf-page { inline-size:100%; }
 .icf-inner:is(:has(.icf-split), :has(.icf-wq)) { inline-size:100%; }
+/* 21 Dec: simpler Latest results card on the returning-user Overview (person's mock-up): title row, context pills, one framed stats strip, insight strip. */
+.ovx-latest-body { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-4); padding:var(--space-6); }
+.ovx-latest-head { display:flex; align-items:center; gap:var(--space-4); }
+.ovx-latest-head .ovx-band-copy { flex:1; }
+.ovx-latest-head :is(h2, p) { margin:0; }
+.ovx-chip-accent { background-color:var(--accent-100); color:var(--foreground); }
+.ovx-pills { display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.ovx-latest .ovx-stats { grid-template-columns:minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); padding:0; border:1px solid var(--border); border-radius:var(--radius-xl); background-color:var(--card); }
+.ovx-latest .ovx-stats > div { display:flex; flex-direction:row; align-items:center; gap:var(--space-3); padding:var(--space-4) var(--space-6); }
+.ovx-latest .ovx-stats > div + div { padding-inline-start:var(--space-6); }
+.ovx-stat-copy dt { white-space:nowrap; }
+.ovx-latest .ovx-stats > .ovx-stat-sub { flex-direction:column; align-items:stretch; justify-content:center; gap:var(--space-2); }
+.ovx-stat-copy { display:grid; gap:var(--space-1); }
+.ovx-latest .ovx-ring { inline-size:var(--space-12); block-size:var(--space-12); }
+.ovx-latest .ovx-seg { gap:var(--space-1); }
+.ovx-latest .ovx-seg-part { flex:1 1 0; border-radius:var(--rounded-full); }
+.ovx-latest .ovx-seg-part.is-missing { background-color:var(--accent-100); }
+.ovx-latest .ovx-faces .ovx-face { outline-color:var(--card); }
+.ovx-latest .ovx-insight { margin:0; background-color:color-mix(in srgb, var(--accent-100) 35%, var(--card)); }
+.ovx-latest .ovx-insight .ovx-chip { background-color:var(--card); color:var(--foreground); }
+@media (max-width:1100px) { .ovx-latest .ovx-stats { grid-template-columns:minmax(0, 1fr); } .ovx-latest .ovx-stats > div + div { border-inline-start:0; border-block-start:1px solid var(--border); } }
+/* 21 Dec: Up next date chips, tighter inside. */
+.ovx-date { inline-size:var(--space-10); block-size:auto; padding-block:var(--space-1); line-height:1.1; }
+.ovx-date > strong { line-height:1; }

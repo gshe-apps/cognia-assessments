@@ -107,10 +107,11 @@
   const up = svg(ICON.up), go = svg('<path d="m9 18 6-6-6-6"/>');
   const face = i => `<span class="avatar asf-face ovx-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i};--portrait-row:${i % 2}"></span>`;
   const chip = d => `<span class="icon-chip ovx-chip" aria-hidden="true">${svg(d)}</span>`;
-  const ring = (n, of) => `<span class="progress-ring ovx-ring" role="img" aria-label="${n} of ${of} learners submitted" style="--value:${of ? Math.round(100 * n / of) : 0}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg></span>`;
+  const ring = (n, of, label) => `<span class="progress-ring ovx-ring" role="img" aria-label="${label || `${n} of ${of} learners submitted`}" style="--value:${of ? Math.round(100 * n / of) : 0}"><svg viewBox="0 0 40 40" aria-hidden="true"><circle class="progress-ring-track" cx="20" cy="20" r="18" pathLength="100"/><circle class="progress-ring-indicator" cx="20" cy="20" r="18" pathLength="100"/></svg></span>`;
   const tile = (tone, attrs, label, value, line, side) => `<a class="card ovx-tile ovx-tone-${tone}" ${attrs}><span class="ovx-tile-copy"><span class="text-body-small font-semibold">${label}</span><strong class="text-heading font-semibold">${value}</strong><span class="ovx-meta text-body-small">${line}</span></span><span class="ovx-tile-side">${side}</span><span class="ovx-tile-go">${up}</span></a>`;
   const seg = (n, cls) => n ? `<div class="ovx-seg-part ${cls}" style="flex-grow:${n}"></div>` : '';
   const rd = ready[0];
+  const pendQ = form.qs.map((_, qi) => qi).filter(qi => admin.students.some(x => x.resp?.[qi]?.state === 'pending')).map(qi => qi + 1);
   host.innerHTML = `
   <div class="ovx-tiles">
    ${tile('dark ovx-deco', `href="${esc(res('', {score: 1}))}"`, 'To score', st.pending, `<span>${st.pending === 1 ? 'Response' : 'Responses'} waiting</span>`, `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].map(face).join('')}</span>${chip(ICON.score)}`)}
@@ -120,26 +121,21 @@
   </div>
   <div class="ovx-main">
    <article class="card ovx-latest">
-    <header class="ovx-band ovx-tone-band ovx-deco"><div class="ovx-band-copy"><p class="ovx-meta ovx-kicker text-body-small"><span>Latest results</span><span>${fmt(form.iso, {month: 'short', day: 'numeric'})}</span></p>
-      <h2 class="text-heading font-semibold">${esc(form.title)}</h2><p class="ovx-meta text-body-small text-muted-foreground"><span>${esc(c)}</span><span>${esc(form.subject)}</span><span>${esc(admin.version || 'Version A')}</span></p></div>
-     <a class="btn" href="${esc(res(''))}">Open results ${arrow}</a></header>
     <div class="card-content ovx-latest-body">
-     <div class="ovx-latest-copy">
-      <dl class="ovx-stats">
-       <div><dd><strong class="text-heading font-semibold">${pct}%</strong></dd><dt class="text-body-small text-muted-foreground">of points earned</dt></div>
-       <div><dd><strong class="text-heading font-semibold">${(st.avg).toFixed(1)}</strong> <span class="text-body-small text-muted-foreground">of ${form.max}</span></dd><dt class="text-body-small text-muted-foreground">average score</dt></div>
-       <div><dd><strong class="text-heading font-semibold">${st.scored}</strong> <span class="text-body-small text-muted-foreground">of ${st.assigned}</span></dd><dt class="text-body-small text-muted-foreground">fully scored</dt></div>
-      </dl>
-      <div class="ovx-completion"><div class="ovx-guide-row text-body-small"><span class="font-semibold">Completion</span><span class="text-muted-foreground">${st.assigned} assigned</span></div>
-       <div class="ovx-seg" role="img" aria-label="${st.scored} fully scored, ${awaiting} awaiting scoring, ${notIn} not submitted">${seg(st.scored, 'is-scored')}${seg(awaiting, 'is-awaiting')}${seg(notIn, 'is-missing')}</div>
-       <ul class="ovx-legend text-body-small text-muted-foreground" role="list"><li><span class="chart-swatch" style="--swatch: var(--accent-300)" aria-hidden="true"></span><strong class="font-semibold">${st.scored}</strong> fully scored</li><li><span class="chart-swatch" style="--swatch: var(--accent-200)" aria-hidden="true"></span><strong class="font-semibold">${awaiting}</strong> awaiting scoring</li><li><span class="chart-swatch" style="--swatch: var(--secondary)" aria-hidden="true"></span><strong class="font-semibold">${notIn}</strong> not submitted</li></ul></div>
-     </div>
-     <figure class="ovx-dist"><figcaption class="text-body-small text-muted-foreground">Learners by points earned (scored only)</figcaption>
-      <div class="ovx-bars" role="img" aria-label="${esc(st.dist.map((n, v) => `${n} learners earned ${v} points`).join(', '))}">${st.dist.map((n, v) => `<span class="ovx-bar-col">${v === mode ? `<span class="ovx-bar-n text-body-small font-semibold" aria-hidden="true">${n}</span>` : ''}<span class="chart-bar ${v === mode ? 'chart-bar-current' : 'chart-bar-soft'} ovx-bar" style="--h:${Math.max(3, Math.round(100 * n / peak))}"></span></span>`).join('')}</div>
-      <div class="ovx-axis text-body-small text-muted-foreground" aria-hidden="true">${st.dist.map((_, v) => `<span>${v}</span>`).join('')}</div></figure>
+     <header class="ovx-latest-head"><span class="icon-chip ovx-chip ovx-chip-accent" aria-hidden="true">${svg(ICON.chart)}</span>
+      <div class="ovx-band-copy"><p class="text-body-small text-muted-foreground">Latest results</p><h2 class="text-heading font-semibold">${esc(form.title)}</h2></div>
+      <a class="btn btn-secondary" href="${esc(res(''))}">Open results ${arrow}</a></header>
+     <ul class="ovx-pills" role="list"><li class="badge badge-secondary">${esc(c)}</li><li class="badge badge-secondary">${fmt(form.iso, {month: 'short', day: 'numeric'})}</li><li class="badge badge-secondary">${form.qs.length} ${form.qs.length === 1 ? 'item' : 'items'} · ${form.max} points</li></ul>
+     <dl class="ovx-stats">
+      <div>${ring(pct, 100, `Class average ${pct}% of points earned`)}<span class="ovx-stat-copy"><dd><strong class="text-heading font-semibold">${pct}%</strong> <span class="text-body-base text-muted-foreground">of points</span></dd><dt class="text-body-small text-muted-foreground">Class average · ${st.scored} scored</dt></span></div>
+      <div class="ovx-stat-sub"><dd><strong class="text-heading font-semibold">${st.submitted}</strong> <span class="text-body-base text-muted-foreground">of ${st.assigned} submitted</span></dd>
+       <span class="ovx-seg" role="img" aria-label="${st.submitted} of ${st.assigned} submitted">${Array.from({length: st.assigned}, (_, i) => `<span class="ovx-seg-part ${i < st.submitted ? 'is-scored' : 'is-missing'}"></span>`).join('')}</span>
+       <dt class="text-body-small text-muted-foreground">${notIn ? `${notIn} not submitted yet` : 'Everyone has submitted'}</dt></div>
+      <div>${st.pending ? `<span class="asf-faces ovx-faces" aria-hidden="true">${[0, 3].slice(0, Math.min(2, awaiting || 1)).map(face).join('')}</span>` : chip(ICON.score)}<span class="ovx-stat-copy"><dd><strong class="text-heading font-semibold">${st.pending}</strong> <span class="text-body-base text-muted-foreground">to score</span></dd><dt class="text-body-small text-muted-foreground">${st.pending ? `Written ${st.pending === 1 ? 'answer' : 'answers'}${pendQ.length ? `, ${pendQ.map(q => 'Q' + q).join(', ')}` : ''}` : 'All responses scored'}</dt></span></div>
+     </dl>
+     ${ins ? `<div class="ovx-insight"><span class="icon-chip ovx-chip" aria-hidden="true">${svg(ICON.bulb)}</span><p class="text-body-base"><strong class="font-semibold">${ins.students.length} of ${st.scored} learners chose ${esc(opt)} on Q${ins.qi + 1}.</strong> <span class="text-muted-foreground">Worth a look before the next lesson.</span></p>
+      <a class="btn btn-link ovx-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">Show me where ${arrow}</a></div>` : ''}
     </div>
-    ${ins ? `<div class="ovx-insight"><span class="icon-chip ovx-chip" aria-hidden="true">${svg(ICON.bulb)}</span><p class="text-body-small"><strong class="font-semibold">${ins.students.length} of ${st.scored} learners selected ${esc(opt)} on Q${ins.qi + 1}.</strong> <span class="text-muted-foreground">Consider reviewing their responses.</span></p>
-     <a class="btn btn-link ovx-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">Show me where ${arrow}</a></div>` : ''}
    </article>
    <article class="card ovx-next">
     <header class="ovx-band"><div class="ovx-band-copy"><p class="ovx-kicker text-body-small text-muted-foreground">Up next</p><h2 class="text-heading font-semibold">${ahead.length} scheduled</h2><p class="text-body-small text-muted-foreground">Next 7 days</p></div></header>

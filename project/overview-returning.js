@@ -130,7 +130,7 @@
    ${head(dot('destructive') + 'Not submitted', missing.length ? `closed ${short(form.iso)}` : '', '')}
    ${figure(missing.length, '', esc(form.title), missing.length ? (followed ? 'A new session is assigned.' : "Didn't submit. Offer a new session.") : 'Everyone submitted.')}
    ${missing.length ? `<p class="ovr-people text-body-small"><span class="asf-faces ovr-faces">${people(names, 5)}</span><span>${esc(names.slice(0, 3).map(first).join(', '))}${rest ? ` +${rest}` : ''}</span></p>
-   <div class="ovr-actions"><button type="button" class="btn btn-inverse" data-ovr-reassign>${go('Assign new session')}</button><button type="button" class="btn btn-ghost ovr-link" data-ovx-open="missing" aria-haspopup="dialog">Who's missing</button></div>` : ''}
+   <div class="ovr-actions"><button type="button" class="btn btn-inverse" data-ovr-reassign aria-haspopup="dialog">Assign new session</button><button type="button" class="btn btn-ghost ovr-session-info" data-ovx-open="missing" aria-haspopup="dialog">Session info</button></div>` : ''}
   </article>`;
   // Live now
   const liveNames = window.capOverviewRoster?.(live?.cls || c, liveOf) || [];
@@ -138,7 +138,7 @@
    ${head(dot('accent') + 'Live now', `closes ${hm(live.end)}`, ring(liveN, liveOf))}
    ${figure(liveN, liveOf, esc(live.title), meta(['Submitted so far', `${liveOf - liveN} still working`]))}
    <div class="ovr-foot"><span class="asf-faces ovr-faces">${people(liveNames, 3)}<span class="badge badge-secondary ovr-more">+${Math.max(0, liveN - 3)}</span></span>
-    <a class="btn btn-ghost ovr-link" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">${go('Monitor')}</a></div>
+    <a class="btn btn-ghost ovr-link" href="CAP-T09-ConfirmAssignment.dc.html?view=assigned&amp;calendarEvent=${esc(live.id)}" data-ovx-open="progress" aria-haspopup="dialog">Monitor</a></div>
   </article>` : `<article class="card ovr-tile">
    ${head(dot('grey') + 'In progress', '', '')}${figure(0, '', 'Nothing running now', 'Sessions show here while learners work.')}
    <div class="ovr-foot"><span></span><a class="btn btn-ghost ovr-link" href="CAP-T03-Assessments.dc.html">${go('Assign &amp; Schedule')}</a></div></article>`;

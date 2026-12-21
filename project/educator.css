@@ -14048,8 +14048,8 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr :is(p, h2, figure) { margin:0; }
 .ovr .card { border-radius:calc(var(--radius-xl) + var(--space-2)); }
 .ovr-tiles { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-4); }
-.ovr-tile { display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-6); background-image:repeating-radial-gradient(circle at 70% 55%, transparent 0 var(--space-12), color-mix(in srgb, var(--border) 45%, transparent) var(--space-12) calc(var(--space-12) + 1px)); }
-.ovr-navy { background-color:var(--accent-400); background-image:repeating-radial-gradient(circle at 70% 55%, transparent 0 var(--space-12), color-mix(in srgb, var(--primary-foreground) 10%, transparent) var(--space-12) calc(var(--space-12) + 1px)); }
+.ovr-tile { display:flex; flex-direction:column; gap:var(--space-4); padding:var(--space-6); }
+.ovr-navy { background-color:var(--accent-400); }
 .ovr-tile-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); min-block-size:var(--space-8); }
 .ovr-label { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-2); }
 .ovr-label-extra { font-weight:400; color:var(--muted-foreground); }
@@ -14130,13 +14130,13 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 :root:has(.ov-assign-dialog[open]) { overflow:hidden; }
 
 /* 21 Dec v5: Latest results = tinted header band + one full-width "Worth a look" pane; Up next = week strip. */
-.ovr-band { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-6); border-start-start-radius:inherit; border-start-end-radius:inherit; background-color:color-mix(in srgb, var(--accent-100) 45%, var(--card)); background-image:repeating-radial-gradient(circle at 88% 30%, transparent 0 var(--space-12), color-mix(in srgb, var(--accent-200) 22%, transparent) var(--space-12) calc(var(--space-12) + 1px)); }
+.ovr-band { display:flex; align-items:center; gap:var(--space-4); padding:var(--space-6); border-start-start-radius:inherit; border-start-end-radius:inherit; background-color:color-mix(in srgb, var(--accent-100) 45%, var(--card)); }
 .ovr-band-chip { flex:none; inline-size:var(--space-12); block-size:var(--space-12); border-radius:var(--radius-xl); background-color:var(--card); color:var(--foreground); }
 .ovr-band-chip svg { inline-size:var(--space-6); block-size:var(--space-6); }
 .ovr-band-copy { display:grid; gap:var(--space-1); flex:1; min-inline-size:0; }
 .ovr-pill { flex:none; padding:var(--space-1) var(--space-3); border-radius:var(--rounded-full); background-color:var(--card); outline:1px solid var(--border); white-space:nowrap; }
 .ovr-latest-body { display:flex; flex:1; padding:var(--space-6); }
-.ovr-latest-body > .ovr-look { flex:1; gap:var(--space-4); border:1px solid var(--border); border-radius:calc(var(--radius-xl) + var(--space-1)); }
+.ovr-latest-body > .ovr-look { flex:1; gap:var(--space-4); background-color:var(--muted); border-radius:calc(var(--radius-xl) + var(--space-1)); }
 .ovr-look-head { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
 .ovr-look .ovr-line-plot { flex:1; min-block-size:var(--space-24); margin:var(--space-2) var(--space-8) 0; }
 .ovr-look .ovr-dots { grid-template-columns:repeat(4, var(--space-3)); gap:var(--space-2); direction:ltr; }
@@ -14161,3 +14161,15 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr-day.is-next .ovr-day-copy { flex:1; }
 .ovr-day.is-next .ovr-day-copy > :first-child { padding-inline-end:calc(var(--space-20) + var(--space-4)); }
 .ovr-day.is-next .ovr-when { position:absolute; inset-block-start:var(--space-3); inset-inline-end:var(--space-3); }
+
+/* 21 Dec round: even padding in Up next date chips; fainter rings in light dialog heroes; Live now dialog keeps one portrait height and the list scrolls. */
+.ovr-date { block-size:auto; padding-block:var(--space-2); }
+.ovm-hero:not(.ovm-hero-dark) { --ovm-arc:color-mix(in srgb, var(--accent-200) 27%, transparent); }
+.ovm:has(#ovx-progress-title) { block-size:min(680px, calc(100dvh - var(--space-8))); }
+.ovm:has(#ovx-progress-title) .ovm-body { flex:1; align-content:start; }
+.ovr-look .ovr-count { outline:none; }
+.ovr-look > .ovr-foot { border-block-start-color:color-mix(in srgb, var(--foreground) 10%, transparent); }
+.ovr-navy .ovr-actions { gap:var(--space-3); }
+.ovr-navy .ovr-actions > .btn { flex:1; }
+.ovr-session-info { outline:1px solid color-mix(in srgb, var(--primary-foreground) 40%, transparent); outline-offset:-1px; color:var(--primary-foreground); }
+.ovr-session-info:hover { background-color:color-mix(in srgb, var(--primary-foreground) 12%, transparent); background-image:none; }

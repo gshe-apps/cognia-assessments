@@ -54,24 +54,32 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
           <div class="ov-start-examples" role="group" aria-label="Suggested searches" data-ov-examples></div>
         </div>
         <div class="ov-start-get">
-          <div class="ov-start-head"><h2 class="text-body-base font-semibold">Get started</h2><div class="ov-start-progress"><div class="progress" role="progressbar" aria-label="Get started progress" aria-valuenow="1" aria-valuemin="0" aria-valuemax="3" style="--value: 33%"><div class="progress-indicator"></div></div><p class="text-body-small text-muted-foreground">1 of 3 done</p></div></div>
-          <ol class="ov-start-steps">
-            <li class="card card-themed"><div class="card-content ov-start-step">
-              <p class="text-body-small font-semibold ov-start-label"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ov-start-kicker"><span>Step 1</span><span>Picked for you</span></span><span class="sr-only">, done</span></p>
-              <h3 class="text-body-base font-semibold ov-start-title ov-start-pair"><span data-ov-subject>Mathematics</span><span data-ov-class>Grade 6A</span></h3>
-              <p class="ov-start-faces text-body-base text-muted-foreground"><span class="asf-faces" aria-hidden="true"><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:0;--portrait-row:0"></span><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:2;--portrait-row:1"></span><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:4;--portrait-row:0"></span><span class="avatar asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:1;--portrait-row:1"></span><span class="avatar card asf-count text-body-small font-semibold" data-ov-more>+20</span></span><span data-ov-learners>24 learners</span></p>
-              <div class="ov-start-step-end"><button type="button" class="btn btn-ghost ov-start-change" aria-haspopup="dialog" aria-expanded="false" aria-controls="ov-class-picker" data-ov-picker-open>Change class<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+          <div class="ov-start-head ovg-head"><h2 class="text-heading font-semibold">Get started</h2><span class="ovg-divider" aria-hidden="true"></span>
+            <div class="ovg-switch-wrap"><button type="button" class="btn btn-ghost ovg-switch" aria-haspopup="dialog" aria-expanded="false" aria-controls="ovg-pop" data-ovg-switch><span class="ovg-pair" data-ovg-label><span>Grade 6A</span><span>Mathematics</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+              <div class="popover ovg-pop" id="ovg-pop" role="dialog" aria-label="Choose a class" hidden>
+                <div class="search ovg-search"><svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input class="input search-input" type="search" placeholder="Search class, grade or subject" aria-label="Search class, grade or subject" data-ovg-q autocomplete="off"></div>
+                <div class="ovg-filters"><label class="sr-only" for="ovg-grade">Grade</label><select class="select" id="ovg-grade" data-ovg-grade></select><label class="sr-only" for="ovg-subject">Subject</label><select class="select" id="ovg-subject" data-ovg-subject></select></div>
+                <div class="ovg-lists" data-ovg-lists></div>
+              </div></div></div>
+          <ol class="ov-start-steps ovg-steps">
+            <li class="card card-themed ovg-card"><div class="card-content ovg-body">
+              <p class="ovg-label text-body-base font-semibold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/></svg>Suggested test</p>
+              <h3 class="text-heading font-semibold" data-ovg-test-title>Area and volume review</h3>
+              <p class="text-body-base" data-ovg-test-desc></p>
+              <ul class="ovg-stats text-body-base" role="list" data-ovg-test-stats></ul>
+              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-preview><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>Preview</button>
             </div></li>
-            <li class="card card-themed-solid" data-ov-step2><div class="card-content ov-start-step" data-ov-step2-todo>
-              <p class="text-body-small font-semibold ov-start-label"><span class="ov-start-dot" aria-hidden="true"></span><span class="ov-start-kicker"><span>Step 2</span><span>Up next</span></span></p>
-              <h3 class="text-body-base font-semibold">Assign your first assessment</h3>
-              <p class="text-body-base text-muted-foreground">Check the test, then choose when your learners take it.</p>
-              <div class="ov-start-step-end"><button type="button" class="btn btn-inverse btn-lg ov-start-wide" aria-haspopup="dialog" data-ov-assign><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Review and assign</button></div>
-            </div><div class="card-content ov-start-step" data-ov-step2-done hidden>
-              <p class="text-body-small font-semibold ov-start-label"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ov-start-kicker"><span>Step 2</span><span>Assigned</span></span><span class="sr-only">, done</span></p>
-              <h3 class="text-body-base font-semibold" data-ov-assigned-title></h3>
+            <li class="card card-themed-solid ovg-card" data-ov-step2><div class="card-content ovg-body" data-ov-step2-todo>
+              <p class="ovg-label text-body-base font-semibold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Assignment</p>
+              <h3 class="text-heading font-semibold" data-ov-class>Grade 6A</h3>
+              <p class="ovg-faces text-body-base"><span class="asf-faces" aria-hidden="true" data-ovg-faces></span><span data-ov-learners>24 learners</span></p>
+              <p class="text-body-base">Choose who takes it and when.</p>
+              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-assign><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Assign</button>
+            </div><div class="card-content ovg-body" data-ov-step2-done hidden>
+              <p class="ovg-label text-body-base font-semibold"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Assigned<span class="sr-only">, done</span></p>
+              <h3 class="text-heading font-semibold" data-ov-assigned-title></h3>
               <p class="text-body-base text-muted-foreground" data-ov-assigned-meta></p>
-              <div class="ov-start-step-end"><a class="btn btn-ghost ov-start-change" href="CAP-T03-Assessments.dc.html" aria-haspopup="dialog" data-ov-view-scheduled>View scheduled assessment<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+              <a class="btn btn-ghost ov-start-change ovg-link" href="CAP-T03-Assessments.dc.html" aria-haspopup="dialog" data-ov-view-scheduled>View scheduled assessment<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
               <p class="text-body-small font-semibold ov-start-label text-muted-foreground"><span class="ov-start-dot ov-start-dot-theme" aria-hidden="true"></span><span class="ov-start-kicker" data-ov-step3-kicker><span>Step 3</span></span></p>
@@ -605,30 +613,72 @@ class Component extends DCLogic {
     const page=document.querySelector('[data-ov-start]');if(!page)return;
     const set=(sel,text)=>{const x=page.querySelector(sel);if(x&&x.textContent!==text)x.textContent=text};
     set('[data-ov-greeting]',greeting());set('[data-ov-more]','+'+Math.max(0,learners(saved)-4));set('[data-ov-subject]',saved.subject);set('[data-ov-class]',saved.cls);set('[data-ov-learners]',learners(saved)+' learners');
-    renderSteps(page,set);
+    renderSteps(page,set);renderGet(page,set);
     const g=page.querySelector('[data-ov-find-grade]');if(g&&g.value!==String(saved.grade))g.value=String(saved.grade);
     const kbd=page.querySelector('[data-ov-kbd]'),mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);if(kbd&&mac&&kbd.textContent!=='⌘')kbd.textContent='⌘';
     const ex=page.querySelector('[data-ov-examples]'),t=topics[saved.subject]||[],list=[t[0],saved.cls,t[1],t[2]].filter(Boolean),sig=list.join('|');
     if(ex&&ex.dataset.sig!==sig){ex.dataset.sig=sig;ex.innerHTML=list.map(x=>{const intent=x===saved.cls?'Quick '+saved.subject.toLowerCase().replace(/^english language arts$/,'English language arts')+' check for '+x+' on what we covered this week':'Check whether '+saved.cls+' learners understand '+x.charAt(0).toLowerCase()+x.slice(1);return '<button type="button" class="btn btn-secondary btn-sm btn-pill" data-ov-example="'+esc(intent)+'">'+esc(x)+'</button>'}).join('')}
   }
 
+  /* 21 Dec (person's mock-up): Get started has the class switcher beside its title, then Suggested test (Preview opens the
+     test booklet in a dialog), Assignment (Assign opens Assign & Schedule in a dialog) and the results card. */
+  const SUBJ3=['Mathematics','English Language Arts','Natural Sciences & Technology'],RECENT='capOverviewRecentV1';
+  const short=x=>x.replace('English Language Arts','English').replace('Natural Sciences & Technology','Science');
+  const label=v=>v.cls+' · '+short(v.subject),labelHtml=v=>'<span>'+esc(v.cls)+'</span><span>'+esc(short(v.subject))+'</span>';
+  const teacherClasses=()=>[4,5,6,7].flatMap(g=>classesFor(g).flatMap((c,i)=>SUBJ3.filter((x,j)=>(g+i+j)%3!==2).map(sub=>({grade:g,subject:sub,cls:c.name,n:c.n}))));
+  const same=(a,b)=>a.cls===b.cls&&a.subject===b.subject;
+  const recent=()=>{let r=[];try{r=JSON.parse(sessionStorage.getItem(RECENT))||[]}catch{}r=[saved,...r.filter(x=>!same(x,saved))];if(r.length<2){const o=teacherClasses().find(x=>x.grade===saved.grade-1&&x.subject===saved.subject)||teacherClasses().find(x=>!same(x,saved));if(o)r.push(o)}return r.slice(0,3)};
+  const suggested=()=>window.capOverviewSuggested?.({grade:saved.grade,subject:saved.subject});
+  const icon={file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',award:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',check:'<path d="M20 6 9 17l-5-5"/>'};
+  function renderGet(page,set){
+    const lb=page.querySelector('[data-ovg-label]');if(lb&&lb.dataset.sig!==label(saved)){lb.dataset.sig=label(saved);lb.innerHTML=labelHtml(saved)}
+    const f=suggested();
+    if(f){const qs=f.questions||f.items||[],pts=qs.reduce((t,q)=>t+(q.marks||1),0),min=f.minutes||Math.max(5,Math.round(pts*1.25));
+      set('[data-ovg-test-title]',f.title);set('[data-ovg-test-desc]',f.description||'');
+      const st=page.querySelector('[data-ovg-test-stats]'),sg=qs.length+'|'+min+'|'+pts;if(st&&st.dataset.sig!==sg){st.dataset.sig=sg;st.innerHTML='<li>'+svg(icon.file)+qs.length+' items</li><li>'+svg(icon.clock)+min+' min</li><li>'+svg(icon.award)+pts+' points</li>'}}
+    const fc=page.querySelector('[data-ovg-faces]'),sig=saved.cls+learners(saved);
+    if(fc&&fc.dataset.sig!==sig&&window.capOverviewFaces){fc.dataset.sig=sig;fc.innerHTML=window.capOverviewFaces((window.capOverviewRoster?.(saved.cls,learners(saved))||[]).slice(0,4)).join('')}
+  }
+  function renderSwitch(){
+    const pop=document.getElementById('ovg-pop');if(!pop)return;
+    const q=pop.querySelector('[data-ovg-q]').value.trim().toLowerCase(),gSel=pop.querySelector('[data-ovg-grade]'),sSel=pop.querySelector('[data-ovg-subject]');
+    const all=teacherClasses();
+    if(!gSel.options.length){gSel.innerHTML='<option value="">All grades</option>'+[...new Set(all.map(x=>x.grade))].map(g=>'<option value="'+g+'">Grade '+g+'</option>').join('');sSel.innerHTML='<option value="">All subjects</option>'+SUBJ3.map(x=>'<option value="'+esc(x)+'">'+esc(short(x))+'</option>').join('')}
+    const ok=x=>(!gSel.value||String(x.grade)===gSel.value)&&(!sSel.value||x.subject===sSel.value)&&(!q||(label(x)+' '+x.subject+' grade '+x.grade).toLowerCase().includes(q));
+    const row=x=>{const on=same(x,saved);return '<li><button type="button" class="ovg-row text-body-base'+(on?' is-on':'')+'" data-ovg-pick="'+esc(x.cls+'|'+x.subject)+'" aria-current="'+on+'"><span class="ovg-pair">'+labelHtml(x)+'</span><span class="text-body-small text-muted-foreground">'+x.n+' learners</span><span class="ovg-tick" aria-hidden="true">'+(on?svg(icon.check):'')+'</span></button></li>'};
+    const rec=recent().filter(ok),list=all.filter(ok);
+    pop.querySelector('[data-ovg-lists]').innerHTML=(rec.length&&!q?'<p class="ovg-group text-body-small font-semibold text-muted-foreground">Recent</p><ul class="ovg-list" role="list">'+rec.map(row).join('')+'</ul><hr class="ovg-rule">':'')
+      +'<p class="ovg-group text-body-small font-semibold text-muted-foreground">All classes ('+list.length+')</p>'+(list.length?'<ul class="ovg-list" role="list">'+list.map(row).join('')+'</ul>':'<p class="text-body-small text-muted-foreground ovg-none">No classes match your search.</p>');
+  }
+  function toggleSwitch(open){
+    const pop=document.getElementById('ovg-pop'),b=document.querySelector('[data-ovg-switch]');if(!pop||!b)return;
+    pop.hidden=!open;b.setAttribute('aria-expanded',String(open));
+    if(open){pop.querySelector('[data-ovg-q]').value='';renderSwitch();pop.querySelector('[data-ovg-q]').focus()}
+  }
+  function pickClass(v){
+    const x=teacherClasses().find(c=>c.cls+'|'+c.subject===v);if(!x)return;
+    const prev=saved;saved={grade:x.grade,subject:x.subject,cls:x.cls,...(same(prev,x)?{assigned:prev.assigned}:{})};store();
+    try{const r=JSON.parse(sessionStorage.getItem(RECENT))||[];sessionStorage.setItem(RECENT,JSON.stringify([prev,...r.filter(y=>!same(y,prev)&&!same(y,saved))].slice(0,3)));sessionStorage.setItem('capOverviewStartingClassV1',saved.cls)}catch{}
+    document.querySelector('[data-focus-subject="'+exampleKey(saved.subject)+'"]')?.click();
+    toggleSwitch(false);renderPage();document.querySelector('[data-ovg-switch]')?.focus();
+  }
   /* Step 2 is done only once the assignment is confirmed in the dialog (overview-assign.js). */
   function renderSteps(page,set){
     const a=saved.assigned,n=a?2:1,li=page.querySelector('[data-ov-step2]'),bar=page.querySelector('.ov-start-progress .progress');
     if(li){li.classList.toggle('card-themed',!!a);li.classList.toggle('card-themed-solid',!a);li.querySelector('[data-ov-step2-todo]').hidden=!!a;li.querySelector('[data-ov-step2-done]').hidden=!a}
     if(a){set('[data-ov-assigned-title]',a.title);set('[data-ov-assigned-meta]',[a.cls,when(a.opens)].filter(Boolean).join(', '))}
     set('[data-ov-step3-when]',a?'Once '+(a.cls||'your learners')+' submit'+(a.cls?'s':'')+(a.opens?' (opens '+when(a.opens)+')':'')+', you\'ll see:':'Once '+(saved.cls||'your learners')+' submit'+(saved.cls?'s':'')+', you\'ll see:');
-    const k=page.querySelector('[data-ov-step3-kicker]'),kh='<span>Step 3</span>'+(a?'<span>Up next</span>':'');if(k&&k.innerHTML!==kh)k.innerHTML=kh;
+    const k=page.querySelector('[data-ov-step3-kicker]'),kh='<span>Results</span>'+(a?'<span>Up next</span>':'');if(k&&k.innerHTML!==kh)k.innerHTML=kh;
     if(bar&&bar.getAttribute('aria-valuenow')!==String(n)){bar.setAttribute('aria-valuenow',String(n));bar.style.setProperty('--value',Math.round(100*n/3)+'%')}
     set('.ov-start-progress p',n+' of 3 done');
   }
-  /* 18 Dec: Review and assign is a journey on its own screens: the test booklet, Assign & Schedule, then Confirm
-     (overview-journey.js). The confirmed assignment comes back to step 2 through the journey's saved result. */
-  function assign(from){
-    const roster={cls:saved.cls,learners:window.capOverviewRoster?.(saved.cls,learners(saved))||[]};
-    if(!window.capOverviewPrepareAssign?.({stamp:'onboarding:'+saved.grade+'|'+saved.subject+'|'+saved.cls,form:{grade:saved.grade,subject:saved.subject},roster})){location.assign('CAP-T03-Assessments.dc.html');return}
-    try{sessionStorage.setItem('capOverviewJourneyV1',JSON.stringify({cls:saved.cls,learners:roster.learners.length}))}catch{}
-    location.assign('CAP-T06-Review.dc.html?stage=details&journey=overview');
+  /* 21 Dec: Preview opens the test booklet and Assign opens Assign & Schedule, each in a dialog on Overview (overview-assign.js).
+     The confirmed assignment comes back to the Assignment card. */
+  function assign(from,review){
+    const f=suggested(),roster={cls:saved.cls,learners:window.capOverviewRoster?.(saved.cls,learners(saved))||[]};
+    if(!window.capOverviewAssign){location.assign('CAP-T03-Assessments.dc.html');return}
+    window.capOverviewAssign({trigger:from,review,title:'Assign to '+saved.cls,stamp:'onboarding:'+saved.grade+'|'+saved.subject+'|'+saved.cls,form:{title:f?.title,grade:saved.grade,subject:saved.subject},roster,
+      onDone:r=>{saved={...saved,assigned:{title:r.title||f?.title,cls:saved.cls,opens:r.opens,due:r.due,limit:r.limit,learners:roster.learners.length,items:(f?.questions||[]).length,subject:saved.subject,standard:f?.standard}};store();renderPage()}});
   }
   /* 21 Dec: step 2's "View scheduled assessment" opens the same scheduled preview as Assign & Schedule's cards. */
   function viewScheduled(from){
@@ -680,7 +730,11 @@ class Component extends DCLogic {
   }
   document.addEventListener('click',e=>{
     const o=e.target.closest('[data-ov-picker-open]');if(o){openPicker(o);return}
-    const as=e.target.closest('[data-ov-assign]');if(as){assign(as);return}
+    const as=e.target.closest('[data-ov-assign]');if(as){assign(as,false);return}
+    const pv=e.target.closest('[data-ov-preview]');if(pv){assign(pv,true);return}
+    const sw=e.target.closest('[data-ovg-switch]');if(sw){toggleSwitch(document.getElementById('ovg-pop').hidden);return}
+    const pk=e.target.closest('[data-ovg-pick]');if(pk){pickClass(pk.dataset.ovgPick);return}
+    const gp=document.getElementById('ovg-pop');if(gp&&!gp.hidden&&!e.target.closest('#ovg-pop'))toggleSwitch(false);
     const vs=e.target.closest('[data-ov-view-scheduled]');if(vs&&saved.assigned&&window.capScheduledPreview){e.preventDefault();viewScheduled(vs);return}
     const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;
@@ -690,7 +744,9 @@ class Component extends DCLogic {
     if(e.target.closest('[data-ov-use]'))use();
   });
   document.addEventListener('change',e=>{if(e.target.name==='ov-class'){draft.cls=e.target.value;renderPicker();document.querySelector('[data-ov-classes] input:checked')?.focus()}});
-  document.addEventListener('input',e=>{if(e.target.matches('[data-ov-picker-q]'))renderPicker()});
+  document.addEventListener('input',e=>{if(e.target.matches('[data-ov-picker-q]'))renderPicker();if(e.target.matches('[data-ovg-q]'))renderSwitch()});
+  document.addEventListener('change',e=>{if(e.target.matches('[data-ovg-grade],[data-ovg-subject]'))renderSwitch()});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!document.getElementById('ovg-pop')?.hidden){toggleSwitch(false);document.querySelector('[data-ovg-switch]')?.focus()}});
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&isNew()){const q=document.getElementById('ov-start-q');if(q&&q.offsetParent){e.preventDefault();q.focus()}}
     if(e.key==='Enter'&&e.target.matches('[data-ov-picker-q]')){e.preventDefault();use()}

@@ -41,6 +41,8 @@
  }
 
  window.capOverviewPresetRoster = presetRoster;
+ // 21 Dec: the Get started Suggested test card shows the test that Preview and Assign will open.
+ window.capOverviewSuggested = form => libraryForm(form);
  window.capOverviewPrepareAssign = ({stamp, form, roster}) => {
   if (!stage(stamp, form)) return false;
   if (roster?.learners?.length) presetRoster(stamp, roster);
@@ -54,7 +56,7 @@
   d.className = 'dialog ov-assign-dialog';
   d.setAttribute('aria-labelledby', 'ov-assign-title');
   d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title" id="ov-assign-title">${esc(title)}</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close">${X}</button></div>
-   <iframe class="ov-assign-frame" data-cap-embed title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details&previewTest=' + encodeURIComponent(active()) : 'CAP-T08-AudienceDelivery.dc.html?roster=1'}"></iframe>
+   <iframe class="ov-assign-frame" data-cap-embed title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details' : 'CAP-T08-AudienceDelivery.dc.html?roster=1'}"></iframe>
    ${review ? '<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn" data-ov-assign-next>Continue to assign<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div>' : ''}`;
   const frame = d.querySelector('iframe');
   // 18 Dec: Review and assign. The dialog first shows the test booklet, then the same Assign & Schedule steps, in one dialog.
@@ -63,6 +65,7 @@
    frame.title = 'Assign & Schedule'; frame.src = 'CAP-T08-AudienceDelivery.dc.html?roster=1';
    d.querySelector('#ov-assign-title').textContent = title;
   });
+  // 21 Dec: the booklet opens editable (Get started Preview), so the educator can change the test before assigning.
   if (review) d.querySelector('#ov-assign-title').textContent = 'Review your test';
   const onMessage = e => {
    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== 'cap-assigned') return;

@@ -165,6 +165,7 @@
   const used = {g: 0, b: 0};
   return names.map(n => { const k = GIRLS.test(n) ? 'g' : 'b', i = ATLAS[k][used[k]++ % 5]; return `<span class="avatar avatar-lg asf-face ovm-face" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${i % 5};--portrait-row:${Math.floor(i / 5)}"></span>`; });
  }
+ window.capOverviewFaces = faces;
  const CLOCK = '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>';
  const mdot = tone => `<span class="ovm-dot ovm-tone-${tone}" aria-hidden="true"></span>`;
  const legend = parts => `<ul class="ovm-legend text-body-small" role="list">${parts.filter(p => p[1]).map(([tone, n, label]) => `<li>${mdot(tone)}<strong class="font-semibold">${n}</strong> <span class="text-muted-foreground">${label}</span></li>`).join('')}</ul>`;

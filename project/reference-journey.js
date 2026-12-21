@@ -59,7 +59,7 @@ const useV2=!!window.capBookletV2;
  /* 20 Nov: Add another test is an outline button at the far right of the header. (Save as draft moved to the
     floating bar on 23 Nov, see teacher-flow-upgrade.js.) */
  const addBtn=node('<button type="button" class="btn btn-outline btn-lg ad-add-test" aria-haspopup="dialog">Add another test</button>');
- const placeAdd=()=>{if(!libraryPreview&&!addBtn.isConnected)hero.append(addBtn)};
+ const placeAdd=()=>{if(!previewOnly&&!addBtn.isConnected)hero.append(addBtn)};
  placeAdd();new MutationObserver(placeAdd).observe(hero,{childList:true});
 
  const host=node('<section class="ad-layout"><div class="ad-main"></div><div class="ad-settings"></div></section>');

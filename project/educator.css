@@ -13787,3 +13787,13 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 /* 21 Dec: Up next date chips, tighter inside. */
 .ovx-date { inline-size:var(--space-10); block-size:auto; padding-block:var(--space-1); line-height:1.1; }
 .ovx-date > strong { line-height:1; }
+/* 21 Dec: the Latest results content fills the card height (it stretches to match Up next). */
+.ovx-latest-body { flex:1; }
+.ovx-latest .ovx-stats { flex:1; }
+.ovx-latest .ovx-stats > div { padding-block:var(--space-6); }
+.ovx-latest .ovx-ring { inline-size:var(--space-16); block-size:var(--space-16); }
+.ovx-latest .ovx-faces .ovx-face { inline-size:var(--space-10); block-size:var(--space-10); }
+.ovx-latest .ovx-seg { block-size:var(--space-3); }
+.ovx-latest .ovx-insight { padding:var(--space-4); }
+.ovx-latest .ovx-stats { grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr); }
+.ovx-latest .ovx-stats > div, .ovx-latest .ovx-stats > div + div { padding-inline:var(--space-6) var(--space-4); }

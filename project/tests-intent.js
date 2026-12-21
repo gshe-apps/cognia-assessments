@@ -52,12 +52,12 @@
     const byIntent = mode() === 'intent', term = opts.term || '';
     const clearLabel = byIntent ? 'Clear intent' : 'Clear search';
     return `<section class="cap-find" aria-label="Find tests"><form class="cap-find-form" id="tests-intent-form" role="search" aria-label="Find tests" novalidate>
-      <div class="cap-find-row"><div class="search search-lg cap-find-search">${icons.search.replace('<svg', '<svg class="search-icon"')}
+      <div class="cap-find-row"><div class="search search-bar ibx-search cap-find-search">${icons.search.replace('<svg', '<svg class="search-icon"')}
         <label class="sr-only" for="tests-intent-text">Describe what you want to assess, or search by keyword or standard code</label>
         <input class="input search-input" type="search" id="tests-intent-text" placeholder="Describe what you want to assess, e.g. compare fractions on a number line, or use keywords to filter" autocomplete="off" aria-invalid="${byIntent && state.askError}" aria-describedby="tests-intent-error" value="${esc(byIntent ? value : (state.draft ?? term))}">
         <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" ${byIntent ? 'data-intent-clear' : 'data-find-clear'} aria-label="${clearLabel}">${icons.close}</button><span class="tooltip" role="tooltip">${clearLabel}</span></span>
         ${byIntent && i && i.goal && i.grade && !state.editing ? `<span class="badge badge-theme-light cap-intent-pill" title="Read as: ${esc(e.objective(i))}">${svg(T3.spark)}Intent search</span>` : ''}
-      </div><button type="submit" class="btn btn-lg">Find tests</button></div>
+      <button type="submit" class="btn btn-lg">Find tests</button></div></div>
       ${byIntent && state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish.</p>' : ''}
       ${examples}${below}
     </form>${opts.filtersHtml || ''}</section>`;
@@ -82,13 +82,13 @@
     const levels=[...new Set(questions.map(q=>Number(q.dok||E().qDok(q))))].filter(x=>x>=1&&x<=4).sort((a,b)=>a-b);
     const dok=levels.length?'DOK '+(levels.length>1&&levels.every((x,k)=>x===levels[0]+k)?levels[0]+'–'+levels.at(-1):levels.join(', ')):'DOK not recorded';
     const matched=ev?Math.min(qs,new Set(ev.rows.flatMap(r=>r.items||[])).size):0;
-    const matchPct=qs?Math.round(100*matched/qs):0;
+    const mo=ev&&typeof matchOf==='function'?matchOf(f,ev):null,matchPct=mo?mo.pct:qs?Math.round(100*matched/qs):0;
     const lifecycle=f.lifecycle||'Ready', draft=lifecycle==='Draft'&&!f.readOnly, editDraft=draft&&!opts.forcePreview, subject=({Mathematics:'Math',English:'ELA'}[f.subject]||f.subject||'');
     const info='<div class="cap-test-card-facts'+(ev?' is-match':'')+'"><span>'+layers+' '+qs+' '+(qs===1?'item':'items')+'</span><span class="separator" aria-hidden="true"></span><span>'+target+' '+esc(dok)+'</span></div>';
     return `<li><article class="card${state.evalId===f.id?' card-selected':''}" aria-labelledby="tests-tile-${esc(f.id)}"><div class="card-content cap-test-compact${ev?' cap-test-intent-card':''}">
       <div class="cap-test-card-top"><span class="text-body-small text-muted-foreground">${f.banked?(f.readOnly?'Saved test (read-only)':'Created by me'):'Cognia (read-only)'}</span><span class="badge badge-${draft?'warning':'success'}"><span class="cap-test-status-dot" aria-hidden="true"></span>${esc(lifecycle)}</span></div>
       <div class="cap-test-card-title"><h3 class="text-subheading font-semibold" id="tests-tile-${esc(f.id)}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground">${['Grade '+f.grade,subject,f.standard].filter(Boolean).map(esc).join(', ')}</p></div>
-      ${ev?`<div class="cap-test-match-detail" data-match-tone="${matchPct>=80?'success':matchPct>=50?'warning':'destructive'}"><div class="cap-test-match-head"><strong>${matchPct}%</strong><span class="text-body-base text-muted-foreground">intent match</span></div><div class="cap-test-segments" role="img" aria-label="${matchPct}% of items match your intent">${Array.from({length:qs},(_,k)=>'<span class="'+(k<matched?'is-match':'')+'"></span>').join('')}</div><p class="text-body-small text-muted-foreground">${matched} of ${qs} items match</p></div><div class="separator"></div>${info}`:` ${info}`}
+      ${ev?`<div class="cap-test-match-detail" data-match-tone="${matchPct>=80?'success':matchPct>=50?'warning':'destructive'}"><div class="cap-test-match-head"><strong>${matchPct}%</strong><span class="text-body-base text-muted-foreground">intent match</span></div><div class="cap-test-segments" role="img" aria-label="${matchPct}% of items match your intent">${Array.from({length:qs},(_,k)=>'<span class="'+(k<matched?'is-match':'')+'"></span>').join('')}</div><p class="text-body-small text-muted-foreground">${(mo?gapText(mo):[qs-matched?(qs-matched)+(qs-matched===1?' item missing':' items missing'):'Everything matches']).map((g,k)=>k?`<span class="cap-tcard-sep">${esc(g)}</span>`:esc(g)).join('')}</p></div><div class="separator"></div>${info}`:` ${info}`}
       <button type="button" class="btn btn-ghost bg-secondary" ${editDraft?'data-use-banked':'data-eval-test'}="${esc(f.id)}" aria-label="${editDraft?'Continue editing':'Preview'} ${esc(f.title)}">${editDraft?pencil:eye} ${editDraft?'Continue editing':'Preview test'}</button>
     </div></article></li>`;
   }
@@ -106,11 +106,20 @@
     'Written response':T3.pencil, 'Number line':'<path d="M3 12h18"/><path d="M7 9v6M12 9v6M17 9v6"/>'};
   const typeOf = q => { const t = String(q.type || q.format || 'Multiple choice'); return /text|written|essay|short|explain/i.test(t) ? 'Written response' : /fraction/i.test(t) ? 'Fraction input' : /line|plot/i.test(t) ? 'Number line' : 'Multiple choice'; };
   const kindOf = (f, n) => f.kind || (/warm/i.test(f.title) ? 'Warm-up' : /unit|end of/i.test(f.title) ? 'Unit test' : n <= 3 ? 'Exit ticket' : n <= 5 ? 'Quick check' : n <= 7 ? 'Practice set' : 'Unit test');
+  /* 20 Dec (designer): the line under the % says what is missing (items, then grade, standard or thinking level),
+     so it never reads "4 of 4 items match" next to 70%. */
+  function gapText(m) {
+    const lost = m.qs - m.matched, parts = [];
+    if (lost > 0) parts.push(lost + (lost === 1 ? ' item missing' : ' items missing'));
+    parts.push(...(m.gaps || []));
+    return parts.length ? parts : ['Everything matches'];
+  }
+  window.capTestGapText = gapText;
   function matchOf(f, ev) {
     const qs = (f.questions || f.items || []).length, m = ev ? Math.min(qs, new Set(ev.rows.flatMap(r => r.items || [])).size) : 0, base = qs ? 100 * m / qs : 0;
     // 18 Dec: 100% only when everything fits. Each part that doesn't (grade, standard, thinking level) takes 10% off.
-    let misses = 0; if (ev && intent()) { const p = E().profile(intent(), f); misses = [!p.ev.gradeMatch, p.stdStatus !== 'covered', p.dokFit !== 'covered'].filter(Boolean).length; }
-    return {qs, matched:m, misses, pct:Math.round(base * (1 - 0.1 * misses))};
+    let gaps = []; if (ev && intent()) { const p = E().profile(intent(), f); gaps = [[!p.ev.gradeMatch, 'Different grade'], [p.stdStatus !== 'covered', 'Standard partly covered'], [p.dokFit !== 'covered', 'Thinking level differs']].filter(x => x[0]).map(x => x[1]); }
+    return {qs, matched:m, misses:gaps.length, gaps, pct:Math.round(base * (1 - 0.1 * gaps.length))};
   }
   function reasonOf(ev, m) {
     const lower = s => String(s || '').charAt(0).toLowerCase() + String(s || '').slice(1), cap = s => s.charAt(0).toUpperCase() + s.slice(1);
@@ -129,16 +138,18 @@
     const lifecycle = f.lifecycle || 'Ready', draft = lifecycle === 'Draft' && !f.readOnly, weak = ev && m.pct < 75;
     const types = [...new Set(questions.map(typeOf))];
     const id = 'tests-tile-' + esc(f.id);
-    const body = ev ? `<p class="text-body-base text-muted-foreground cap-tcard-why"><span class="icf-status ${m.matched === m.qs ? 'is-ok' : 'is-warn'} cap-tcard-status" aria-hidden="true">${svg(m.matched === m.qs ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M12 7v6"/><path d="M12 17h.01"/>')}</span><span><span class="font-semibold cap-tcard-strong">${m.matched} of ${qs}</span> items match</span></p>`
+    const body = ev ? `<p class="text-body-base text-muted-foreground cap-tcard-why"><span class="icf-status ${m.pct === 100 ? 'is-ok' : 'is-warn'} cap-tcard-status" aria-hidden="true">${svg(m.pct === 100 ? '<path d="M20 6 9 17l-5-5"/>' : '<path d="M12 7v6"/><path d="M12 17h.01"/>')}</span><span>${gapText(m).map((g, k) => k ? `<span class="cap-tcard-sep">${esc(g)}</span>` : `<span class="font-semibold cap-tcard-strong">${esc(g)}</span>`).join('')}</span></p>`
       : `<div class="cap-tcard-types">${types.map(t => `<span class="cap-tcard-type" title="${t}">${svg(TYPE_ICON[t])}</span>`).join('')}<span class="text-body-base text-muted-foreground">${types.length > 2 ? types.length + ' question types' : types.map((t, k) => k ? `<span class="cap-tcard-sep">${t}</span>` : t).join('')}</span></div>`;
     const action = draft && !opts.forcePreview ? `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign" data-use-banked="${esc(f.id)}" aria-label="Continue editing ${esc(f.title)}">Continue editing</button>`
-      : `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign" data-start-form="${esc(f.id)}" aria-label="Assign ${esc(f.title)}">Assign</button>`;
+      : `<button type="button" class="btn btn-secondary btn-sm cap-tcard-assign cap-tcard-previewbtn" data-eval-test="${esc(f.id)}" aria-label="Preview ${esc(f.title)}">${svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}Preview</button>`;
+    // 18 Dec: ready tests get one Preview button (Assign lives in the preview); drafts keep the icon preview and Continue editing.
+    const eye = draft && !opts.forcePreview ? `<span class="tooltip-wrap cap-tcard-eye"><button type="button" class="btn btn-secondary btn-icon btn-sm" data-eval-test="${esc(f.id)}" aria-label="Preview ${esc(f.title)}">${svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</button><span class="tooltip" role="tooltip">Preview</span></span>` : '';
     return `<li><article class="card cap-tcard${opts.top ? ' is-top' : ''}${weak ? ' is-weak' : ''}${state.evalId === f.id ? ' card-selected' : ''}" aria-labelledby="${id}">
       <div class="cap-tcard-band"><div class="cap-tcard-bandrow"><span class="text-body-base font-semibold">${esc(kindOf(f, qs))}</span><span class="cap-tcard-pill text-body-base${ev && !weak ? ' font-semibold' : ''}">${ev ? m.pct + '% match' : esc(draft ? 'Draft' : lifecycle)}</span></div></div>
       <div class="card-content cap-tcard-body"><div class="cap-tcard-copy"><h3 class="text-body-base font-semibold" id="${id}">${esc(f.title)}</h3><p class="text-body-small text-muted-foreground cap-tcard-meta">${['Grade ' + f.grade, ...stds, dok].filter(Boolean).map((x, k) => k ? `<span class="cap-tcard-sep">${esc(x)}</span>` : esc(x)).join('')}</p></div>
         ${body}
         <div class="cap-tcard-foot"><span class="text-body-small text-muted-foreground">${svg(T3.layers)}${qs} ${qs === 1 ? 'item' : 'items'}</span>
-          <span class="tooltip-wrap cap-tcard-eye"><button type="button" class="btn btn-secondary btn-icon btn-sm" data-eval-test="${esc(f.id)}" aria-label="Preview ${esc(f.title)}">${svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</button><span class="tooltip" role="tooltip">Preview</span></span>${action}</div>
+          ${eye}${action}</div>
       </div></article></li>`;
   }
 
@@ -229,7 +240,7 @@
       if (t.hasAttribute('data-intent-edit')) { state.editing = false; state.adjust = true; ctx.rerender(); focusIntent(); return; }
       if (t.hasAttribute('data-intent-cancel')) { Object.assign(state, {editing:false, draft:null, askError:false}); ctx.rerender(); return; }
       if (t.hasAttribute('data-intent-clear')) { write(null); Object.assign(state, {editing:false, draft:'', evalId:null, dismissed:false}); ctx.applyFilters?.(null); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return; }
-      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); if(t.closest('#form-results')) { location.href=ctx.testUrl(t.dataset.evalTest,!!t.closest('article')?.querySelector('.cap-test-match-detail')); return; } state.evalId = state.evalId === t.dataset.evalTest ? null : t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
+      if (t.dataset.evalTest) { e.preventDefault(); e.stopPropagation(); if(t.closest('#form-results')) { location.href=ctx.testUrl(t.dataset.evalTest,!!t.closest('article')?.querySelector('.cap-test-match-detail, .cap-tcard-why')); return; } state.evalId = state.evalId === t.dataset.evalTest ? null : t.dataset.evalTest; ctx.redraw(); requestAnimationFrame(() => document.getElementById('tests-eval-title')?.closest('.tests-eval')?.querySelector('[data-eval-close]')?.focus()); return; }
       if (t.hasAttribute('data-eval-close')) { const id = state.evalId; state.evalId = null; ctx.redraw(); requestAnimationFrame(() => root.querySelector(`[data-eval-test="${CSS.escape(id)}"]`)?.focus()); return; }
       if (t.hasAttribute('data-find-items')) { handoff('find-items'); return; }
       if (t.hasAttribute('data-intent-create')) { handoff('create'); return; }

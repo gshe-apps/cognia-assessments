@@ -33,11 +33,12 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
  hero.querySelector(':scope>div>p')?.remove();
- const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent=libraryPreview?active(model()).title:'Review test details';const back=node('<a class="btn btn-ghost btn-icon '+(libraryPreview?'':'book-mobile-only')+'" href="'+(libraryPreview?'CAP-T21-AssessmentLibrary.dc.html':'CAP-T05-Questions.dc.html')+'" aria-label="'+(libraryPreview?'Back to tests':'Back to items')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);heroTitle.after(node(libraryPreview?(window.capBookletV2?'<span class="text-body-base text-muted-foreground bv2-crumb"><span>Assessment Builder</span><span>Preview</span></span>':'<span class="text-body-small text-muted-foreground">Test library · Preview</span>'):'<span class="badge badge-destructive booklet-work-in-progress">In progress</span>'));}
+ const heroTitle=hero.querySelector('h1');if(heroTitle){heroTitle.textContent=libraryPreview?active(model()).title:'Review test details';const back=node('<a class="btn btn-ghost btn-icon '+(libraryPreview?'':'book-mobile-only')+'" href="'+(libraryPreview?'CAP-T21-AssessmentLibrary.dc.html':'CAP-T05-Questions.dc.html')+'" aria-label="'+(libraryPreview?'Back to tests':'Back to items')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m12 19-7-7 7-7M19 12H5"/></svg></a>');heroTitle.before(back);if(!window.capBookletV2)heroTitle.after(node(libraryPreview?'<span class="text-body-small text-muted-foreground">Test library · Preview</span>':'<span class="badge badge-destructive booklet-work-in-progress">In progress</span>'));}
  const previewId=new URLSearchParams(location.search).get('previewTest'),previewOnly=!!previewId||libraryPreview;
  const m=previewOnly?structuredClone(model()):model();
  /* 18 Dec: a test made in Create test opens in the new booklet too, not only the library preview. */
- const useV2=!!window.capBookletV2&&(libraryPreview||m.origin==='builder');
+ /* 18 Dec (designer): every test booklet uses the v2 design. */
+const useV2=!!window.capBookletV2;
  if(previewId){m.tests=m.tests.filter(test=>test.id===previewId);m.active=previewId;page.classList.add('booklet-modal-preview');document.documentElement.classList.add('booklet-preview-document');}
  let t=previewOnly?m.tests[0]:active(m);if(!t)return;
  const original=page.querySelector('.reviewgrid aside section'),instructions=original.querySelector('#instructions'),time=original.querySelector('#timeLimit'),reviewed=original.querySelector('#reviewed');
@@ -48,6 +49,13 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
  /* Header actions sit left of Save as draft (teacher-flow-upgrade.js appends that button to the hero). */
  const tools=node('<div class="ad-hero-actions" role="group" aria-label="Assessment actions"><button type="button" class="btn ghost btn-ghost btn-lg rj-bank-reuse" data-bank title="Save this test as ready">Save as ready</button></div>');
  hero.append(tools);
+ /* 20 Dec (designer): the v2 booklet has no blue bar at the bottom. Its top right is an icon Save and Assign,
+    which go the same way as the bar's Save and Continue did. */
+ if(useV2&&!libraryPreview){
+  tools.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-ghost bv2-save" data-bv2-save aria-label="Save">'+svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>')+'<span class="bv2-save-label" aria-hidden="true">Save</span></button><button type="button" class="btn" data-bv2-assign>Assign</button>');
+  tools.querySelector('[data-bv2-save]').addEventListener('click',e=>{host.rjPersist?.();const b=e.currentTarget;b.lastChild.textContent='Saved';b.setAttribute('aria-label','Saved');setTimeout(()=>{b.lastChild.textContent='Save';b.setAttribute('aria-label','Save');},2000);});
+  tools.querySelector('[data-bv2-assign]').addEventListener('click',()=>{host.rjPersist?.();const go=page.querySelector('.tf-bottom a[href*="CAP-T08"], .actionbar a[href*="CAP-T08"]');if(go)go.click();else location.assign('CAP-T08-AudienceDelivery.dc.html');});
+ }
  /* 20 Nov: Add another test is an outline button at the far right of the header. (Save as draft moved to the
     floating bar on 23 Nov, see teacher-flow-upgrade.js.) */
  const addBtn=node('<button type="button" class="btn btn-outline btn-lg ad-add-test" aria-haspopup="dialog">Add another test</button>');
@@ -312,6 +320,24 @@ window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=fals
      "1 of 3" step through the tests. */
   const at=Math.max(0,m.tests.indexOf(t)),count=m.tests.length,behind=[1,2].filter(k=>k<count).map(k=>m.tests[(at+k)%count]);
   const chevron=d=>svg(`<path d="${d}"/>`);
+  /* 20 Dec (designer, option A): the tests are numbered chips in the page title row, next to Save. The chosen test
+     is a black square; hovering a number names the test. More than ten fold into a "+n more" menu. */
+  if(useV2){
+   const canAdd=!libraryPreview&&!/[?&]journey=overview/.test(location.search),MAX=10;
+   let shown=m.tests.slice(0,MAX);if(!shown.includes(t))shown=[...m.tests.slice(0,MAX-1),t];
+   const rest=m.tests.filter(x=>!shown.includes(x));
+   const ptsOf=x=>(x.questions||[]).reduce((n,q)=>n+Number(q.marks||1),0);
+   const chip=x=>{const n=m.tests.indexOf(x)+1,q=(x.questions||[]).length;return `<span class="tooltip-wrap"><button type="button" class="bv2-tchip text-body-base font-semibold" data-bv2-tab="${esc(x.id)}" aria-pressed="${x===t}" aria-label="Test ${n}: ${esc(x.title||'Test')}">${n}</button><span class="tooltip bv2-tchip-tip" role="tooltip"><span>${n}</span><span class="bv2-sep">${esc(x.title||'Test')}</span><span class="bv2-sep">${plural(q,'item')}</span><span class="bv2-sep">${ptsOf(x)} pts</span></span></span>`;};
+   hero.querySelector('.bv2-tchips')?.remove();
+   if(m.tests.length>1||canAdd){
+    const group=node(`<div class="bv2-tchips${m.tests.length>1?'':' is-single'}" role="group" aria-label="Tests in this assessment">${m.tests.length>1?shown.map(chip).join(''):''}${rest.length?`<div class="bv2-tmore"><button type="button" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" data-bv2-more>+${rest.length} more</button><div class="menu bv2-tmenu" role="menu" hidden>${rest.map(x=>`<button type="button" class="menu-item" role="menuitem" data-bv2-tab="${esc(x.id)}">${m.tests.indexOf(x)+1}. ${esc(x.title||'Test')}</button>`).join('')}</div></div>`:''}${canAdd?`<button type="button" class="btn btn-secondary btn-sm" data-bv2-addtest aria-haspopup="dialog">${svg('<path d="M5 12h14"/><path d="M12 5v14"/>')}Add test</button>`:''}</div>`);
+    const anchor=hero.querySelector('.tests-detail-actions, .ad-hero-actions');anchor?anchor.before(group):hero.append(group);
+    group.querySelectorAll('[data-bv2-tab]').forEach(b=>b.onclick=()=>{const id=b.dataset.bv2Tab;if(id===t.id)return;m.title=model().title||m.title;selected=id;m.active=id;save(m);draw();hero.querySelector(`.bv2-tchip[data-bv2-tab="${CSS.escape(id)}"]`)?.focus();});
+    const more=group.querySelector('[data-bv2-more]');if(more)more.onclick=()=>{const menu=more.nextElementSibling,open=menu.hidden;menu.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)menu.querySelector('button')?.focus();};
+    const add=group.querySelector('[data-bv2-addtest]');if(add)add.onclick=()=>addBtn.click();
+   }
+   main.innerHTML=`<div class="ad-test-stack ad-deck">${card(t)}</div>`;
+  }else
   main.innerHTML=`<div class="ad-test-stack ad-deck">${card(t).replace('<article',behind.map((x,n)=>`<div role="button" tabindex="0" class="ad-deck-behind" style="--ad-depth:${n+1}" data-deck-show="${esc(x.id)}" aria-label="Show ${esc(x.title)}"><div class="book-behind-content" inert aria-hidden="true">${panel(x,'overview').replace(editButton(x,'overview'),'')}</div></div>`).reverse().join('')+'<article')}`
    +(count>1?`<nav class="ad-test-pager" aria-label="Tests in this assessment"><button type="button" class="btn btn-ghost btn-icon" data-deck-go="-1" aria-label="Previous test">${chevron('m15 18-6-6 6-6')}</button><span class="ad-test-pager-count" aria-live="polite" aria-label="Test ${at+1} of ${count}: ${esc(t.title)}">${at+1} of ${count}</span><button type="button" class="btn btn-ghost btn-icon" data-deck-go="1" aria-label="Next test">${chevron('m9 18 6-6-6-6')}</button></nav>`:'')+`</div>`;
   /* Shuffle (20 Nov): the chosen card slides out from the fan to the left, lifts over the deck and settles in

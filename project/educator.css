@@ -9799,17 +9799,35 @@ body.ib-drawer-active{overflow:hidden}
 .overview-learning-sheet::backdrop,.item-bank-page .ib-preview-backdrop{background:color-mix(in srgb,var(--foreground) 40%,transparent)}
 .item-bank-page .ib-table-layout.ib-preview-open .ib-slide-preview.card{inset:var(--space-3) var(--space-3) var(--space-3) auto;width:min(720px,calc(100vw - var(--space-6)));height:calc(100dvh - var(--space-6));border-radius:calc(var(--radius-xl) * 2)}
 .overview-learning-sheet .dialog-close,.item-bank-page .ib-preview-close-row .btn-icon{border-radius:var(--rounded-full);background:var(--secondary)}
-/* Shared search (modern-hubs.js): an icon button opening the shared Popover + Command. Layout only. */
-.shell-global-search{flex:none}
+/* Shared search: an icon at rest, a floating search field and results while active. */
+.shell-global-search{position:relative;display:flex;align-items:center;flex:none}
 .shell-search-trigger{border-radius:var(--rounded-full)}
-.shell-search-trigger svg{width:20px;height:20px}
-.shell-search-pop{inline-size:min(360px,calc(100vw - var(--space-8)));max-inline-size:none;padding:0}
-.shell-search-item{text-decoration:none}
-.shell-search-copy{display:grid;gap:0;min-inline-size:0;overflow-wrap:anywhere}
-.shell-search-pop .command-input::-webkit-search-cancel-button{appearance:none}
-/* All five destinations fit without scrolling; the search field is the focus, as in the shared Command, so no clipped ring. */
-.shell-search-pop .command-list{max-block-size:none}
-.shell-search-pop .command-input:focus-visible{box-shadow:none}
+.shell-search-trigger svg,.shell-search-leading svg,.shell-search-result svg{width:20px;height:20px;flex:none}
+.shell-search-expanded[hidden]{display:none}
+.shell-search-expanded{position:absolute;right:0;top:50%;transform:translateY(-50%);width:min(360px,calc(100vw - 100px));z-index:50}
+.shell-search-form{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-1) var(--space-2) var(--space-1) var(--space-3);border:1px solid var(--border);background:var(--card);border-radius:var(--rounded-full);box-shadow:var(--shadow-md)}
+.shell-search-form:focus-within{border-color:var(--muted-foreground)}
+.shell-search-leading{display:flex;align-items:center;color:var(--ai-accent)}
+.shell-search-form .input{flex:1;min-width:0;border:0;background:transparent;box-shadow:none;outline:0;padding-inline:0}
+.shell-search-form input::-webkit-search-cancel-button{display:none}
+.shell-search-form .btn-icon{flex:none;border-radius:var(--rounded-full)}
+.shell-search-results{position:absolute;top:calc(100% + var(--space-2));right:0;width:100%;padding:var(--space-3);border-radius:calc(var(--radius-xl) * 1.5);background:var(--card);box-shadow:var(--shadow-lg);display:grid;gap:var(--space-1)}
+.shell-search-results>p{margin:0;padding:var(--space-1) var(--space-2)}
+.shell-search-result{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-2);border-radius:var(--radius);text-decoration:none;color:var(--foreground);font-size:var(--text-body-small)}
+.shell-search-result:hover,.shell-search-result:focus-visible{background:var(--secondary)}
+.shell-search-result>span:last-child{display:grid;gap:var(--space-1);min-width:0;overflow-wrap:anywhere}
+.shell-search-result small{color:var(--muted-foreground);font-size:var(--text-body-small)}
+
+/* Compact global search and suggestions. */
+.shell-search-expanded{width:min(336px,calc(100vw - 100px))}
+.shell-search-form{padding:0 var(--space-2) 0 var(--space-3);gap:var(--space-2);box-shadow:none;min-height:36px}
+.shell-search-form .input{height:36px;min-height:0;font-size:var(--text-body-small)}
+.shell-search-form .btn-icon{width:28px;height:28px;min-height:0}
+.shell-search-leading svg,.shell-search-result svg{width:16px;height:16px}
+.shell-search-results{padding:var(--space-2);gap:0;box-shadow:none;border:1px solid var(--border)}
+.shell-search-result{padding:var(--space-2);gap:var(--space-2)}
+.shell-search-result>span:last-child{gap:0}
+.shell-search-result small{font-size:var(--text-body-small);line-height:1.3}
 
 /* Items flow directly beneath the library filters. */
 .item-bank-page .ib-item-grid{margin-top:0}
@@ -13740,40 +13758,46 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 /* 21 Dec (flow QC): the item pages use the same full content width and title line as Create your test. */
 .icf-page { inline-size:100%; }
 .icf-inner:is(:has(.icf-split), :has(.icf-wq)) { inline-size:100%; }
-/* 21 Dec: simpler Latest results card on the returning-user Overview (person's mock-up): title row, context pills, one framed stats strip, insight strip. */
-.ovx-latest-body { display:flex; flex-direction:column; align-items:stretch; gap:var(--space-4); padding:var(--space-6); }
-.ovx-latest-head { display:flex; align-items:center; gap:var(--space-4); }
-.ovx-latest-head .ovx-band-copy { flex:1; }
+/* 21 Dec (person, overview-results-card-v3): Latest results in two halves. Left, a soft panel with the class average
+   and the points distribution; right, three short fact rows. Tiles carry colour only as a small status dot and chip. */
+.ovx-dot { flex:none; inline-size:var(--space-2); block-size:var(--space-2); margin-inline-end:var(--space-2); border-radius:var(--rounded-full); }
+.ovx-dot-warning { background-color:var(--warning); }
+.ovx-dot-destructive { background-color:var(--destructive); }
+.ovx-dot-success { background-color:var(--success); }
+.ovx-tone-dark .ovx-dot-success { background-color:color-mix(in srgb, var(--success) 60%, var(--primary-foreground)); }
+.ovx-tile-copy > span:first-child { display:inline-flex; align-items:center; }
+.ovx-chip.ovx-chip-warning { background-color:var(--warning-light); color:var(--warning); }
+.ovx-chip.ovx-chip-destructive { background-color:var(--destructive-light); color:var(--destructive); }
+.ovx-tone-soft .ovx-faces .ovx-face { outline-color:var(--ovx-bg); }
+.ovx-latest-body { display:flex; flex:1; flex-direction:column; gap:var(--space-6); padding:var(--space-8); }
+.ovx-latest-head { display:flex; align-items:flex-start; justify-content:space-between; gap:var(--space-4); }
+.ovx-latest-head .ovx-band-copy { gap:var(--space-1); }
 .ovx-latest-head :is(h2, p) { margin:0; }
-.ovx-chip-accent { background-color:var(--accent-100); color:var(--foreground); }
-.ovx-pills { display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0; padding:0; list-style:none; }
-.ovx-latest .ovx-stats { grid-template-columns:minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr); padding:0; border:1px solid var(--border); border-radius:var(--radius-xl); background-color:var(--card); }
-.ovx-latest .ovx-stats > div { display:flex; flex-direction:row; align-items:center; gap:var(--space-3); padding:var(--space-4) var(--space-6); }
-.ovx-latest .ovx-stats > div + div { padding-inline-start:var(--space-6); }
-.ovx-stat-copy dt { white-space:nowrap; }
-.ovx-latest .ovx-stats > .ovx-stat-sub { flex-direction:column; align-items:stretch; justify-content:center; gap:var(--space-2); }
-.ovx-stat-copy { display:grid; gap:var(--space-1); }
-.ovx-latest .ovx-ring { inline-size:var(--space-12); block-size:var(--space-12); }
-.ovx-latest .ovx-seg { gap:var(--space-1); }
+.ovx-latest-grid { display:grid; flex:1; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-10); }
+.ovx-avg { display:flex; flex-direction:column; justify-content:space-between; gap:var(--space-6); margin:0; padding:var(--space-6); border-radius:var(--radius-xl); background-color:color-mix(in srgb, var(--accent-100) 20%, var(--card)); }
+.ovx-avg-copy { display:grid; gap:var(--space-1); }
+.ovx-avg-num strong { line-height:1; }
+.ovx-bins { display:flex; align-items:flex-end; gap:var(--space-3); block-size:calc(var(--space-24) + var(--space-12)); }
+.ovx-bin { display:flex; flex:1; flex-direction:column; align-items:center; justify-content:flex-end; gap:var(--space-2); block-size:100%; }
+.ovx-bin-bar { inline-size:100%; block-size:calc(var(--h) * 1%); max-block-size:calc(100% - var(--space-12)); border-radius:var(--radius); background-color:var(--accent-100); }
+.ovx-bin.is-top .ovx-bin-bar { background-color:var(--accent-300); }
+.ovx-facts-list { display:flex; flex-direction:column; margin:0; padding:0; list-style:none; }
+.ovx-facts-list > li { display:flex; flex-direction:column; gap:var(--space-3); padding-block:var(--space-4); }
+.ovx-facts-list > li:first-child { padding-block-start:var(--space-2); }
+.ovx-facts-list > li + li { border-block-start:1px solid var(--border); }
+.ovx-facts-list p { margin:0; }
+.ovx-fact-top { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.ovx-fact-label { display:inline-flex; align-items:center; }
+.ovx-latest .ovx-seg { display:flex; gap:var(--space-1); block-size:var(--space-2); }
 .ovx-latest .ovx-seg-part { flex:1 1 0; border-radius:var(--rounded-full); }
-.ovx-latest .ovx-seg-part.is-missing { background-color:var(--accent-100); }
+.ovx-latest .ovx-seg-part.is-awaiting { background-color:var(--warning); }
+.ovx-latest .ovx-seg-part.is-missing { background-color:var(--secondary); }
 .ovx-latest .ovx-faces .ovx-face { outline-color:var(--card); }
-.ovx-latest .ovx-insight { margin:0; background-color:color-mix(in srgb, var(--accent-100) 35%, var(--card)); }
-.ovx-latest .ovx-insight .ovx-chip { background-color:var(--card); color:var(--foreground); }
-@media (max-width:1100px) { .ovx-latest .ovx-stats { grid-template-columns:minmax(0, 1fr); } .ovx-latest .ovx-stats > div + div { border-inline-start:0; border-block-start:1px solid var(--border); } }
+.ovx-latest .ovx-link { padding:0; }
+@media (max-width:1100px) { .ovx-latest-grid { grid-template-columns:minmax(0, 1fr); } }
 /* 21 Dec: Up next date chips, tighter inside. */
 .ovx-date { inline-size:var(--space-10); block-size:auto; padding-block:var(--space-1); line-height:1.1; }
 .ovx-date > strong { line-height:1; }
-/* 21 Dec: the Latest results content fills the card height (it stretches to match Up next). */
-.ovx-latest-body { flex:1; }
-.ovx-latest .ovx-stats { flex:1; }
-.ovx-latest .ovx-stats > div { padding-block:var(--space-6); }
-.ovx-latest .ovx-ring { inline-size:var(--space-16); block-size:var(--space-16); }
-.ovx-latest .ovx-faces .ovx-face { inline-size:var(--space-10); block-size:var(--space-10); }
-.ovx-latest .ovx-seg { block-size:var(--space-3); }
-.ovx-latest .ovx-insight { padding:var(--space-4); }
-.ovx-latest .ovx-stats { grid-template-columns:minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr); }
-.ovx-latest .ovx-stats > div, .ovx-latest .ovx-stats > div + div { padding-inline:var(--space-6) var(--space-4); }
 /* 21 Dec: Up next date chips get more room inside (person). */
 .ovx-date { inline-size:var(--space-16); padding-block:var(--space-2); gap:var(--space-1); }
 /* 21 Dec (person): the open selection panel floats above the bottom edge, and opens and closes with a short slide and fade. */
@@ -13811,3 +13835,24 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ibx-card-actions .tooltip-wrap:last-child .tooltip { inset-inline-start:auto; inset-inline-end:0; transform:none; }
 /* 21 Dec (person): Assessment Builder Create test step 1 uses the Create your test cards; same round back button. */
 .ctf-heading .ct-back[data-ctf="back"] { inline-size:var(--space-10); block-size:var(--space-10); }
+/* 21 Dec (person): Item Library and Assessment Builder search, no rounded focus ring around the inner input (as on Overview); the caret and the white bar show focus. */
+.ibx-search .search-input:focus-visible { outline:none; }
+/* 21 Dec (person): Assign & Schedule, more room between the calendar and the cards on the right. */
+.asx-layout > .as-calendar { margin-inline-end:var(--space-4); }
+/* 21 Dec (person): the top-right search uses the design system radii, not a pill. */
+.shell-search-form { border-radius:var(--radius-xl); }
+.shell-search-form .btn-icon { border-radius:var(--radius); }
+.shell-search-results { border-radius:var(--radius-xl); }
+.shell-search-form:focus-within { border-color:var(--border); }
+.ovx-latest-body { align-items:stretch; }
+.ovx-bin-n { min-block-size:var(--space-6); }
+/* 21 Dec (person): Up next has no subtitle or footer link; the sessions spread to fill the card. */
+.ovx-next .ovx-days { flex:1; grid-auto-rows:1fr; padding-block-end:var(--space-4); }
+.ovx-day-link { block-size:100%; }
+/* 21 Dec (person): Overview search shows the shared search results under the bar as you type. */
+.ov-start-find { position:relative; }
+.ov-start-find .ov-find-results { position:absolute; inset-inline:0; top:calc(100% + var(--space-2)); z-index:40; text-align:start; }
+.shell-search-results[hidden] { display:none; }
+/* 21 Dec (person): Get started titles sit at the same height in every card, and step 1's Change class lines up with step 2's View scheduled assessment. */
+.card-themed > .ov-start-step > .ov-start-title { margin-block-start:var(--space-2); }
+.ov-start-step .ov-start-step-end .ov-start-change { margin-inline-start:calc(var(--space-4) * -1); }

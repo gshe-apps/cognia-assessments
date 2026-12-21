@@ -71,7 +71,7 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
               <p class="text-body-small font-semibold ov-start-label"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span><span class="ov-start-kicker"><span>Step 2</span><span>Assigned</span></span><span class="sr-only">, done</span></p>
               <h3 class="text-body-base font-semibold" data-ov-assigned-title></h3>
               <p class="text-body-base text-muted-foreground" data-ov-assigned-meta></p>
-              <div class="ov-start-step-end"><a class="btn btn-link" href="CAP-T03-Assessments.dc.html">View in Assign &amp; Schedule<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
+              <div class="ov-start-step-end"><a class="btn btn-ghost ov-start-change" href="CAP-T03-Assessments.dc.html" aria-haspopup="dialog" data-ov-view-scheduled>View scheduled assessment<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a></div>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
               <p class="text-body-small font-semibold ov-start-label text-muted-foreground"><span class="ov-start-dot ov-start-dot-theme" aria-hidden="true"></span><span class="ov-start-kicker" data-ov-step3-kicker><span>Step 3</span></span></p>
@@ -630,7 +630,13 @@ class Component extends DCLogic {
     try{sessionStorage.setItem('capOverviewJourneyV1',JSON.stringify({cls:saved.cls,learners:roster.learners.length}))}catch{}
     location.assign('CAP-T06-Review.dc.html?stage=details&journey=overview');
   }
-  try{const r=JSON.parse(sessionStorage.getItem('capOverviewJourneyDoneV1')||'null');if(r){sessionStorage.removeItem('capOverviewJourneyDoneV1');saved={...saved,assigned:{title:r.title,cls:r.cls,opens:r.opens}};store()}}catch{}
+  /* 21 Dec: step 2's "View scheduled assessment" opens the same scheduled preview as Assign & Schedule's cards. */
+  function viewScheduled(from){
+    const a=saved.assigned,min=v=>v?Number(v.slice(11,13))*60+Number(v.slice(14,16)):540,start=min(a.opens),sameDay=a.due&&a.opens&&a.due.slice(0,10)===a.opens.slice(0,10);
+    window.capScheduledPreview({id:'overview-first',title:a.title,classLabel:a.cls,subject:a.subject||saved.subject,type:'Formative',start,end:sameDay?min(a.due):start+(a.limit||30),
+      date:a.opens?new Date(a.opens.slice(0,10)+'T12:00:00'):new Date(),learnerCount:a.learners||learners(saved),testCount:1,itemCount:a.items||0,standard:a.standard},from);
+  }
+  try{const r=JSON.parse(sessionStorage.getItem('capOverviewJourneyDoneV1')||'null');if(r){sessionStorage.removeItem('capOverviewJourneyDoneV1');saved={...saved,assigned:{title:r.title,cls:r.cls,opens:r.opens,due:r.due,limit:r.limit,learners:r.learners,items:r.items,subject:r.subject,standard:r.standard}};store()}}catch{}
 
   /* Search: a number finds that grade, a class code ("8B") finds that class, other words match the start of a word. */
   function matches(q,g,s,c){
@@ -675,6 +681,7 @@ class Component extends DCLogic {
   document.addEventListener('click',e=>{
     const o=e.target.closest('[data-ov-picker-open]');if(o){openPicker(o);return}
     const as=e.target.closest('[data-ov-assign]');if(as){assign(as);return}
+    const vs=e.target.closest('[data-ov-view-scheduled]');if(vs&&saved.assigned&&window.capScheduledPreview){e.preventDefault();viewScheduled(vs);return}
     const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;
     if(e.target===d||e.target.closest('[data-ov-picker-close]')){d.close();return}

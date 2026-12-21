@@ -38,6 +38,16 @@
  const previewPhotos = {'Ava Patel':'assets/avatars/learner-maria-gonzalez.png','Noah Kim':'assets/avatars/learner-jack-alfredo.png','Zoe Martin':'assets/avatars/learner-kathrine-benedict.png'};
  const previewEsc = text => String(text ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const previewAvatar = name => `<span class="avatar" aria-hidden="true">${previewPhotos[name] ? `<img src="${previewEsc(previewPhotos[name])}" alt="">` : previewEsc(name.split(' ').map(part => part[0]).join('').slice(0, 2))}</span>`;
+ // 21 Dec (person): Review test opens the test booklet (Assessment Builder preview, CAP-T21 ?test=id), not the confirm screen.
+ // The scheduled test is matched to its Cognia test by title, then standard, then grade and subject.
+ function bookletHref(item) {
+  const list = window.cogniaAssessmentTemplates || [], words = t => String(t || '').toLowerCase().split(/[^a-z0-9]+/).filter(w => w.length > 3);
+  const grade = String(item.grade || (String(item.classLabel || '').match(/\d+/) || [''])[0]), std = item.standard || item.standards?.[0];
+  const title = words(item.title), hit = t => title.some(w => words(t.title).includes(w));
+  const t = list.find(t => t.title.toLowerCase() === String(item.title || '').toLowerCase()) || list.find(t => std && t.standard === std) || list.find(hit)
+   || list.find(t => String(t.grade) === grade && (item.subject || '').toLowerCase().startsWith(String(t.subject).toLowerCase().slice(0, 4))) || list[0];
+  return t ? 'CAP-T21-AssessmentLibrary.dc.html?test=' + encodeURIComponent(t.id) : 'CAP-T21-AssessmentLibrary.dc.html';
+ }
  function scheduledPreview(item, trigger) {
   const data = window.capOverviewCalendar || {};
   const esc = previewEsc;
@@ -84,7 +94,7 @@
      ${total > 6 ? `<button type="button" class="od-ep-more text-body-small font-semibold" aria-expanded="false" aria-controls="od-ep-people" data-show-more>Show ${total - 6} more ${icon('chevronDown')}</button>` : ''}
     </section>
    </div>
-   <div class="dialog-footer"><a class="btn btn-lg" href="${esc(href)}">Review test</a></div>`;
+   <div class="dialog-footer"><a class="btn btn-lg" href="${esc(item.cta?.href || bookletHref(item))}">${esc(item.cta?.label || 'Review test')}</a></div>`;
   dialog.querySelector('[data-show-more]')?.addEventListener('click', event => {
    const button = event.currentTarget;
    const open = button.getAttribute('aria-expanded') !== 'true';

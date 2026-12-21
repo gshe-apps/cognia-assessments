@@ -145,7 +145,7 @@
   // The builder flow ends on the same Done screen; only the journey reports back to Overview.
   window.capOverviewJourneyDone = () => {
     const f = facts();
-    if (!builder) try { sessionStorage.setItem(DONE, JSON.stringify({title: f.t.title || model().title, cls, opens: f.opens})); sessionStorage.removeItem(KEY); } catch {}
+    if (!builder) try { sessionStorage.setItem(DONE, JSON.stringify({title: f.t.title || model().title, cls, opens: f.opens, due: f.due, limit: f.limit, learners: f.learners, items: f.qs.length, subject: f.t.subject, standard: f.t.standard})); sessionStorage.removeItem(KEY); } catch {}
     if (!document.querySelector('.ovj-host')) mount();
     const host = document.querySelector('.ovj-host'); if (!host) return false;
     host.innerHTML = doneHtml(); host.querySelector('#ovj-done-title').focus?.(); window.scrollTo(0, 0); return true;

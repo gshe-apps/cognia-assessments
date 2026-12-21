@@ -592,6 +592,8 @@
     root = document.createElement('section'); root.className = 'rx'; root.setAttribute('aria-label', 'Results');
     main.prepend(root);
     if (params.has('score')) V.page = 'score';
+    // 21 Dec (person): the shared search opens one learner's work directly.
+    else if (params.has('learner')) { V.lfocus = +params.get('learner'); V.page = 'learner'; }
     else if (params.has('question')) tab = 'questions';
     else { const p = TABS.find(x => x[2] === params.get('tab') || x[0] === params.get('tab')); if (p && (params.has('form') || p[0] !== 'summary')) tab = p[0]; }
     main.dataset.rxView = 'summary';

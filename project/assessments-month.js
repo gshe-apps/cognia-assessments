@@ -162,6 +162,14 @@
     const trig = page.querySelector('#create-assessment-trigger'); if (trig) trig.className = 'btn btn-ghost';
     if (focus) page.querySelector(focus)?.focus();
    }
+   // 21 Dec: a scheduled card opens the shared scheduled preview (overview-dashboard.js) instead of its own screen.
+   page.addEventListener('click', e => {
+    const a = e.target.closest('a[href*="view=assigned&calendarEvent="]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !window.capScheduledPreview) return;
+    const s = sessions().find(x => x.id === new URL(a.href).searchParams.get('calendarEvent')); if (!s) return;
+    e.preventDefault();
+    window.capScheduledPreview({id: s.id, title: s.title, classLabel: s.cls, subject: s.subject, type: 'Formative', start: s.start, end: s.end, date: D(s.date),
+     learnerCount: s.learners, testCount: s.tests, itemCount: s.items, standard: s.standard, href: a.getAttribute('href')}, a);
+   });
    page.addEventListener('click', e => {
     const t = e.target.closest('[data-asx-status],[data-asx-view],[data-asx-today],[data-asx-step],[data-asx-day],[data-asx-create]'); if (!t) return;
     if (t.dataset.asxStatus) { status = t.dataset.asxStatus; draw(`[data-asx-status="${status}"]`); return; }

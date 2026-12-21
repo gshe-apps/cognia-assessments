@@ -125,7 +125,7 @@ const SCHOOLS = [
  {name:'Riverside Middle School', classes:[['Grade 6A','Omar Haddad',21],['Grade 6B','Grace Liu',24],['Grade 6C','Tom Avery',20],['Grade 7A','Nadia Rahman',26]]}
 ];
 const MY_SCHOOL = SCHOOLS[0].name, MY_CLASSES = ['Grade 6A','Grade 6B','Grade 6C'];
-const FIRST = 'Mia Eli Zoe Noah Ava Leo Sophia Omar Ella Kai Hana Alex Grace Liam Olivia Ruby Theo Aiden Maya Caleb Isla Lucas Sam Jack Ben Lily Sofia Adam Nora Felix Ivy Jonah Amara Ravi Elena Mateo Priya Tess Hugo Lena'.split(' ');
+const FIRST = 'Mia Eli Zoe Noah Ava Leo Sophia Omar Ella Kai Hana Alex Grace Liam Olivia Ruby Theo Aiden Maya Caleb Isla Lucas Samantha Jack Ben Lily Sofia Adam Nora Felix Ivy Jonah Amara Ravi Elena Mateo Priya Tess Hugo Lena'.split(' ');
 const LAST = 'Carter Chen Singh Wilson Brown Patel Garcia Nguyen Okafor Rossi Kim Lopez Murphy Adams Bennett Clarke Diaz Evans Fischer Haddad'.split(' ');
 function roster(school, cls, size) {
  const r = rng(school + cls), used = new Set(), list = [];

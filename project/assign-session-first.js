@@ -26,7 +26,7 @@
     try { stored = JSON.parse(localStorage.getItem(key)); } catch {}
     let activeId = '';
     try { activeId = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1'))?.active || ''; } catch {}
-    if (followUp?.learners?.length || !preset?.learners?.length || preset.model !== activeId || !(new URLSearchParams(location.search).has('roster') || stored?.presetAt === preset.at)) preset = null;
+    if (followUp?.learners?.length || !preset?.learners?.length || preset.model !== activeId || !(new URLSearchParams(location.search).has('roster') || sessionStorage.getItem('capOverviewJourneyV1') || stored?.presetAt === preset.at)) preset = null;
     if (preset) classes.unshift({ id: 'pre', name: preset.cls, students: preset.learners });
     // Profile photos for some learners, as on the Classes screen; everyone else shows initials.
     const photos = { 'Aiden Brooks': 'learner-jack-alfredo.png', 'Chloe Martin': 'learner-maria-gonzalez.png', 'Emma Lewis': 'learner-kathrine-benedict.png' };
@@ -40,12 +40,13 @@
     let data = stored;
     if (followUp?.learners?.length && data?.followUpAt !== followUp.createdAt) data = null;
     if (preset && data?.presetAt !== preset.at) data = null;
-    if (!data || !Array.isArray(data.sessions) || !data.sessions.length || data.allocationVersion !== 1) {
+    // 21 Dec (person): a new session starts with no date, start or end time; Continue asks for all three.
+    if (!data || !Array.isArray(data.sessions) || !data.sessions.length || data.allocationVersion !== 1 || !data.blankSchedule) {
       const startClass = followUp?.learners?.length ? 'fu' : preset ? 'pre' : '5a', firstClass = students.filter((s) => s.classId === startClass).map((s) => s.id);
       data = {
         allocationVersion: 1, classId: startClass, classIds: [startClass], recipients: firstClass, followUpAt: followUp?.learners?.length ? followUp.createdAt : undefined, presetAt: preset?.at,
-        sessions: [{ id: 'session-1', name: 'Session 1', opens: today + 'T09:00', due: today + 'T15:00', customRecipients: true, recipients: firstClass }],
-        attempts: '1', time: 'None', accommodations: false,
+        sessions: [{ id: 'session-1', name: 'Session 1', opens: '', due: '', scheduleFields: { date: '', start: '', end: '' }, customRecipients: true, recipients: firstClass }],
+        blankSchedule: true, attempts: '1', time: 'None', accommodations: false,
       };
     }
     data.studentAccommodations ??= {};
@@ -55,7 +56,7 @@
     const template = data.sessions.find((s) => s.testId === tests[0].id) || data.sessions[0];
     tests.forEach((t) => {
       if (!data.sessions.some((s) => s.testId === t.id)) {
-        data.sessions.push({ id: 'session-' + t.id + '-1', testId: t.id, name: 'Session 1', opens: template.opens, due: template.due, customRecipients: true, recipients: [...template.recipients] });
+        data.sessions.push({ id: 'session-' + t.id + '-1', testId: t.id, name: 'Session 1', opens: '', due: '', scheduleFields: { date: '', start: '', end: '' }, customRecipients: true, recipients: [...template.recipients] });
       }
     });
     let remembered = {};
@@ -79,7 +80,7 @@
     const testTitle = (id = testId) => tests.find((t) => t.id === id).title;
     const when = (s) => s.noLimit ? 'Available at any time' : new Date(s.opens).toLocaleString('en-US', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
     // 24 Nov: stacked session cards read "Nov 24, 09:00 - 09:30".
-    const range = (s) => s.noLimit ? 'Available at any time' : `${new Date(s.opens).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${s.opens.slice(11, 16)} - ${s.due.slice(11, 16)}`;
+    const range = (s) => s.noLimit ? 'Available at any time' : !s.opens || !Number.isFinite(Date.parse(s.opens)) ? 'Not scheduled yet' : `${new Date(s.opens).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${s.opens.slice(11, 16)} - ${s.due.slice(11, 16)}`;
     const ICON = {
       filter: '<path d="M4 7h16M7 12h10M10 17h4"/>',
       list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
@@ -164,8 +165,8 @@
 
     const scheduleDisplay=(field,value)=>value?(field==='date'?new Date(value+'T12:00').toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}):value):(field==='date'?'Select date':'Select time');
     // End after start, same day (the session rule Continue already applies). Shown as soon as the times are set.
-    const timeProblem=s=>{if(s.noLimit)return '';const f=s.scheduleFields||{date:s.opens.slice(0,10),start:s.opens.slice(11,16),end:s.due.slice(11,16)};if(!f.date)return 'Select a date.';if(!f.start||!f.end)return 'Select a start and end time.';return f.end<=f.start?'End time must be later than start time.':'';};
-    const sessionSchedule=s=>s.noLimit?'Available at any time':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
+    const timeProblem=s=>{if(s.noLimit)return '';const f=s.scheduleFields||{date:s.opens.slice(0,10),start:s.opens.slice(11,16),end:s.due.slice(11,16)};if(!f.date&&!f.start&&!f.end)return 'Add a date, start time and end time.';if(!f.date)return 'Select a date.';if(!f.start||!f.end)return 'Select a start and end time.';return f.end<=f.start?'End time must be later than start time.':'';};
+    const sessionSchedule=s=>s.noLimit?'Available at any time':s.scheduleFields&&!s.scheduleFields.date&&!s.scheduleFields.start&&!s.scheduleFields.end?'Not scheduled yet':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
     function drawSessions() {
       const s=active(),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
       // 18 Dec: Cognia date and time pickers (date-time-picker.js) in place of the browser's own.
@@ -281,7 +282,7 @@
     function addSession(source) {
       const last = source || testSessions().at(-1);
       const id = 'session-' + Date.now();
-      const copy = source ? { ...source, name: source.name + ' copy' } : { opens: last.opens, due: last.due, name: 'Session ' + (testSessions().length + 1) };
+      const copy = source ? { ...source, name: source.name + ' copy' } : { opens: '', due: '', scheduleFields: { date: '', start: '', end: '' }, name: 'Session ' + (testSessions().length + 1) };
       data.sessions.push({ ...copy, id, testId, customRecipients: true, recipients: [] });
       activeByTest[testId] = id;
       update();

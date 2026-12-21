@@ -175,13 +175,13 @@
     if (!on) { bar?.remove(); head.classList.remove('ct-head'); return; }
     if (h1.textContent !== 'Create your test') h1.textContent = 'Create your test';
     const back = head.querySelector('[data-entry-back]'); if (back && !back.classList.contains('ct-back')) { back.classList.add('ct-back', 'btn-pill'); back.innerHTML = I.chevLeft; }
-    if (fromItems && !head.querySelector('.ct-sub')) { const list = fromItemsList(); if (list.length) { const n = list.length, p = list.reduce((a, q) => a + itemPts(q), 0), mins = list.reduce((a, q) => a + itemMins(q), 0); h1.insertAdjacentHTML('afterend', `<p class="text-body-base text-muted-foreground ct-sub">${n} ${n === 1 ? 'item' : 'items'} from Item Library<span class="cap-tcard-sep">${p} ${p === 1 ? 'point' : 'points'}</span><span class="cap-tcard-sep">~${mins} min</span></p>`); } }
+    // 21 Dec (person): no item count subtitle under the title.
     head.classList.add('ct-head');
     if (bar) return;
     /* 20 Dec (designer): no steps and no Cancel. The top right has an icon Save and one primary action: "Find matching
        items", or "Review" when the test already has its items and an intent, which opens the test booklet. */
-    // 20 Dec (designer mock-up): a labelled "Save draft" and "Review your test".
-    head.insertAdjacentHTML('beforeend', `<div class="ct-head-extra ct-head-actions"><button type="button" class="btn btn-secondary btn-lg" data-ct-save>${I.bookmark}<span>Save draft</span></button><button type="button" class="btn btn-lg" data-ct-go></button></div>`);
+    // 21 Dec (person): no Save draft here. A test is saved once it has items, from the booklet (Review your test).
+    head.insertAdjacentHTML('beforeend', `<div class="ct-head-extra ct-head-actions"><button type="button" class="btn btn-lg" data-ct-go></button></div>`);
     const go = head.querySelector('[data-ct-go]');
     const hasItems = () => { if (!fromItems) return false; try { return (JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}').tests || []).some(t => (t.questions || []).length); } catch { return false; } };
     const ready = () => hasItems() && Boolean(document.getElementById('ct-intent')?.value.trim());
@@ -204,7 +204,7 @@
       } catch {}
       location.assign('CAP-T06-Review.dc.html?stage=details' + (fromItems ? '&from=items&back=setup' : ''));
     });
-    head.querySelector('[data-ct-save]').addEventListener('click', e => {
+    head.querySelector('[data-ct-save]')?.addEventListener('click', e => {
       saveDraft();
       const b = e.currentTarget; b.lastChild.textContent = 'Saved';
       const live = document.querySelector('[data-ct-live]'); if (live) live.textContent = 'Draft saved';

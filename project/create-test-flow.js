@@ -128,7 +128,7 @@
      a labelled Save draft and the one primary action sit at the top right, next to the title. */
   const BOOKMARK = '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>';
   const heading = (title, n, primary) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : fromResults ? 'Back to Results' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1></div>
-    <div class="ovj-head-actions"><button type="button" class="btn btn-secondary btn-lg" data-ctf="save">${svg(BOOKMARK)}<span>Save draft</span></button>${primary}</div></header>`;
+    <div class="ovj-head-actions">${n === 2 && (S.picked || []).length ? `<button type="button" class="btn btn-secondary btn-lg" data-ctf="save">${svg(BOOKMARK)}<span>Save draft</span></button>` : ''}${primary}</div></header>`;
   const chip = icon => `<span class="ctf-chip" aria-hidden="true">${svg(icon)}</span>`;
   const ring = '<span class="ctf-rings" aria-hidden="true"></span>';
 

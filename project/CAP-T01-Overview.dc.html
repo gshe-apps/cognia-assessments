@@ -79,6 +79,7 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
               <p class="ovg-label text-body-base font-semibold"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Assigned<span class="sr-only">, done</span></p>
               <h3 class="text-heading font-semibold" data-ov-assigned-title></h3>
               <p class="text-body-base text-muted-foreground" data-ov-assigned-meta></p>
+              <p class="ovg-faces text-body-base"><span class="asf-faces" aria-hidden="true" data-ovg-faces></span><span data-ov-learners-done>24 learners</span></p>
               <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled>View scheduled assessment</button>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
@@ -601,7 +602,7 @@ class Component extends DCLogic {
   const esc=v=>String(v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>';
   const load=()=>{try{const v=JSON.parse(sessionStorage.getItem(key));if(v&&grades.includes(v.grade)&&subjectsFor(v.grade).includes(v.subject)&&classesFor(v.grade).some(c=>c.name===v.cls))return v}catch{}return {grade:6,subject:'Mathematics',cls:'Grade 6A'}};
-  let saved=load(),draft={...saved},trigger;
+  let saved=load(),draft={...saved},trigger;delete saved.assigned; /* 21 Dec: every visit starts on Assign; the Assigned state shows only right after assigning. */
   const isNew=()=>{try{return sessionStorage.getItem('capResultsUserState')!=='existing'}catch{return true}};
   const learners=s=>classesFor(s.grade).find(c=>c.name===s.cls).n;
   const greeting=()=>{const h=new Date().getHours();return (h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Sara'};
@@ -630,14 +631,19 @@ class Component extends DCLogic {
   const recent=()=>{let r=[];try{r=JSON.parse(sessionStorage.getItem(RECENT))||[]}catch{}r=[saved,...r.filter(x=>!same(x,saved))];if(r.length<2){const o=teacherClasses().find(x=>x.grade===saved.grade-1&&x.subject===saved.subject)||teacherClasses().find(x=>!same(x,saved));if(o)r.push(o)}return r.slice(0,3)};
   const suggested=()=>window.capOverviewSuggested?.({grade:saved.grade,subject:saved.subject});
   const icon={file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',award:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',check:'<path d="M20 6 9 17l-5-5"/>'};
+  /* A short line on what the test does, for tests without their own description. */
+  function summary(f,qs){
+    const auto=qs.filter(q=>!/extended|short|written|text/i.test(q.type||'')).length,n=qs.length;
+    return n+' quick question'+(n===1?'':'s')+' on '+(f.standard||f.subject||'this topic')+'. '+(auto===n?'Scored for you, so results are ready as soon as learners submit.':auto?'Most are scored for you; you score '+(n-auto)+'.':'You score each response.');
+  }
   function renderGet(page,set){
     const lb=page.querySelector('[data-ovg-label]');if(lb&&lb.dataset.sig!==label(saved)){lb.dataset.sig=label(saved);lb.innerHTML=labelHtml(saved)}
     const f=suggested();
     if(f){const qs=f.questions||f.items||[],pts=qs.reduce((t,q)=>t+(q.marks||1),0),min=f.minutes||Math.max(5,Math.round(pts*1.25));
-      set('[data-ovg-test-title]',f.title);set('[data-ovg-test-desc]',f.description||'');
+      set('[data-ovg-test-title]',f.title);set('[data-ovg-test-desc]',f.description||summary(f,qs));
       const st=page.querySelector('[data-ovg-test-stats]'),sg=qs.length+'|'+min+'|'+pts;if(st&&st.dataset.sig!==sg){st.dataset.sig=sg;st.innerHTML='<li>'+svg(icon.file)+qs.length+' items</li><li>'+svg(icon.clock)+min+' min</li><li>'+svg(icon.award)+pts+' points</li>'}}
-    const fc=page.querySelector('[data-ovg-faces]'),sig=saved.cls+learners(saved);
-    if(fc&&fc.dataset.sig!==sig&&window.capOverviewFaces){fc.dataset.sig=sig;fc.innerHTML=window.capOverviewFaces((window.capOverviewRoster?.(saved.cls,learners(saved))||[]).slice(0,4)).join('')}
+    const sig=saved.cls+learners(saved);set('[data-ov-learners-done]',learners(saved)+' learners');
+    page.querySelectorAll('[data-ovg-faces]').forEach(fc=>{if(fc.dataset.sig!==sig&&window.capOverviewFaces){fc.dataset.sig=sig;fc.innerHTML=window.capOverviewFaces((window.capOverviewRoster?.(saved.cls,learners(saved))||[]).slice(0,4)).join('')}});
   }
   function renderSwitch(){
     const pop=document.getElementById('ovg-pop');if(!pop)return;

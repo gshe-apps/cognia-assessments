@@ -54,19 +54,50 @@
   let result = null;
   const d = document.createElement('dialog');
   // 21 Dec: in review mode the test booklet is the dialog itself (no card behind it); the close and Continue controls float on the backdrop.
-  d.className = 'dialog ov-assign-dialog' + (review ? ' is-booklet' : '');
+  // 21 Dec: in review mode the test booklet is the dialog itself (no card behind it). Both modes hug their content.
+  d.className = 'dialog ov-assign-dialog ' + (review ? 'is-booklet' : 'is-assign');
   d.setAttribute('aria-labelledby', 'ov-assign-title');
-  d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title${review ? ' sr-only' : ''}" id="ov-assign-title">${esc(review ? 'Review your test' : title)}</h2><button type="button" class="btn ${review ? 'btn-inverse' : 'btn-ghost'} btn-icon dialog-close" aria-label="Close">${X}</button></div>
-   <iframe class="ov-assign-frame" data-cap-embed="${review ? 'booklet' : ''}" title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details' : 'CAP-T08-AudienceDelivery.dc.html?roster=1'}"></iframe>
-   ${review ? '<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-next>Continue to assign<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></button></div>' : ''}`;
+  const NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
+  d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title sr-only" id="ov-assign-title">${esc(review ? 'Review your test' : title)}</h2><button type="button" class="btn btn-inverse btn-icon dialog-close" aria-label="Close">${X}</button></div>
+   <iframe class="ov-assign-frame" data-cap-embed="${review ? 'booklet' : 'assign'}" title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details' : 'CAP-T08-AudienceDelivery.dc.html?roster=1'}"></iframe>
+   ${review ? `<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-next>Continue to assign${NEXT}</button></div>` : ''}`;
   const frame = d.querySelector('iframe');
+  // Assign & Schedule in the dialog: the class replaces the test title, no back link (the dialog closes instead), and the
+  // close button sits beside Continue. The frame takes the height of its page so the dialog hugs it.
+  const decorate = () => {
+   const doc = frame.contentDocument; if (!doc?.body) return;
+   const booklet = d.classList.contains('is-booklet');
+   if (!booklet && /CAP-T08/.test(frame.contentWindow.location.pathname)) {
+    const h = doc.querySelector('.ctf-heading-title h1'), back = doc.querySelector('.ctf-heading-title > a.btn');
+    if (h && h.textContent !== title) h.textContent = title;
+    if (back && !back.hidden) back.hidden = true;
+   }
+   const acts = doc.querySelector('.ovj-head-actions, .ctf-heading > div:last-child');
+   if (!booklet && acts && !acts.querySelector('[data-ov-x]')) {
+    const x = doc.createElement('button'); x.type = 'button'; x.className = 'btn btn-ghost btn-icon'; x.dataset.ovX = ''; x.setAttribute('aria-label', 'Close'); x.innerHTML = X;
+    x.addEventListener('click', () => d.close()); acts.append(x);
+   }
+   // Measure the content itself: the page and its wrappers stretch to the frame's height.
+   const els = booklet ? [doc.querySelector('.book-shell')] : [...(doc.querySelector('.page')?.children || [])];
+   const bottom = Math.max(0, ...els.filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.height).map(r => r.bottom));
+   if (bottom) { const px = Math.ceil(bottom + (booklet ? 0 : 24)) + 'px'; if (frame.style.blockSize !== px) frame.style.blockSize = px; }
+  };
+  let queued = 0, mo = null, ro = null;
+  const soon = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; decorate(); }); };
+  frame.addEventListener('load', () => {
+   mo?.disconnect(); ro?.disconnect();
+   const doc = frame.contentDocument; if (!doc) return;
+   doc.addEventListener('keydown', e => { if (e.key === 'Escape' && !e.defaultPrevented && !doc.querySelector('dialog[open]')) d.close(); });
+   mo = new MutationObserver(soon); mo.observe(doc.body, {childList: true, subtree: true});
+   ro = new ResizeObserver(soon); ro.observe(doc.body);
+   soon(); setTimeout(soon, 400); setTimeout(soon, 1200);
+  });
   // 18 Dec: Review and assign. The dialog first shows the test booklet, then the same Assign & Schedule steps, in one dialog.
   d.querySelector('[data-ov-assign-next]')?.addEventListener('click', e => {
    e.currentTarget.closest('.dialog-footer').remove();
-   d.classList.remove('is-booklet');
-   const h = d.querySelector('#ov-assign-title'), x = d.querySelector('.dialog-close');
-   h.classList.remove('sr-only'); h.textContent = title; x.classList.replace('btn-inverse', 'btn-ghost');
-   frame.setAttribute('data-cap-embed', ''); frame.title = 'Assign & Schedule'; frame.src = 'CAP-T08-AudienceDelivery.dc.html?roster=1';
+   d.classList.replace('is-booklet', 'is-assign');
+   d.querySelector('#ov-assign-title').textContent = title;
+   frame.setAttribute('data-cap-embed', 'assign'); frame.title = 'Assign & Schedule'; frame.style.blockSize = ''; frame.src = 'CAP-T08-AudienceDelivery.dc.html?roster=1';
   });
   const onMessage = e => {
    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== 'cap-assigned') return;
@@ -74,7 +105,7 @@
   };
   window.addEventListener('message', onMessage);
   d.addEventListener('close', () => {
-   window.removeEventListener('message', onMessage);
+   window.removeEventListener('message', onMessage); mo?.disconnect(); ro?.disconnect();
    d.remove();
    if (result) onDone?.(result);
    trigger?.focus({preventScroll: true});

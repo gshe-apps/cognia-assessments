@@ -5516,8 +5516,6 @@ html body .cap-root .rj-details .tf-field > .select-wrap { display: block; }
 .rj-details .ad-confirm .check{align-items:flex-start}
 /* 11 Nov: one centred column, max 900px (same width as the floating bar); settings sit below the form fields. */
 html body .cap-root .workspace > main.main > .tf-page.rj-details{max-width:650px;padding-bottom:calc(var(--tf-bar-height, var(--space-24)) + var(--space-12) + var(--space-6))}
-/* Add another test: borderless, the tab pill without its outline. */
-.rj-details .ad-tests .ad-add-test{border-color:transparent}
 /* 650px column: the title has its own row and the actions sit together on the row below, so banking doesn't shift the layout. */
 .cap-root .tf-page.rj-details .tf-hero{flex-wrap:wrap;row-gap:var(--space-3)}
 .cap-root .tf-page.rj-details .tf-hero>div:first-child{flex:1 0 100%}
@@ -6523,7 +6521,6 @@ body .ad-card-acc .accordion-trigger:hover { background-color: transparent; back
 .rj-details .ad-test-pager-count { font-size: var(--text-body-small); color: var(--muted-foreground); }
 .rj-details .ad-card-hero .ad-card-name { inline-size: 100%; min-inline-size: 0; }
 .rj-details .ad-card-hero :is(.ad-card-kicker, h3) { max-inline-size: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cap-root .rj-details .tf-hero > .ad-add-test { align-self: center; flex-shrink: 0; }
 @media (max-width: 767px) { .rj-details .ad-deck-behind { display: none; } }
 .rj-details .ad-deck { padding-block-start: var(--space-8); }
 .rj-details .ad-deck-behind { transform: translateY(calc(var(--ad-depth) * -14px)) scale(calc(1 - var(--ad-depth) * 0.04)); background-color: color-mix(in srgb, var(--card) calc(100% - var(--ad-depth) * 5%), var(--foreground)); box-shadow: var(--shadow-md); }
@@ -7021,7 +7018,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .assign-session-review .assign-b-instructions textarea { flex:1; min-height:var(--space-24); block-size:auto; resize:vertical; }
 .assign-session-review .assign-b-setup select { block-size:var(--space-12); }
 .assign-session-review .assign-b-attempts { padding:0; }
-.assign-session-review :is(.assign-b-attempts .select,.assign-b-instructions .textarea,.assign-b-add-picker .search-input) { background-color:var(--background); }
+.assign-session-review :is(.assign-b-schedule-group .dt-trigger,.assign-b-attempts .select,.assign-b-instructions .textarea,.assign-b-add-picker .search-input) { background-color:var(--background); }
 .assign-session-review .assign-b-session-divider { margin:0; }
 .assign-session-review [data-roster-slot] { min-inline-size:0; }
 .assign-session-review .assign-b-access-row,
@@ -8625,7 +8622,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
   .cap-root .review-booklet { padding-inline:0; }
   .review-booklet .tf-hero { margin-block-end:var(--space-8); }
   .review-booklet .tf-hero > div:first-child { display:flex; align-items:center; gap:var(--space-2); }
-  .review-booklet .tf-hero :is(.ad-hero-actions,.ad-add-test) { display:none; }
+  .review-booklet .tf-hero .ad-hero-actions { display:none; }
   .review-booklet .tf-hero h1 { font-size:var(--text-heading); }
   .review-booklet .book-mobile-only { display:inline-flex; align-items:center; gap:var(--space-2); }
   .review-booklet .book-desktop-only { display:none; }
@@ -12574,10 +12571,6 @@ html:not([data-results-user="new"]) main[data-rx-view]:not([data-rx-report]) > .
    fills are response states (correct, partial, incorrect, unanswered, awaiting scoring) and selected-row tints. */
 .rx2-subhead { flex-wrap:nowrap; }
 .rx2-subhead .rx-filters { flex-wrap:nowrap; }
-.rx2-asm { display:flex; align-items:center; gap:var(--space-3); inline-size:auto; block-size:auto; min-block-size:var(--space-12); padding-block:var(--space-1); padding-inline-start:var(--space-1); text-align:start; }
-.rx2-asm .rx-learner-copy { white-space:nowrap; }
-.rx2-asm-date { display:flex; flex-direction:column; align-items:center; justify-content:center; inline-size:var(--space-10); block-size:var(--space-10); border-radius:var(--radius); background-color:var(--accent-100); color:var(--foreground); font-size:var(--text-body-small); line-height:1.05; }
-.rx2-asm-date span { font-size:var(--text-body-small); }
 .rx2-asm-wrap .menu { min-inline-size:280px; }
 .rx2-grow { flex:1; min-inline-size:0; }
 .rx2-inline, .rx2-tools, .rx2-btns { display:inline-flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); }
@@ -13501,7 +13494,6 @@ html:is(.ovj-review, .ovj-assign) .cap-root .tf-page :is(.tf-bottom, .actionbar)
 .tf-page.bv2-booklet { row-gap:var(--space-6); }
 /* 18 Dec (designer): numbered test tabs between the page title and the booklet. The chosen test is a white pill;
    the others are quiet grey. Add another test is a ghost button beside them. */
-.bv2-booklet .tf-hero .ad-add-test { display:none; }
 .bv2-ttabs { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); margin-block-end:var(--space-4); }
 .bv2-ttab { display:inline-flex; align-items:center; gap:var(--space-2); padding:var(--space-2) var(--space-4) var(--space-2) var(--space-2); border:0; border-radius:var(--rounded-full); background-color:var(--muted); color:var(--muted-foreground); font:inherit; cursor:pointer; }
 .bv2-ttab[aria-pressed="true"] { background-color:var(--card); color:var(--foreground); }
@@ -13522,9 +13514,6 @@ html:is(.ovj-review, .ovj-assign) .cap-root .tf-page :is(.tf-bottom, .actionbar)
 .bv2-tchip:focus-visible { outline:2px solid var(--ring); outline-offset:2px; }
 .bv2-tchip-tip { white-space:nowrap; }
 .bv2-tchips .btn-secondary { margin-inline-start:var(--space-1); }
-/* Save is an icon that opens up to show its word on hover or keyboard focus. */
-.bv2-save .bv2-save-label { display:none; }
-.bv2-save:is(:hover, :focus-visible) .bv2-save-label { display:inline; }
 /* Journey screens have no step markers, so their content sits higher. */
 .ovj-heading { margin-block:var(--space-6) var(--space-4); }
 .ovj-host { padding-block-start:var(--space-6); }
@@ -13544,12 +13533,6 @@ html:is(.ovj-review, .ovj-assign) .cap-root .tf-page :is(.tf-bottom, .actionbar)
 /* Add your items, from chosen items: no steps or bottom bar; Save and Review your test at the top right. */
 html[data-from-items] .tf-create .actionbar.stickybottom { display:none; }
 .irt-actions { display:flex; align-items:center; gap:var(--space-3); margin-inline-start:auto; }
-/* Save opens up smoothly on hover: the button widens as the word slides in, and closes again on hover out. */
-.bv2-save { gap:0; }
-.bv2-save .bv2-save-label { display:inline-block; overflow:hidden; white-space:nowrap; max-inline-size:0; transform:translateX(calc(var(--space-2) * -1)); transition:max-inline-size 200ms ease-out, transform 200ms ease-out; }
-.bv2-save .bv2-save-label::before { content:""; display:inline-block; inline-size:var(--space-2); }
-.bv2-save:is(:hover, :focus-visible) .bv2-save-label { display:inline-block; max-inline-size:var(--space-20); transform:none; }
-@media (prefers-reduced-motion: reduce) { .bv2-save .bv2-save-label { transition:none; } }
 /* Overview step 1, done: a solid, lighter blue card so the text reads clearly, with bigger, closer faces. */
 li.card-themed:has(> .ov-start-step) { background-color:color-mix(in oklab, var(--accent-100) 55%, var(--card)); background-image:none; }
 .ov-start-faces .asf-face, .ov-start-faces .asf-count { inline-size:calc(var(--space-12) + var(--space-2)); block-size:calc(var(--space-12) + var(--space-2)); }
@@ -13562,9 +13545,7 @@ li.card-themed:has(> .ov-start-step) { background-color:color-mix(in oklab, var(
 /* 20 Dec (designer): Preview sits at the bottom right of each test card. */
 .cap-tcard-foot > .cap-tcard-assign { margin-inline-start:auto; }
 /* 20 Dec (designer): the Results filters are single-line selects of the same height. */
-.rx2-asm { min-block-size:0; padding-block:0; }
 .rx2-asm-title { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-inline-size:20rem; }
-.rx2-class { display:flex; align-items:center; inline-size:auto; white-space:nowrap; }
 /* 20 Dec (designer): calmer Results. White tiles with one big number, quiet icons and no tinted fills. */
 .rx-tile-plain .icon-chip { background-color:var(--secondary); color:var(--muted-foreground); }
 .rx-tile-plain .rx-tile-value strong { font-size:var(--text-heading); }
@@ -13717,7 +13698,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 @keyframes ibdFadeOut { from { opacity:1; } to { opacity:0; } }
 @media (prefers-reduced-motion:reduce) { .ibd-panel, .ibd-backdrop, .ibd-pill, #ibd-host.is-closing :is(.ibd-panel, .ibd-backdrop) { animation:none; } }
 
-/* 18 Dec 2026: date and time pickers (date-time-picker.js). The trigger is the shared outline Date Picker button and the
+/* 18 Dec 2026: date and time pickers (date-time-picker.js). The trigger is the shared Date Picker button, filled with no border like the other fields, and the
    popover holds the shared Calendar, so these rules only lay them out: full-width fields, value on the right, the
    popover flipping above when there is no room below, and the time grid of hour and minute cells. */
 .dt-field { display:block; inline-size:100%; min-inline-size:0; }
@@ -13901,6 +13882,8 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .rx4-tools { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); }
 .rx4-tools .rx-search { inline-size:240px; margin:0; }
 .rx4-lgrid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--space-4); margin:0; padding:0; list-style:none; }
+.rx4-lgrid > li { display:grid; }
+.rx4-lgrid .rx4-lpick { display:grid; cursor:pointer; }
 .rx4-lcard > .card-content { display:grid; gap:var(--space-3); align-content:start; }
 :where(.rx4-lcard) :is(p, h3) { margin:0; }
 .rx4-lhead { display:flex; align-items:center; gap:var(--space-3); min-inline-size:0; }
@@ -14294,7 +14277,6 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr .ovr-day.is-next .ovr-when { position:static; outline:none; border:0; }
 .ovr .ovr-day.is-next .ovr-day-copy > :first-child { padding-inline-end:0; }
 .ovr .ovr-next { gap:var(--space-3); }
-.assign-b-schedule-group .btn.dt-trigger:not(:focus-visible):not([aria-invalid=true]) { outline:1px solid var(--input); outline-offset:-1px; border-color:var(--input); box-shadow:none; }
 @media(max-width:600px) {
  .ovr-answer { grid-template-columns:auto minmax(0,1fr) auto; gap:var(--space-2); }
  .ovr .ovr-day { flex-wrap:wrap; }

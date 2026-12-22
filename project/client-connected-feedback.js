@@ -186,6 +186,37 @@ document.addEventListener('DOMContentLoaded',()=>{
   restore(id,null,stepTwo?'CAP-T06-Review.dc.html?stage=details':null,navigate);}
  window.capRestoreWork=restore;window.capReadyToAssign=()=>archive().filter(e=>e.status==='draft'&&e.model.tests.some(t=>t.questions?.length)&&!pending(e.model).length);window.capOpenSaved=openSaved;window.capStartLibraryForm=(id,options)=>startForm(id,null,options);
  window.capPreserveAssessment=preserveCurrent;
+ /* 22 Dec (person): every booklet's Save is an icon. It saves, then this dialog says where to find it. */
+ window.capSavedDialog=(kind='test',trigger)=>{
+  const items=kind==='item',d=document.createElement('dialog');d.className='dialog dialog-success dialog-sm';d.setAttribute('aria-labelledby','cap-saved-title');d.setAttribute('aria-describedby','cap-saved-copy');
+  d.innerHTML='<span class="dialog-success-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span><h2 class="dialog-title" id="cap-saved-title">Saved to '+(items?'My items':'My tests')+'</h2><p class="dialog-description" id="cap-saved-copy">You can find it in '+(items?'Item Library, under My items.':'Assessment Builder, under My tests.')+'</p><div class="dialog-footer"><button type="button" class="btn btn-lg" autofocus>OK</button></div>';
+  (trigger?.closest('.theme-assessments')||document.body).append(d);
+  d.querySelector('button').onclick=()=>d.close();d.addEventListener('close',()=>{d.remove();if(trigger?.isConnected)trigger.focus();});d.showModal();return d;
+ };
+ function saveLibraryTest(form){const entries=archive(),id='saved-library-'+form.id;if(entries.some(e=>e.id===id))return;const test={...structuredClone(form),questions:structuredClone(form.questions||[])};entries.push({id,title:form.title,status:'banked',updatedAt:new Date().toISOString(),model:{title:form.title,origin:'saved-library',active:test.id,tests:[test]}});put('cogniaAssessmentArchiveV1',entries);}
+ window.capSaveToMyTests=trigger=>{const m=model();if(!m?.tests?.length)return;
+  if(m.origin==='library')m.tests.forEach(t=>saveLibraryTest(forms.find(f=>f.id===t.libraryForm)||t));
+  else{const saved=archive().find(e=>e.id===modelId(m));saveSnapshot(!saved||saved.status==='assigned'?'draft':saved.status);}
+  window.capSavedDialog('test',trigger);};
+ /* 22 Dec (person): Add test on a booklet. The new test is named on Create your test (add=1), gets its items, and joins
+    the same assessment. Nothing changes until that page continues. base is the assessment to start from when the
+    booklet is a preview; without it the assessment being edited is used. */
+ const ADD='capAddTestV1';
+ window.capStartAddTest=({back,base=null,delivery=null})=>{sessionStorage.setItem(ADD,JSON.stringify({back,base,delivery}));location.assign('CAP-T04-Setup.dc.html?create=scratch&add=1');};
+ window.capAddTestContext=()=>{try{return JSON.parse(sessionStorage.getItem(ADD));}catch{return null;}};
+ window.capCommitAddTest=(test,settings)=>{
+  const ctx=window.capAddTestContext()||{};if(ctx.base)preserveCurrent();
+  const m=ctx.base||model();if(!m?.tests?.length)return false;
+  const old=modelId(m),entries=archive(),draft=entries.find(e=>e.id===old&&e.status==='draft');
+  m.tests.push(test);m.active=test.id;m.settings={...(m.settings||{}),...settings};delete m.directLibraryAssignment;if(m.origin==='library')m.origin='builder';
+  put('cogniaAssessmentTestsV1',m);
+  if(ctx.base){if(ctx.delivery)put('cogniaDeliverySessions',ctx.delivery);else localStorage.removeItem('cogniaDeliverySessions');}
+  if(draft){put('cogniaAssessmentArchiveV1',entries.filter(e=>e!==draft));saveSnapshot('draft');}
+  sessionStorage.setItem(ADD,JSON.stringify({back:'CAP-T06-Review.dc.html?stage=details',testId:test.id}));return true;};
+ /* Leaving Create your test goes back to the booklet; a new test that never got items is taken out again. */
+ window.capLeaveAddTest=()=>{const ctx=window.capAddTestContext(),m=model(),t=m?.tests.find(t=>t.id===ctx?.testId);
+  if(t&&!(t.questions||[]).length&&m.tests.length>1){m.tests=m.tests.filter(x=>x!==t);m.active=m.tests[0].id;put('cogniaAssessmentTestsV1',m);}
+  location.assign(ctx?.back||'CAP-T06-Review.dc.html?stage=details');};
 
  if(page==='CAP-T03-Assessments.dc.html'){
   const query=new URLSearchParams(location.search);
@@ -463,10 +494,10 @@ document.addEventListener('DOMContentLoaded',()=>{
     <header class="tf-hero tests-detail-header">
      <h1 class="text-heading font-semibold tests-detail-title">${escape(form.title)}</h1>
      <div class="tests-detail-actions">
-      <div class="tests-detail-use">${form.banked?`<button type="button" class="btn" data-use-banked="${escape(form.id)}">${form.lifecycle==='Draft'?'Continue test':'Assign test'}</button>`:`<div class="tests-preview-use bv2-use"><button type="button" class="btn btn-ghost bv2-save" data-save-library-test="${escape(form.id)}" aria-label="Save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg><span class="bv2-save-label" aria-hidden="true">Save</span></button><button type="button" class="btn" data-start-form="${escape(form.id)}">Assign</button></div>`}</div>
+      <div class="tests-detail-use">${form.banked?`<button type="button" class="btn" data-use-banked="${escape(form.id)}">${form.lifecycle==='Draft'?'Continue test':'Assign test'}</button>`:`<div class="tests-preview-use bv2-use"><button type="button" class="btn btn-ghost btn-icon" data-save-library-test="${escape(form.id)}" aria-label="Save"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg></button><button type="button" class="btn" data-start-form="${escape(form.id)}">Assign</button></div>`}</div>
      </div>
     </header>`;
-   if(!form.banked){root.querySelector('[data-save-library-test]').onclick=()=>{const entries=archive(),id='saved-library-'+form.id;if(!entries.some(e=>e.id===id)){const test={...structuredClone(form),questions:structuredClone(form.questions||[])};entries.push({id,title:form.title,status:'banked',updatedAt:new Date().toISOString(),model:{title:form.title,origin:'saved-library',active:test.id,tests:[test]}});put('cogniaAssessmentArchiveV1',entries);}location.href='CAP-T21-AssessmentLibrary.dc.html?view=mine';};}
+   if(!form.banked){root.querySelector('[data-save-library-test]').onclick=e=>{saveLibraryTest(form);window.capSavedDialog('test',e.currentTarget);};}
    const seed=document.createElement('div');seed.className='reviewgrid';seed.hidden=true;
    seed.innerHTML='<aside><section><textarea id="instructions"></textarea><input id="timeLimit"><label><input id="reviewed" type="checkbox"></label></section></aside>';root.append(seed);
    const test=structuredClone(form.sourceTest||form);test.id=form.id;test.questions=structuredClone(form.questions||[]);test.description=test.description||descriptionOf(form);
@@ -475,7 +506,13 @@ document.addEventListener('DOMContentLoaded',()=>{
    const node=markup=>{const template=document.createElement('template');template.innerHTML=markup.trim();return template.content.firstElementChild;};
    const insight={fractions:{skills:'Expressions, equations and variables',average:78,classes:1240},algebra:{skills:'Expressions, equations and variables',average:74,classes:860},reading:{skills:'Evidence, inference and main idea',average:81,classes:1020},shapes:{skills:'Shapes, angles, lines and symmetry',average:84,classes:690}}[form.libraryForm||form.id];
    const performance=form.performance||insight;
-   window.capReferenceDetails(root,{model:()=>libraryModel,active:m=>m.tests[0],save:()=>{},esc:escape,node,libraryPreview:true,insights:insight||performance?{skills:form.skills||insight?.skills,average:performance?.average,classes:performance?.classes}:null});
+   window.capReferenceDetails(root,{model:()=>libraryModel,active:m=>m.tests[0],save:()=>{},esc:escape,node,libraryPreview:true,onAddTest:()=>{
+    // An unfinished test of the teacher's own keeps its assessment; any other test starts a new one from a copy.
+    const entry=form.banked&&form.lifecycle==='Draft'&&personalEntries.find(e=>form.id.startsWith('banked-'+e.id+'-'));
+    if(entry){const current=entry.id==='current';window.capStartAddTest({back:location.href,base:structuredClone(current?model():entry.model),delivery:current?read('cogniaDeliverySessions',null):entry.delivery||null});return;}
+    const questions=structuredClone(test.questions),copy={...structuredClone(test),id:'test-'+Date.now(),libraryForm:form.banked?(form.readOnly?form.sourceTest.id:undefined):form.id,questions,state:{chosen:questions.map(q=>q.id),written:{},edits:{}}};
+    window.capStartAddTest({back:location.href,base:{title:form.title,active:copy.id,tests:[copy],settings:libraryModel.settings,origin:'builder'}});
+   },insights:insight||performance?{skills:form.skills||insight?.skills,average:performance?.average,classes:performance?.classes}:null});
    
    const backToTests=root.querySelector('[aria-label="Back to tests"]');if(backToTests)backToTests.href=testUrl(null);
    document.title='Teacher · '+form.title;

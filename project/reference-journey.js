@@ -28,7 +28,7 @@ window.capReferenceEditor=(page,{model,active,save,esc,node,icon})=>{
 };
 /* Step 2, Assessment details (10 Nov 2026, Figma 1488:12324): test pills, a test form on the left and the
    assessment settings on the right. Built from the plugin's input, select, textarea, tab, check and btn classes. */
-window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=false,insights=null})=>{
+window.capReferenceDetails=(page,{model,active,save,esc,node,libraryPreview=false,insights=null,onAddTest=null})=>{
  page.classList.add('rj-details','review-booklet');
  const hero=page.querySelector('.tf-hero'),detailsTop=page.querySelector('.tf-top');
  if(detailsTop){const progress=detailsTop.querySelector('.tf-steps');if(progress)hero.append(progress);detailsTop.remove();}
@@ -52,15 +52,10 @@ const useV2=!!window.capBookletV2;
  /* 20 Dec (designer): the v2 booklet has no blue bar at the bottom. Its top right is an icon Save and Assign,
     which go the same way as the bar's Save and Continue did. */
  if(useV2&&!libraryPreview){
-  tools.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-ghost bv2-save" data-bv2-save aria-label="Save">'+svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>')+'<span class="bv2-save-label" aria-hidden="true">Save</span></button><button type="button" class="btn" data-bv2-assign>Assign</button>');
-  tools.querySelector('[data-bv2-save]').addEventListener('click',e=>{host.rjPersist?.();const b=e.currentTarget;b.lastChild.textContent='Saved';b.setAttribute('aria-label','Saved');setTimeout(()=>{b.lastChild.textContent='Save';b.setAttribute('aria-label','Save');},2000);});
+  tools.insertAdjacentHTML('beforeend','<button type="button" class="btn btn-ghost btn-icon" data-bv2-save aria-label="Save">'+svg('<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>')+'</button><button type="button" class="btn" data-bv2-assign>Assign</button>');
+  tools.querySelector('[data-bv2-save]').addEventListener('click',e=>{host.rjPersist?.();window.capSaveToMyTests?.(e.currentTarget);});
   tools.querySelector('[data-bv2-assign]').addEventListener('click',()=>{host.rjPersist?.();const go=page.querySelector('.tf-bottom a[href*="CAP-T08"], .actionbar a[href*="CAP-T08"]');if(go)go.click();else location.assign('CAP-T08-AudienceDelivery.dc.html');});
  }
- /* 20 Nov: Add another test is an outline button at the far right of the header. (Save as draft moved to the
-    floating bar on 23 Nov, see teacher-flow-upgrade.js.) */
- const addBtn=node('<button type="button" class="btn btn-outline btn-lg ad-add-test" aria-haspopup="dialog">Add another test</button>');
- const placeAdd=()=>{if(!previewOnly&&!addBtn.isConnected)hero.append(addBtn)};
- placeAdd();new MutationObserver(placeAdd).observe(hero,{childList:true});
 
  const host=node('<section class="ad-layout"><div class="ad-main"></div><div class="ad-settings"></div></section>');
  page.querySelector('.reviewgrid').before(host);
@@ -298,7 +293,7 @@ const useV2=!!window.capBookletV2;
   const setup=api.create({host:page.closest('.theme-assessments')||document.body,initial,heading,submitLabel,showSettings,showAssessmentTitle,
    onDelete:onDelete&&(()=>{done=true;onDelete()}),
    onSubmit(details){done=true;onSubmit(details,api)},
-   onClose(){setup.remove();if(!done)(trigger.isConnected?trigger:addBtn)?.focus()}});
+   onClose(){setup.remove();if(!done)trigger.isConnected&&trigger.focus()}});
   setup.open(initial,{expandSettings});
  }
  const persist=(syncTitle=true)=>{
@@ -323,18 +318,18 @@ const useV2=!!window.capBookletV2;
   /* 20 Dec (designer, option A): the tests are numbered chips in the page title row, next to Save. The chosen test
      is a black square; hovering a number names the test. More than ten fold into a "+n more" menu. */
   if(useV2){
-   const canAdd=!libraryPreview&&!/[?&]journey=overview/.test(location.search),MAX=10;
+   const canAdd=(!libraryPreview||onAddTest)&&!/[?&]journey=overview/.test(location.search),MAX=10;
    let shown=m.tests.slice(0,MAX);if(!shown.includes(t))shown=[...m.tests.slice(0,MAX-1),t];
    const rest=m.tests.filter(x=>!shown.includes(x));
    const ptsOf=x=>(x.questions||[]).reduce((n,q)=>n+Number(q.marks||1),0);
    const chip=x=>{const n=m.tests.indexOf(x)+1,q=(x.questions||[]).length;return `<span class="tooltip-wrap"><button type="button" class="bv2-tchip text-body-base font-semibold" data-bv2-tab="${esc(x.id)}" aria-pressed="${x===t}" aria-label="Test ${n}: ${esc(x.title||'Test')}">${n}</button><span class="tooltip bv2-tchip-tip" role="tooltip"><span>${n}</span><span class="bv2-sep">${esc(x.title||'Test')}</span><span class="bv2-sep">${plural(q,'item')}</span><span class="bv2-sep">${ptsOf(x)} pts</span></span></span>`;};
    hero.querySelector('.bv2-tchips')?.remove();
    if(m.tests.length>1||canAdd){
-    const group=node(`<div class="bv2-tchips${m.tests.length>1?'':' is-single'}" role="group" aria-label="Tests in this assessment">${m.tests.length>1?shown.map(chip).join(''):''}${rest.length?`<div class="bv2-tmore"><button type="button" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" data-bv2-more>+${rest.length} more</button><div class="menu bv2-tmenu" role="menu" hidden>${rest.map(x=>`<button type="button" class="menu-item" role="menuitem" data-bv2-tab="${esc(x.id)}">${m.tests.indexOf(x)+1}. ${esc(x.title||'Test')}</button>`).join('')}</div></div>`:''}${canAdd?`<button type="button" class="btn btn-secondary" data-bv2-addtest aria-haspopup="dialog">${svg('<path d="M5 12h14"/><path d="M12 5v14"/>')}Add test</button>`:''}</div>`);
+    const group=node(`<div class="bv2-tchips${m.tests.length>1?'':' is-single'}" role="group" aria-label="Tests in this assessment">${m.tests.length>1?shown.map(chip).join(''):''}${rest.length?`<div class="bv2-tmore"><button type="button" class="btn btn-ghost btn-sm" aria-haspopup="menu" aria-expanded="false" data-bv2-more>+${rest.length} more</button><div class="menu bv2-tmenu" role="menu" hidden>${rest.map(x=>`<button type="button" class="menu-item" role="menuitem" data-bv2-tab="${esc(x.id)}">${m.tests.indexOf(x)+1}. ${esc(x.title||'Test')}</button>`).join('')}</div></div>`:''}${canAdd?`<button type="button" class="btn btn-secondary" data-bv2-addtest>${svg('<path d="M5 12h14"/><path d="M12 5v14"/>')}Add test</button>`:''}</div>`);
     const anchor=hero.querySelector('.tests-detail-actions, .ad-hero-actions');anchor?anchor.before(group):hero.append(group);
     group.querySelectorAll('[data-bv2-tab]').forEach(b=>b.onclick=()=>{const id=b.dataset.bv2Tab;if(id===t.id)return;m.title=model().title||m.title;selected=id;m.active=id;save(m);draw();hero.querySelector(`.bv2-tchip[data-bv2-tab="${CSS.escape(id)}"]`)?.focus();});
     const more=group.querySelector('[data-bv2-more]');if(more)more.onclick=()=>{const menu=more.nextElementSibling,open=menu.hidden;menu.hidden=!open;more.setAttribute('aria-expanded',String(open));if(open)menu.querySelector('button')?.focus();};
-    const add=group.querySelector('[data-bv2-addtest]');if(add)add.onclick=()=>addBtn.click();
+    const add=group.querySelector('[data-bv2-addtest]');if(add)add.onclick=()=>{if(onAddTest)return onAddTest();persist();window.capStartAddTest?.({back:location.href});};
    }
    main.innerHTML=`<div class="ad-test-stack ad-deck">${card(t)}</div>`;
   }else
@@ -536,18 +531,7 @@ const useV2=!!window.capBookletV2;
      persist(false);draw();main.querySelector(`[data-edit-details="${x.id}"]`)?.focus();
     }});
   };
-  /* Add another test: the same setup modal names the new test (default "New test"); Continue adds it to this
-     assessment and opens step 1/4 so its items can be added. It is the same modal as Create from scratch. */
-  addBtn.onclick=e=>openSetup(e.currentTarget,{
-   initial:{title:m.title,testName:'New test',grade:String(t.grade||'5'),subject:t.subject||'Mathematics',standard:t.standard||'',assessmentSettings:m.settings},
-   onSubmit({assessmentSettings,...details},api){
-    if(assessmentSettings)m.settings={...(m.settings||{}),...assessmentSettings};
-    const id='test-'+Date.now(),itemsPage=api.itemPage(details);
-    const test={id,...details,title:details.testName||'New test',page:itemsPage,state:{chosen:[],written:{},edits:{}},questions:[]};
-    m.tests.push(test);m.active=id;save(m);
-    sessionStorage.setItem('capCreateConfirmed:'+id,api.signature({...details,title:test.title}));
-    location.href=itemsPage;
-   }});
+  /* 22 Dec (person): Add test opens the Create your test page (capStartAddTest), not a setup dialog. */
  }
 
  /* Save as ready: the button itself becomes a green "Test ready" with a check. No status line under it. */

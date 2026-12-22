@@ -78,9 +78,9 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
             </div><div class="card-content ovg-body" data-ov-step2-done hidden>
               <p class="ovg-label text-body-small font-semibold"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Assigned<span class="sr-only">, done</span></p>
               <h3 class="text-body-base font-semibold ovg-title" data-ov-assigned-title></h3>
-              <p class="text-body-base text-muted-foreground" data-ov-assigned-meta></p>
               <p class="ovg-faces text-body-base"><span class="asf-faces" aria-hidden="true" data-ovg-faces></span><span data-ov-learners-done>24 learners</span></p>
-              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled>View assignment</button>
+              <p class="ovg-faces text-body-base font-semibold" data-ov-assigned-when hidden></p>
+              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled>View or edit assignment</button>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
               <p class="text-body-small font-semibold ov-start-label text-muted-foreground"><span class="ov-start-dot ov-start-dot-theme" aria-hidden="true"></span><span class="ov-start-kicker" data-ov-step3-kicker><span>Step 3</span></span></p>
@@ -704,7 +704,11 @@ class Component extends DCLogic {
   function renderSteps(page,set){
     const a=saved.assigned,n=a?2:1,li=page.querySelector('[data-ov-step2]'),bar=page.querySelector('.ov-start-progress .progress');
     if(li){li.querySelector('[data-ov-step2-todo]').hidden=!!a;li.querySelector('[data-ov-step2-done]').hidden=!a}
-    if(a){set('[data-ov-assigned-title]',a.title);set('[data-ov-assigned-meta]',[a.cls,a.delivery?.sessions?.length>1?a.delivery.sessions.length+' sessions':when(a.opens)].filter(Boolean).join(', '))}
+    /* 22 Dec: the card names the class, then the first session's date and time, with "+n more sessions" when there are several. */
+    if(a){set('[data-ov-assigned-title]',a.cls||saved.cls);
+      const ss=(a.delivery?.sessions||[]).filter(x=>x.opens).sort((x,y)=>x.opens.localeCompare(y.opens)),first=ss[0]?.opens||a.opens,more=Math.max(0,(a.delivery?.sessions?.length||1)-1),wl=page.querySelector('[data-ov-assigned-when]');
+      const wh=first?svg('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>')+'<span>'+esc(when(first).replace(', ',' · '))+'</span>'+(more?'<span class="badge badge-secondary">+'+more+' more session'+(more===1?'':'s')+'</span>':''):'';
+      if(wl&&wl.dataset.sig!==wh){wl.dataset.sig=wh;wl.innerHTML=wh;wl.hidden=!wh}}
     set('[data-ov-step3-when]',a?'Once '+(a.cls||'your learners')+' submit'+(a.cls?'s':'')+(a.opens?' (opens '+when(a.opens)+')':'')+', you\'ll see:':'Once '+(saved.cls||'your learners')+' submit'+(saved.cls?'s':'')+', you\'ll see:');
     const k=page.querySelector('[data-ov-step3-kicker]'),kh='<span>Results</span>'+(a?'<span>Up next</span>':'');if(k&&k.innerHTML!==kh)k.innerHTML=kh;
     if(bar&&bar.getAttribute('aria-valuenow')!==String(n)){bar.setAttribute('aria-valuenow',String(n));bar.style.setProperty('--value',Math.round(100*n/3)+'%')}

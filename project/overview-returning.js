@@ -295,9 +295,14 @@
   show(d, trigger);
  }
  // To score: what is waiting, how scoring works and what it changes, before opening Score responses.
- function scoreDialog(trigger) {
+ function scoreDialog(trigger, pick = {}) {
   const M = model(); if (!M) return;
-  const {E, c, admin, form, st} = M;
+  let {E, c, admin, form, st} = M;
+  // 22 Dec: Assign & Schedule's Needs scoring card opens this same dialog for its own session (same evidence model).
+  if (pick.form && pick.form !== form.id) {
+   const a = E.adminsFor(E.MY_SCHOOL, pick.cls || c).find(x => x.form.id === pick.form);
+   if (a) { admin = a; form = a.form; st = E.stats(a.students, a.form); c = pick.cls || c; }
+  }
   const pend = admin.students.filter(s => s.resp?.some(r => r.state === 'pending'));
   const qi = form.qs.findIndex((_, i) => pend.some(s => s.resp[i]?.state === 'pending')), q = form.qs[qi];
   if (!q) return;
@@ -341,7 +346,9 @@
   if (!ovx) { ovx = document.createElement('section'); ovx.className = 'ovx'; ovx.setAttribute('aria-label', 'Your classes this week'); flow.after(ovx); }
   renderOvx(ovx);
  }
+ window.capScoreDialog = scoreDialog;
  function init() {
+  if (!document.getElementById('first-assessment-flow')) return;
   if (!document.querySelector('.results-user-switch')) {
    const sw = document.createElement('div');
    sw.className = 'tabs-list results-user-switch'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Prototype user state');

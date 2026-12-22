@@ -1,5 +1,5 @@
 /* 18 Dec 2026: date and time pickers in the Cognia style (Date Picker = Popover + Calendar, components.md).
-   capPicker.field({kind, field, label, value, end, disabled}) returns the markup: an outline trigger showing the value,
+   capPicker.field({kind, field, label, value, end, disabled}) returns the markup: a filled trigger with no border showing the value,
    a .popover (opened, closed on Escape and outside click by cognia-components.js) and a hidden input[data-field]
    holding the value (YYYY-MM-DD or HH:MM). Choosing writes the input and fires 'input', so the screen's own handler
    saves it. The time picker uses the same calendar cells: hours, then minutes in 5-minute steps, or a typed HH:MM. */
@@ -24,7 +24,7 @@
  function field({kind, field, label, value = '', end = false, disabled = false}) {
   const id = 'dtp-' + (++uid);
   return `<div class="popover-wrap dt-field${end ? ' popover-end' : ''}" data-dt="${kind}">
-   <button type="button" class="btn btn-outline btn-lg date-picker-trigger dt-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}" ${disabled ? 'disabled' : ''}>
+   <button type="button" class="btn btn-secondary btn-lg date-picker-trigger dt-trigger" aria-haspopup="dialog" aria-expanded="false" aria-controls="${id}" ${disabled ? 'disabled' : ''}>
     ${svg(ICON[kind])}<span class="dt-label text-body-small text-muted-foreground" id="${id}-label">${esc(label)}</span><span class="dt-value text-body-base font-semibold" data-dt-value data-schedule-value="${esc(field)}">${esc(show(kind, value))}</span><span class="dt-chev">${svg(ICON.chev)}</span>
    </button>
    <div class="popover dt-pop" id="${id}" role="dialog" aria-labelledby="${id}-label" hidden></div>

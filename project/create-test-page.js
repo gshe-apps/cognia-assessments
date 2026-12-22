@@ -7,6 +7,9 @@
 (function () {
   if (!/CAP-T04-Setup/.test(location.pathname) || document.documentElement.dataset.ctFlow) return;
   const params = new URLSearchParams(location.search), fromTests = params.get('own') === '1', fromItems = params.get('from') === 'items';
+  // 22 Dec: add=1 adds a test to the assessment of the booklet it was opened from; resume=1 returns to that new test.
+  let addTo = null; try { addTo = JSON.parse(sessionStorage.getItem('capAddTestV1')); } catch {}
+  const adding = params.get('add') === '1' && Boolean(addTo), addResumed = adding && params.has('resume');
   const DRAFT = 'capCreateTestDraftV1';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
@@ -29,7 +32,8 @@
   const tile = icon => `<span class="item-media item-media-icon ct-icon">${icon}</span>`;
   // 20 Dec (designer mock-up): the items the test was made from, for the subtitle and the standards.
   const testModel = () => { try { return JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}') || {}; } catch { return {}; } };
-  const fromItemsList = () => { const m = testModel(); const t = (m.tests || []).find(x => x.id === m.active) || (m.tests || [])[0]; return t?.questions || []; };
+  const activeTest = () => { const m = testModel(); return (m.tests || []).find(x => x.id === m.active) || (m.tests || [])[0]; };
+  const fromItemsList = () => activeTest()?.questions || [];
   const itemPts = q => Number(q.marks || String(q.req || '').match(/worth (\d+) points?/)?.[1] || 1);
   const itemMins = q => /short|written|extended|essay|text/i.test(q.type || '') ? 4 : 2;
   const seg = (name, label, opts, value) => `<div class="field"><span class="label" id="ct-${name}-label">${label}</span><div class="tabs-list ct-seg" role="group" aria-labelledby="ct-${name}-label" data-ct-seg="${name}">${opts.map(o => `<button type="button" class="tab" aria-pressed="${o === value}" data-value="${esc(o)}">${esc(o)}</button>`).join('')}</div></div>`;
@@ -39,6 +43,7 @@
   let draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT) || '{}') || {}; } catch {}
   if (fromItems) { try { const model = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}'); let picked = ''; try { picked = JSON.parse(localStorage.getItem('cogniaAssessmentIntentV1') || 'null')?.text || ''; } catch {} draft = {intent: model.intent?.text || picked, tools: draft.tools, instructions: draft.instructions}; } catch { draft = {}; } }
+  if (adding) { const t = addResumed ? activeTest() : null, base = addTo.base || testModel(); draft = {intent: t?.intent?.text || '', instructions: t?.instructions || '', tools: base.settings?.tools}; }
 
   // The existing setting controls the setup reads on continue.
   const orig = key => document.getElementById('cap-page-' + key);
@@ -133,10 +138,12 @@
   }
 
   function saveDraft() {
+    if (adding) return;
     const intent = document.getElementById('ct-intent')?.value.trim() || '';
     try { localStorage.setItem(DRAFT, JSON.stringify({ name: document.getElementById('cap-test-name')?.value.trim() || '', intent, instructions: document.getElementById('ct-instructions')?.value.trim() || '', tools: [...document.querySelectorAll('[data-ct-tool][aria-pressed="true"]')].map(b => b.dataset.ctTool), savedAt: Date.now() })); } catch {}
   }
   function leave() {
+    if (adding) { window.capLeaveAddTest(); return; }
     if (fromItems) { let source='library'; try { source=JSON.parse(sessionStorage.getItem('capItemBuildSelectionV1')||'{}').source||'library'; } catch {} location.assign('CAP-T12-QuestionLibrary.dc.html?restoreSelection=1'+(source==='mine'?'&view=mine':'')); return; }
     if (fromTests) { location.assign('CAP-T21-AssessmentLibrary.dc.html'); return; }
     document.querySelector('[data-create-own]')?.click();
@@ -159,18 +166,18 @@
     // 21 Dec (person): no Save draft here. A test is saved once it has items, from the booklet (Review your test).
     head.insertAdjacentHTML('beforeend', `<div class="ct-head-extra ct-head-actions"><button type="button" class="btn btn-lg" data-ct-go></button></div>`);
     const go = head.querySelector('[data-ct-go]');
-    const hasItems = () => { if (!fromItems) return false; try { return (JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}').tests || []).some(t => (t.questions || []).length); } catch { return false; } };
+    const hasItems = () => { if (adding) return addResumed && fromItemsList().length > 0; if (!fromItems) return false; try { return (JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}').tests || []).some(t => (t.questions || []).length); } catch { return false; } };
     const ready = () => hasItems() && Boolean(document.getElementById('ct-intent')?.value.trim());
     const label = () => { const r = ready(); if (go.dataset.mode === String(r)) return; go.dataset.mode = String(r); go.innerHTML = r ? 'Review your test' : 'Find matching items' + I.arrow; };
     label();
     document.addEventListener('input', e => { if (e.target.id === 'ct-intent') label(); });
     go.addEventListener('click', () => {
       saveDraft();
-      if (!ready()) { if (fromItems) try { sessionStorage.setItem('capFromItemsFlowV1', '1'); } catch {} document.querySelector('[data-entry-progress] [type="submit"]')?.click(); return; }
+      if (!ready()) { if (fromItems || adding) try { sessionStorage.setItem('capFromItemsFlowV1', '1'); } catch {} document.querySelector('[data-entry-progress] [type="submit"]')?.click(); return; }
       try {
         const key = 'cogniaAssessmentTestsV1', m = JSON.parse(localStorage.getItem(key) || '{}'), name = document.getElementById('cap-test-name')?.value.trim();
-        m.intent = { ...(m.intent || {}), text: document.getElementById('ct-intent').value.trim() };
-        const t = (m.tests || []).find(x => x.id === m.active) || m.tests[0];
+        const t = (m.tests || []).find(x => x.id === m.active) || m.tests[0], intent = { text: document.getElementById('ct-intent').value.trim() };
+        if (adding) t.intent = intent; else m.intent = { ...(m.intent || {}), ...intent };
         if (name && t) t.title = name;
         const how = document.getElementById('ct-instructions')?.value.trim(); if (t) t.instructions = how || '';
         // The test settings travel with the test, so Confirm shows what was chosen here.
@@ -178,7 +185,7 @@
         m.settings = { ...(window.capAssessmentSetup?.settingDefaults || {}), ...(m.settings || {}), ...picked, tools: [...document.querySelectorAll('[data-ct-tool][aria-pressed="true"]')].map(b => b.dataset.ctTool) };
         localStorage.setItem(key, JSON.stringify(m));
       } catch {}
-      location.assign('CAP-T06-Review.dc.html?stage=details' + (fromItems ? '&from=items&back=setup' : ''));
+      location.assign('CAP-T06-Review.dc.html?stage=details' + (adding ? '&from=items&back=items' : fromItems ? '&from=items&back=setup' : ''));
     });
     head.querySelector('[data-ct-save]')?.addEventListener('click', e => {
       saveDraft();
@@ -193,11 +200,11 @@
     const details = document.querySelector('[data-entry-details]');
     if (!details) return;
     if (fromTests && !opened) { const own = document.querySelector('[data-create-own]'); if (own && own.getAttribute('aria-expanded') !== 'true' && document.querySelector('[data-entry-tests]') && !document.querySelector('[data-entry-tests]').hidden) { opened = true; own.click(); } }
-    const on = !details.hidden && (fromItems || Boolean(document.querySelector('[data-entry-tests]')));
+    const on = !details.hidden && (fromItems || adding || Boolean(document.querySelector('[data-entry-tests]')));
     if ((document.documentElement.dataset.createTest === '1') !== on) { if (on) document.documentElement.dataset.createTest = '1'; else delete document.documentElement.dataset.createTest; }
     if (on && !details.classList.contains('ct-layout')) build(details);
     heading(on);
-    if (on && fromTests) { const back = document.querySelector('[data-entry-back]'); if (back && !back.dataset.ctBack) { back.dataset.ctBack = '1'; back.addEventListener('click', e => { if (document.documentElement.dataset.createTest) { e.stopImmediatePropagation(); leave(); } }, true); } }
+    if (on && (fromTests || adding)) { const back = document.querySelector('[data-entry-back]'); if (back && !back.dataset.ctBack) { back.dataset.ctBack = '1'; back.addEventListener('click', e => { if (document.documentElement.dataset.createTest) { e.stopImmediatePropagation(); leave(); } }, true); } }
   }
   const start = () => { patch(); new MutationObserver(patch).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden'] }); };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

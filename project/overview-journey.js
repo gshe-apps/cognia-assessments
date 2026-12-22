@@ -47,13 +47,13 @@
       return `<li class="ctf-steppill${k === n ? ' is-on' : k < n ? ' is-done' : ''}"${k === n ? ' aria-current="step"' : ''}><span class="ctf-stepnum" aria-hidden="true">${k < n ? svg(I.check) : k}</span><span class="text-body-base">${name}</span>${k < n ? '<span class="sr-only">, done</span>' : ''}</li>`; }).join('<li class="ctf-stepline" aria-hidden="true"></li>')}</ol>`;
   }
   function header(n, backHref, backLabel) {
-    return `<header class="ctf-heading ovj-heading"><div class="ctf-heading-title"><a class="btn btn-ghost btn-icon" href="${backHref}" aria-label="${backLabel}">${svg(I.back)}</a><h1 class="text-heading font-semibold">${esc(sched ? sched.title : test().title || model().title || 'Your test')}</h1></div>${n === 1 ? actions() : n === 2 ? actions('Continue') : n === 3 ? `<div class="ovj-head-actions"><a class="btn btn-secondary" href="STU2-Classroom.dc.html">${svg(I.eye)}Preview as a learner</a>${sched ? `<a class="btn" href="CAP-T08-AudienceDelivery.dc.html" data-ovj-edit>Edit schedule</a>` : `<button type="button" class="btn" data-ovj-assign>Assign to ${esc(cls)}</button>`}</div>` : ''}</header>`;
+    return `<header class="ctf-heading ovj-heading"><div class="ctf-heading-title"><a class="btn btn-ghost btn-icon" href="${backHref}" aria-label="${backLabel}">${svg(I.back)}</a><h1 class="text-heading font-semibold">${esc(sched ? sched.title : ((model().tests || []).length < 2 && test().title) || model().title || 'Your test')}</h1></div>${n === 1 ? actions() : n === 2 ? actions('Continue') : n === 3 ? `<div class="ovj-head-actions"><a class="btn btn-secondary" href="STU2-Classroom.dc.html">${svg(I.eye)}Preview as a learner</a>${sched ? `<a class="btn" href="CAP-T08-AudienceDelivery.dc.html" data-ovj-edit>Edit schedule</a>` : `<button type="button" class="btn" data-ovj-assign>Assign to ${esc(cls)}</button>`}</div>` : ''}</header>`;
     // 20 Dec (designer): every Confirm page has its Assign button at the top right of the title row.
     // 20 Dec (designer): no Review / Assign / Confirm steps on any journey screen.
   }
   // 18 Dec (designer): a booklet shows no step markers; Save and Assign sit at its top right.
   function actions(label = 'Assign') {
-    return `<div class="ovj-head-actions"><button type="button" class="btn btn-ghost bv2-save" data-ovj-save aria-label="Save">${svg(I.save)}<span class="bv2-save-label" aria-hidden="true">Save</span></button><button type="button" class="btn" data-ovj-next>${label}</button></div>`;
+    return `<div class="ovj-head-actions"><button type="button" class="btn btn-ghost btn-icon" data-ovj-save aria-label="Save">${svg(I.save)}</button><button type="button" class="btn" data-ovj-next>${label}</button></div>`;
   }
 
   // Review and Assign: put the journey header on top of the existing screen once it has rendered.
@@ -66,7 +66,7 @@
     // 21 Dec (flow QC): Save and Continue sit at the top right on every journey, as in the builder flow.
     page.addEventListener('click', e => {
       const bar = document.querySelector('.actionbar');
-      if (e.target.closest('[data-ovj-save]')) { bar?.querySelector('[data-tf-draft]')?.click(); const b = e.target.closest('[data-ovj-save]'); b.lastChild.textContent = 'Saved'; b.setAttribute('aria-label', 'Saved'); return; }
+      if (e.target.closest('[data-ovj-save]')) { const d = bar?.querySelector('[data-tf-draft]'); if (d && d.getAttribute('aria-pressed') !== 'true') d.click(); window.capSaveToMyTests?.(e.target.closest('[data-ovj-save]')); return; }
       if (e.target.closest('[data-ovj-next]')) bar?.querySelector('.solid, .btn:not(.btn-ghost):not([data-tf-draft])')?.click();
     });
     return true;

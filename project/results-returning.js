@@ -202,8 +202,9 @@
     const top = Object.entries(by).sort((a, b) => b[1].length - a[1].length)[0];
     return top ? `${d.E.STANDARDS[top[0]] || top[0]} (${top[1].join(', ')})` : 'Every item correct';
   };
+  const workUrl = (cls, form, s) => 'CAP-T13-Results.dc.html?' + new URLSearchParams({class: cls, form: form.id, learner: s.idx});
   function learnersTab(d) {
-    const {E, form, rows, st} = d;
+    const {E, form, rows, st, cls} = d;
     const groups = {all: rows, sc: rows.filter(s => s.status === 'sc'), aw: rows.filter(s => s.status === 'aw'), ns: rows.filter(s => !done(s))};
     const term = V.lterm.trim().toLowerCase();
     const order = {points: (a, b) => E.total(a) - E.total(b) || a.idx - b.idx, name: (a, b) => a.name.localeCompare(b.name), status: (a, b) => 'aw sc ip ns'.indexOf(a.status) - 'aw sc ip ns'.indexOf(b.status) || a.name.localeCompare(b.name)};
@@ -216,12 +217,13 @@
     const card = s => {
       const states = s.resp.map((r, i) => cellState(r, form.qs[i])), n = k => states.filter(x => x === k).length;
       const counts = [[n('wrong'), 'incorrect'], [n('partial'), 'partial'], [n('blank'), 'blank']].filter(x => x[0]);
-      return `<li class="card rx4-lcard${V.lsel.has(s.idx) ? ' card-selected' : ''}"><div class="card-content">
+      // 22 Dec (designer): the whole card opens the learner's work. While choosing a group, the whole card selects the learner.
+      const open = choosing ? '<label class="rx4-lpick">' : `<a class="card-link" href="${esc(workUrl(cls, form, s))}" data-rx-learner="${s.idx}" aria-label="Open ${esc(s.name)}'s work, ${E.total(s)} of ${form.max} points">`;
+      return `<li>${open}<div class="card rx4-lcard${V.lsel.has(s.idx) ? ' card-selected' : ''}"><div class="card-content">
         <div class="rx4-lhead">${choosing ? `<input type="checkbox" class="checkbox" data-rx-pick="${s.idx}" aria-label="Select ${esc(s.name)}"${V.lsel.has(s.idx) ? ' checked' : ''}>` : ''}${face(s)}<h3 class="text-body-base font-semibold">${esc(s.name)}</h3>${s.status === 'aw' ? '<span class="badge badge-warning">Awaiting scoring</span>' : ''}<p class="rx4-score"><strong class="text-heading font-semibold">${E.total(s)}</strong><span class="text-body-small text-muted-foreground">/${form.max}</span></p></div>
         <div class="rx4-bars" role="img" aria-label="${esc(states.map((k, i) => `Q${i + 1} ${STATE[k].toLowerCase()}`).join(', '))}">${states.map(k => `<span class="rx4-bar is-${k}"></span>`).join('')}</div>
         <p class="text-body-small text-muted-foreground rx4-counts">${counts.length ? counts.map(([c, l]) => `<span><strong class="text-body-small font-semibold">${c}</strong> ${l}</span>`).join('') : '<span>No incorrect or blank items</span>'}</p>
-        <p class="text-body-base rx4-line">${esc(patternLine(d, s))}</p>
-        <button type="button" class="btn btn-link text-body-small font-semibold rx4-link" data-rx-learner="${s.idx}" aria-label="Review ${esc(s.name)}'s work">Review work${svg(I.arrow)}</button></div></li>`;
+        <p class="text-body-base rx4-line">${esc(patternLine(d, s))}</p></div></div>${choosing ? '</label>' : '</a>'}</li>`;
     };
     const names = out.map(s => s.name), strip = out.length && !V.lonly && V.lf !== 'sc' && V.lf !== 'aw' ? `<section class="card rx4-missing" aria-label="Not submitted"><div class="card-content">
         <span class="rx2-faces">${out.slice(0, 4).map(s => face(s, 'avatar-sm')).join('')}</span>
@@ -541,11 +543,11 @@
       root.innerHTML = `<div class="rx-body rx2-page rx2-page-${V.page}">${page(d)}</div>`;
       return;
     }
-    // 20 Dec (designer): the class filter opens the same class picker as Overview's Change class (class-picker.js).
-    const classBtn = `<button type="button" class="select select-md rx2-class" aria-haspopup="dialog" data-rx-classpick aria-label="Class: ${esc(cls)}, ${esc(form.subject)}"><span class="text-body-base">${esc(cls)}, ${esc(form.subject)}</span></button>`;
+    // 22 Dec (designer): the class selector is the one from the new-user Overview (class-picker.js), and the assessment selector matches it when closed.
+    const classBtn = window.capClassPicker.button({cls, subject: form.subject});
     const forms = E.adminsFor(E.MY_SCHOOL, cls).filter(a => !a.form.scheduled && E.stats(a.students, a.form).submitted);
     // 20 Dec (designer): the chosen assessment reads on one line, its title only.
-    const picker = `<div class="dropdown dropdown-end rx2-asm-wrap"><button type="button" class="select select-md rx2-asm" aria-haspopup="menu" aria-expanded="false" aria-label="Assessment: ${esc(form.title)}"><span class="text-body-base rx2-asm-title">${esc(form.title)}</span></button>
+    const picker = `<div class="dropdown dropdown-end rx2-asm-wrap"><button type="button" class="btn btn-ghost ovg-switch" aria-haspopup="menu" aria-expanded="false" aria-label="Assessment: ${esc(form.title)}"><span class="rx2-asm-title">${esc(form.title)}</span>${svg(IC.chev)}</button>
       <div class="menu" role="menu" hidden>${forms.map(a => `<button type="button" class="menu-item" role="menuitemradio" aria-checked="${a === admin}" data-rx-pickform="${esc(a.form.id)}"><span class="rx-learner-copy"><span class="font-semibold">${esc(a.form.title)}</span><span class="text-muted-foreground">${meta([shortDate(a.form.date), a.version])}</span></span></button>`).join('')}</div></div>`;
     const body = {summary, learners: learnersTab, questions: questionsTab, standards: standardsTab, history: historyTab}[tab];
     root.innerHTML = `<div class="rx-head"><h1 class="text-heading font-semibold">Results</h1>
@@ -577,7 +579,7 @@
     const lq = e.target.closest('[data-rx-lq]'); if (lq) { const i = +lq.dataset.rxLq; V.lq = V.lq === i ? -1 : i; redraw(); return; }
     const fbc = e.target.closest('[data-rx-fbchip]'); if (fbc) { const ta = root.querySelector('[data-rx-fb]'); if (ta) { const k = ta.dataset.rxFb, t = fbc.dataset.rxFbchip; V.fb[k] = (V.fb[k] ? V.fb[k].replace(/\s*$/, ' ') : '') + t + '.'; redraw(); } return; }
     const ptsEl = e.target.closest('[data-rx-pts]'); if (ptsEl && ptsEl.matches('input')) { V.pts = +ptsEl.dataset.rxPts; redraw(); return; }
-    const lr = e.target.closest('[data-rx-learner]'); if (lr) { V.lfocus = +lr.dataset.rxLearner; V.lq = null; V.lsort2 = 'all'; go('learner'); return; }
+    const lr = e.target.closest('[data-rx-learner]'); if (lr) { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); V.lfocus = +lr.dataset.rxLearner; V.lq = null; V.lsort2 = 'all'; go('learner'); return; }
     const ce = e.target.closest('[data-rx-cell]'); if (ce) { const [s, q] = ce.dataset.rxCell.split(':').map(Number); V.lfocus = s; V.lq = q; V.lsort2 = 'all'; go('learner'); return; }
     const stp = e.target.closest('[data-rx-step]'); if (stp) { const {rows} = d(), sorted = [...rows].sort((a, b) => a.name.localeCompare(b.name)), i = sorted.findIndex(s => s.idx === V.lfocus); const n = sorted[Math.max(0, Math.min(sorted.length - 1, (i < 0 ? 0 : i) + +stp.dataset.rxStep))]; V.lfocus = n.idx; V.lq = null; redraw(); return; }
     const sq = e.target.closest('[data-rx-selq]'); if (sq) { const [qi, ...how] = sq.dataset.rxSelq.split(':'); const {pick, label} = selectBy(d(), +qi, how.join(':')); V.lsel = new Set(pick.map(s => s.idx)); V.lonly = true; V.lwhy = label; V.sopen = null; V.lf = 'all'; V.qf = +qi; V.page = null; openTab('learners'); return; }
@@ -651,10 +653,10 @@
       if (e.target.dataset.rxFb) V.fb[e.target.dataset.rxFb] = e.target.value;
     });
     root.addEventListener('click', e => {
-      const b = e.target.closest('[data-rx-classpick]'); if (!b || !window.capClassPicker) return;
+      const b = e.target.closest('[data-class-pick]'); if (!b || !window.capClassPicker) return;
       const d = data(), E = d.E, grade = c => Number((String(c).match(/\d+/) || [6])[0]);
       const classes = E.MY_CLASSES.map(c => ({grade: grade(c), subject: d.form.subject, cls: c, n: (E.adminsFor(E.MY_SCHOOL, c)[0]?.students || []).length || 24}));
-      window.capClassPicker.open({classes, current: {cls: d.cls, subject: d.form.subject}, title: 'Choose a class', useLabel: 'Show results', note: 'Results show for this class.',
+      window.capClassPicker.toggle({classes, current: {cls: d.cls, subject: d.form.subject},
         onUse: c => { const url = new URL(location.href); url.searchParams.set('class', c.cls); url.searchParams.delete('form'); location.href = url; }}, b);
     });
     root.addEventListener('pointerover', e => { const mo = e.target.closest('[data-rx-month]'); if (mo && +mo.dataset.rxMonth !== sel) { sel = +mo.dataset.rxMonth; draw(); } });

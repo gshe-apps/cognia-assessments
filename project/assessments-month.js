@@ -128,7 +128,7 @@
     }
     return `<article class="card asx-scard"><div class="card-content asx-scard-body">
      <div class="asx-scard-top"><span class="badge badge-dot ${t.badge}">${t.label}</span><span class="asx-meta asx-when text-body-small text-muted-foreground">${svg(I.clock)}<span>${when}</span><span>${hm(s.start)}</span></span></div>
-     <div><h3 class="text-body-base font-semibold"><a class="asx-scard-link" href="${esc(hrefOf(s))}" aria-label="${esc(s.title)}, ${esc(action)}">${esc(s.title)}</a></h3><p class="asx-meta text-body-base text-muted-foreground"><span>${esc(s.subject)}</span><span>${esc(s.cls)}</span><span>${plural(s.tests, 'test')}</span></p></div>
+     <div><h3 class="text-body-base font-semibold"><a class="asx-scard-link" href="${esc(hrefOf(s))}"${s.status === 'scoring' ? ` data-asx-score="${esc(s.form || '')}" data-asx-cls="${esc(s.cls || '')}" aria-haspopup="dialog"` : ''} aria-label="${esc(s.title)}, ${esc(action)}">${esc(s.title)}</a></h3><p class="asx-meta text-body-base text-muted-foreground"><span>${esc(s.subject)}</span><span>${esc(s.cls)}</span><span>${plural(s.tests, 'test')}</span></p></div>
      ${guide}</div></article>`;
     // 18 Dec (designer): no buttons in the cards; the whole card opens what the status needs (score, results or schedule).
    }
@@ -162,6 +162,12 @@
     const trig = page.querySelector('#create-assessment-trigger'); if (trig) trig.className = 'btn btn-ghost';
     if (focus) page.querySelector(focus)?.focus();
    }
+   // 22 Dec: a Needs scoring card opens the Overview's To score dialog (overview-returning.js), built from the same evidence model.
+   page.addEventListener('click', e => {
+    const a = e.target.closest('a[data-asx-score]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !window.capScoreDialog) return;
+    e.preventDefault();
+    window.capScoreDialog(a, {form: a.dataset.asxScore, cls: a.dataset.asxCls});
+   });
    // 21 Dec: a scheduled card opens the shared scheduled preview (overview-dashboard.js) instead of its own screen.
    page.addEventListener('click', e => {
     const a = e.target.closest('a[href*="view=assigned&calendarEvent="]'); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || !window.capScheduledPreview) return;

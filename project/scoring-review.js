@@ -1,5 +1,6 @@
 (() => {
  const resultsPage = 'CAP-T13-Results.dc.html';
+ const overviewPage = 'CAP-T01-Overview.dc.html';
  const queuePage = 'CAP-T14-ScoringQueue.dc.html';
  const scorePage = 'CAP-T15-ScoreResponse.dc.html';
  const learners = {
@@ -13,6 +14,7 @@
   book:'<path d="M12 7v14"/><path d="M3 18V5a1 1 0 0 1 1-1h3a5 5 0 0 1 5 5 5 5 0 0 1 5-5h3a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-4a4 4 0 0 0-4 2 4 4 0 0 0-4-2H4a1 1 0 0 1-1-1Z"/>',
  };
  const responseFor = (id, answer) => ({id, ...learners[id], answer});
+ const params = new URLSearchParams(location.search);
  const assessments = [
   {
    id:'fractions-check', title:'Fractions check', classLabel:'Grade 5A', totalItems:4, icon:'divide', scoredEarlier:1,
@@ -47,14 +49,39 @@
     responseFor('04', 'Maya is expecting a group to arrive because she set out six chairs in the empty hall.'),
    ],
   },
+  /* 22 Dec: tests assigned from the Overview cards. They open from the Results card, so the shared scoring queue leaves them out. */
+  {
+   id:'area-volume-review', title:'Area and volume review', classLabel:params.get('class') || 'Grade 6A', totalItems:3, icon:'shapes', overview:true,
+   itemLabel:'Explain how volume grows',
+   prompt:'Explain why doubling every edge of a box makes its volume eight times larger.',
+   guide:'Volume is length × width × height. Doubling each edge multiplies the volume by 2 × 2 × 2 = 8.',
+   reasoning:'Link each doubled edge to the volume.', accuracy:'Show that 2 × 2 × 2 = 8.',
+   responses:[
+    responseFor('03', 'You double the length, the width and the height. That is 2 times 2 times 2, so the box is 8 times bigger.'),
+    responseFor('04', 'A 1 by 1 by 1 box holds 1 cube. A 2 by 2 by 2 box holds 8 cubes.'),
+    responseFor('05', 'Every edge is doubled, so you add 2 for each side and the volume gets much larger.'),
+   ],
+  },
+  {
+   id:'percent-ratio-problems', title:'Percent and ratio problems', classLabel:params.get('class') || 'Grade 7A', totalItems:4, icon:'divide', overview:true,
+   itemLabel:'Explain a percent change',
+   prompt:'A learner says a 50% increase followed by a 50% decrease returns to the starting price. Is she right? Explain.',
+   guide:'She is not right. $100 goes up to $150, then 50% of $150 is $75, so the price ends at $75.',
+   reasoning:'Explain that the second 50% is taken from a new amount.', accuracy:'Show a correct example, such as $100 to $150 to $75.',
+   responses:[
+    responseFor('03', 'No. $100 goes up to $150. Half of $150 is $75, so it ends lower than it started.'),
+    responseFor('04', 'She is right because 50% up and 50% down cancel out.'),
+    responseFor('05', 'No, because the decrease is taken from the bigger price.'),
+   ],
+  },
  ];
  const [fractions] = assessments;
- const params = new URLSearchParams(location.search);
+ const shared = assessments.filter(entry => !entry.overview);
  const assessment = assessments.find(entry => entry.id === params.get('assessment')) || fractions;
  const scorePrefixFor = entry => entry === fractions ? 'capFractionsCheckScoreV1:' : 'capAssessmentScoreV1:' + entry.id + ':';
  const isScoreChange = (event, entry) => event.key === null || event.key.startsWith(scorePrefixFor(entry));
- const queueLink = entry => entry === fractions ? queuePage : queuePage + '?assessment=' + entry.id;
- const responseLink = response => scorePage + '?response=' + response.id + (assessment === fractions ? '' : '&assessment=' + assessment.id);
+ const queueLink = entry => entry === fractions ? queuePage : queuePage + '?assessment=' + entry.id + (entry.overview ? '&class=' + encodeURIComponent(entry.classLabel) : '');
+ const responseLink = response => scorePage + '?response=' + response.id + (assessment === fractions ? '' : '&assessment=' + assessment.id + (assessment.overview ? '&class=' + encodeURIComponent(assessment.classLabel) : ''));
 
  function isScored(entry, response) {
   try { return localStorage.getItem(scorePrefixFor(entry) + response.id) !== null; }
@@ -70,14 +97,17 @@
  /* 20 Nov: every test with responses to score, for Overview, Scoring required by you. scoredEarlier stands for
     responses scored before this prototype session, so each test shows real progress (1/4, 2/4, 3/4). */
  window.capScoringQueue = {
-  tests: () => assessments.map(entry => {
+  tests: () => shared.map(entry => {
    const left = pending(entry).length;
    const total = (entry.scoredEarlier || 0) + entry.responses.length;
    return {id:entry.id, title:entry.title, classLabel:entry.classLabel, href:queueLink(entry), scored:total - left, total, left};
   }).filter(test => test.left > 0),
-  isScoreChange: event => event.key === null || assessments.some(entry => event.key.startsWith(scorePrefixFor(entry))),
+  /* The Overview Results card: how many written answers one of its tests still has, and starting them again for the demo. */
+  leftFor: id => { const entry = assessments.find(e => e.id === id); return entry ? pending(entry).length : 0; },
+  resetOverview: () => { for (const entry of assessments) if (entry.overview) for (const r of entry.responses) { try { localStorage.removeItem(scorePrefixFor(entry) + r.id); } catch {} } },
+  isScoreChange: event => event.key === null || shared.some(entry => event.key.startsWith(scorePrefixFor(entry))),
   // 1 Dec: each response still to score, for Overview's Needs scoring list.
-  responses: () => assessments.flatMap(entry => pending(entry).map(response => ({name:response.name, photo:response.photo, title:entry.title,
+  responses: () => shared.flatMap(entry => pending(entry).map(response => ({name:response.name, photo:response.photo, title:entry.title,
    classLabel:entry.classLabel, href:scorePage + '?response=' + response.id + (entry === fractions ? '' : '&assessment=' + entry.id)}))),
  };
 
@@ -85,7 +115,7 @@
   const rowTemplate = document.querySelector('[data-scoring-response-template]').content.firstElementChild;
   const empty = document.querySelector('[data-scoring-empty]');
   const tabs = document.querySelector('[data-scoring-assessment-tabs]');
-  tabs.replaceChildren(...assessments.map(entry => {
+  tabs.replaceChildren(...(assessment.overview ? [assessment] : shared).map(entry => {
    const link = document.createElement('a');
    link.className = 'tab scoring-assessment-tab';
    link.href = queueLink(entry);
@@ -166,7 +196,7 @@
    }
    const unscored = pending(assessment);
    const next = unscored.find(candidate => candidate.id > response.id) || unscored[0];
-   location.replace(next ? responseLink(next) : resultsPage);
+   location.replace(next ? responseLink(next) : assessment.overview ? overviewPage : resultsPage);
   });
   return () => {
    if (isScored(assessment, response)) location.reload();

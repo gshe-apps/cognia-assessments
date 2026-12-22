@@ -14076,12 +14076,32 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovg-empty > p { margin:0; }
 .ovg-empty-icon { margin-block-end:var(--space-2); }
 .ovg-status { margin-inline-start:auto; gap:var(--space-1); }
+:is(.card-themed, .card-themed-solid) .ovg-status { background-color:var(--card); color:var(--foreground); }
 .ovg-status :is(svg, path) { color:inherit; }
 .ovg-facts { display:flex; gap:var(--space-12); }
 .ovg-facts > p { display:flex; flex-direction:column; margin:0; }
-.ovg-segs { display:flex; gap:var(--space-1); }
-.ovg-segs > i { flex:1; block-size:var(--space-1); border-radius:var(--radius); background-color:color-mix(in srgb, var(--primary-foreground) 35%, transparent); }
-.ovg-segs > i.is-done { background-color:var(--primary-foreground); }
+/* 22 Dec: the three cards at every stage (overview-cards.js). Rows inside a card, Results filling in, and the stage control. */
+.ovg-steps > .ovg-card { min-block-size:calc(var(--space-16) * 4.5); }
+.ovg-items { display:grid; gap:var(--space-2); margin:0; padding:0; list-style:none; }
+.ovg-item { display:flex; align-items:center; gap:var(--space-3); inline-size:100%; padding:var(--space-3); border:0; border-radius:var(--radius-lg); background-color:color-mix(in srgb, var(--card) 60%, transparent); color:inherit; font:inherit; text-align:start; text-decoration:none; cursor:pointer; }
+.ovg-item:hover { background-color:var(--card); }
+.card-themed-solid .ovg-item { background-color:color-mix(in srgb, var(--primary-foreground) 14%, transparent); }
+.card-themed-solid .ovg-item:hover { background-color:color-mix(in srgb, var(--primary-foreground) 22%, transparent); }
+.ovg-item > svg { flex:none; inline-size:var(--space-4); block-size:var(--space-4); }
+.ovg-lead { display:grid; flex:none; place-items:center; min-inline-size:var(--space-10); block-size:var(--space-10); border-radius:var(--radius); background-color:var(--card); }
+.card-themed-solid .ovg-item > .ovg-lead, .card-themed-solid .ovg-lead :is(svg, path) { color:var(--foreground); }
+/* The shared tinted button and the status pill take this card's own tint. */
+.ovg-card.card-themed .btn-tinted { --tint-light:color-mix(in srgb, var(--accent-400) 9%, transparent); }
+.ovg-lead svg { inline-size:calc(var(--space-4) + var(--space-1)); block-size:calc(var(--space-4) + var(--space-1)); color:inherit; }
+.ovg-row-copy { display:flex; flex:1; flex-direction:column; min-inline-size:0; }
+.ovg-intro { display:grid; gap:var(--space-1); }
+.ovg-peek { margin-block-start:auto; }
+.ovg-peek.is-filling .ov-start-peek-bars i { background-color:var(--accent-200); }
+.ovg-stages { padding:var(--space-1); border-radius:var(--radius-xl); }
+.ovg-stage { display:inline-flex; align-items:center; justify-content:space-between; }
+.ovg-stage > [data-ov-stage-name] { min-inline-size:calc(var(--space-16) * 2.25); text-align:center; }
+/* Phones: the stage arrows alone, since they already move between a new and an existing user. */
+@media (max-width:639px) { .ovg-stages > .tab { display:none; } .ov-start-head.ovg-head { flex-wrap:nowrap; gap:var(--space-2); } .ovg-head h2 { white-space:nowrap; } }
 
 /* 21 Dec: Get started tweaks. The class switcher's search follows the field radius; the Preview booklet is the dialog itself. */
 .ovg-search .search-input { border-radius:var(--radius); }
@@ -14329,7 +14349,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovr .ovr-answer > span, .ovr .ovr-track { background:color-mix(in srgb,var(--secondary) 60%,var(--card)); }
 .ovr .ovr-answer.is-right > span { background:var(--success-light); }
 .ovr .ovr-track > span { line-height:calc(var(--space-6) + var(--space-1)); font-size:var(--text-body-small); }
-@media (min-width:1000px) { .ovr .ovr-main { grid-template-columns:minmax(0,2fr) minmax(0,1fr); } }
+@media (min-width:961px) { .ovr .ovr-main { grid-template-columns:repeat(3, minmax(0, 1fr)); } .ovr .ovr-latest { grid-column:span 2; } }
 .ovr-arrow { display:grid; place-items:center; flex:none; width:var(--space-8); height:var(--space-8); background:var(--card); border-radius:var(--radius); }
 .ovr-arrow svg { width:var(--space-4); height:var(--space-4); }
 .ovr-open:hover .ovr-arrow { background:var(--accent-100); }

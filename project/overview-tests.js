@@ -118,7 +118,7 @@
    K.card({kind: 'assignment', tone: 'blue', status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
     action: live ? [edit, {label: 'Watch live', attr: `data-ovt-watch="${esc(t.key)}" aria-haspopup="dialog"`}] : {...edit, icon: 'cal'}}),
    K.card({kind: 'results', tone: 'plain', status: live || far ? {text: 'Filling in'} : null, title: far ? `Average ${far.average}% so far` : live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
-    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.peek(live || far ? got : '', far?.bins)})
+    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.peek(live || far ? got : '', far?.missed)})
   ].join('');
  }
 
@@ -147,12 +147,13 @@
   });
   return progress;
  }
- /* Points in six groups, fewest first, for the Results card. */
- const bins = (points, max) => points.reduce((l, p) => { l[Math.min(5, Math.floor(6 * p / max))]++; return l; }, [0, 0, 0, 0, 0, 0]);
+ /* The topic learners lost most points on, for the sample tests: each one has at least two questions in the test. */
+ const MISSED = {'area-volume-review': 'Volume of boxes', 'fractions-number-line': 'Common denominators', 'ratio-rate-reasoning': 'Unit rates', 'unit-rates-check': 'Unit rates', 'percent-ratio-problems': 'Percent changes', 'two-step-equations-context': 'Writing equations', 'solving-equations-practice': 'Two-step equations', 'math-readiness-check': 'Adding fractions', 'science-heat-energy': 'Heat transfer'};
  /* A sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */
  function summary(t, form, waiting) {
   const max = window.capOverviewCards.formStats(form).pts || 10, points = Object.values(progressOf(t, form, delivery(t, t.delivery))).flatMap(s => Object.values(s)).filter(p => p.points).map(p => p.points);
-  return {submitted: t.submitted, learners: t.learners, scored: waiting == null ? points.length : t.submitted - waiting, average: Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), bins: bins(points, max)};
+  const scored = waiting == null ? points.length : t.submitted - waiting, lost = Math.round(.6 * points.filter(p => p < max).length);
+  return {submitted: t.submitted, learners: t.learners, scored, average: Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), missed: MISSED[form.id] && lost ? {topic: MISSED[form.id], lost, of: scored} : null};
  }
  /* Halfway through the sessions: the average so far and how many learners it counts, from the first session that closed. */
  const soFar = (t, form) => { const r = t.sessions.some(s => s.state === 'done' && s.submitted) && summary(t, form); return r?.scored ? r : null; };

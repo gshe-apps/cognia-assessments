@@ -100,11 +100,13 @@
   if (caught() && st.pending) { a = list.find(x => { const y = E.stats(x.students, x.form); return y.scored && !y.pending; }); st = E.stats(a.students, a.form); title = a.form.title; sessions = [{...t.sessions[0], date: a.form.iso, learners: a.students.length}]; }
   let from = 0;
   sessions = sessions.map(s => { const rows = a.students.slice(from, from += s.learners); return {...s, submitted: rows.filter(x => x.status === 'sc' || x.status === 'aw').length}; });
-  const low = E.standardStats(a.students, a.form).map(x => ({code: x.code, pct: x.earned / x.possible})).sort((x, y) => x.pct - y.pct)[0];
-  const max = a.form.max;
+  // Topics with one question say too little about a class, so they never count as the most missed one.
+  const scored = a.students.filter(x => x.status === 'sc'), topics = E.standardStats(a.students, a.form), several = topics.filter(x => x.questions > 1);
+  const low = (several.length ? several : topics).sort((x, y) => x.earned / x.possible - y.earned / y.possible)[0], topic = low.earned / low.possible >= .9 ? '' : TOPIC[low.code];
+  const lost = scored.filter(x => low.ids.some(i => (x.resp[i].score || 0) < a.form.qs[i].pts)).length, average = Math.round(100 * st.avg / a.form.max);
   return {...t, title, sessions, href: E.resultsHref(t.cls, a.form.id, ''), form: a.form.id,
-   summary: st.pending ? null : {average: Math.round(100 * st.avg / max), missed: low.pct >= .9 ? 'Nothing stands out' : `Most missed: ${TOPIC[low.code]}`, submitted: st.submitted, learners: st.assigned, scored: st.scored, bins: st.dist.reduce((l, n, v) => { l[Math.min(5, Math.floor(6 * v / max))] += n; return l; }, [0, 0, 0, 0, 0, 0])},
-   result: st.pending ? [`${st.scored} of ${st.submitted} scored`, 'Class results are filling in'] : [`Average ${Math.round(100 * st.avg / max)}%`, low.pct >= .9 ? 'Nothing stands out' : `Most missed: ${TOPIC[low.code]}`]};
+   summary: st.pending ? null : {average, missed: topic ? {topic: topic[0].toUpperCase() + topic.slice(1), lost, of: st.scored} : null, submitted: st.submitted, learners: st.assigned, scored: st.scored},
+   result: st.pending ? [`${st.scored} of ${st.submitted} scored`, 'Class results are filling in'] : [`Average ${average}%`, topic ? `Most missed: ${topic}` : 'Nothing stands out']};
  }
  function tests() {
   const c = clock(), done = s => s.date < c.today || (s.date === c.today && s.end <= c.now);

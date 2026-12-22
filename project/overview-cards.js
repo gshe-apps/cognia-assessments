@@ -44,14 +44,17 @@
   const s = formStats(f);
   return `<ul class="ovg-stats text-body-base" role="list"><li>${svg(I.file)}${plural(s.n, 'item')}</li><li>${svg(I.clock)}${s.min} min</li><li>${svg(I.award)}${plural(s.pts, 'point')}</li></ul>`;
  }
- /* What Results will hold: outlines before the first submission, then filling in, then how many learners earned how many
-    points (bins, fewest points first). */
- const peek = (submitted, bins) => `<div class="ov-start-peek ovg-peek${submitted ? ' is-filling' : ''}"${submitted ? '' : ' aria-hidden="true"'}><div class="ov-start-peek-tile"><span class="text-body-small font-semibold ov-start-peek-label">Submitted</span>${submitted ? `<span class="text-heading">${esc(submitted)}</span>` : '<span class="ov-start-peek-sub"><span class="ov-start-peek-ring"></span><span class="ov-start-peek-lines"><i></i><i></i></span></span>'}</div><div class="ov-start-peek-tile"${bins ? '' : ' aria-hidden="true"'}><span class="text-body-small font-semibold ov-start-peek-label">Points earned</span><span class="ov-start-peek-bars"${bins ? ` role="img" aria-label="Learners from fewest to most points: ${bins.join(', ')}"` : ''}>${bins ? bins.map(v => `<i style="block-size:${Math.max(6, Math.round(100 * v / Math.max(...bins)))}%"></i>`).join('') : '<i></i>'.repeat(6)}</span></div></div>`;
- /* Results of a finished test: r is {average, missed, submitted, learners, scored, bins}. The same card and tiles as before
+ /* What Results will hold: outlines before the first submission, then who submitted and the topic where most learners lost
+    points: missed is {topic, lost, of}, or null when nothing stands out. Always a topic with several questions, never one. */
+ const outline = '<span class="ov-start-peek-lines"><i></i><i></i></span>';
+ const tile = (label, body) => `<div class="ov-start-peek-tile"><span class="text-body-small font-semibold ov-start-peek-label">${label}</span>${body}</div>`;
+ const peek = (submitted, missed) => `<div class="ov-start-peek ovg-peek"${submitted ? '' : ' aria-hidden="true"'}>${tile('Submitted', submitted ? `<span class="text-heading">${esc(submitted)}</span>` : `<span class="ov-start-peek-sub"><span class="ov-start-peek-ring"></span>${outline}</span>`)}${tile('Most missed', missed === undefined ? outline
+  : `<span class="ovg-missed"><span class="text-body-base font-semibold">${esc(missed ? missed.topic : 'Nothing stands out')}</span>${missed ? `<span class="text-body-small text-muted-foreground">${missed.lost} of ${missed.of} lost points</span>` : ''}</span>`)}</div>`;
+ /* Results of a finished test: r is {average, missed, submitted, learners, scored}. The same card and tiles as before
     the first submission, now with the class's own numbers. last: the other cards already plan the next test. */
  const resultsCard = (t, r, {tone = 'plain', attr, last}) => { const ready = r.scored === r.submitted;
-  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: `Average ${r.average}%${ready ? '' : ' so far'}`, line: last ? `Last test: ${t.title}, ${t.cls.replace('Grade ', '')}` : `${t.title}, ${t.cls}`, note: ready ? r.missed : `Based on ${r.scored} of ${r.submitted} submitted tests.`,
-   body: peek(`${r.submitted} of ${r.learners}`, r.bins), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
+  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: `Average ${r.average}%${ready ? '' : ' so far'}`, line: last ? `Last test: ${t.title}, ${t.cls.replace('Grade ', '')}` : `${t.title}, ${t.cls}`, note: ready ? '' : `Based on ${r.scored} of ${r.submitted} submitted tests.`,
+   body: peek(`${r.submitted} of ${r.learners}`, r.missed), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
  /* The Test card's two actions: a trash icon to drop the test, and Preview. */
  const testActions = (label, dropAttr, previewAttr) => [{icon: 'trash', iconOnly: true, label, attr: dropAttr}, {icon: 'eye', label: 'Preview test', attr: previewAttr + ' aria-haspopup="dialog"'}];
  /* The Test card after its test was removed: other library tests to pick from. */

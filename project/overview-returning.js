@@ -93,6 +93,7 @@
  const filter = () => { try { const v = sessionStorage.getItem(FILTER); return groups().some(g => nameOf(g) === v) ? v : ALL; } catch { return ALL; } };
  const clock = () => { const C = window.capClassSchedule; return {today: C.today, now: caught() ? 17 * 60 : C.now}; };
  const TOPIC = {'4.NF.A.1': 'equivalent fractions', '5.NF.A.1': 'placing fractions', '5.NF.A.2': 'comparing fractions', '5.NF.B.3': 'fractions as division', '6.RP.A.1': 'ratio language', '6.NS.C.7a': 'ordering numbers'};
+ const SHORT = {'4.NF.A.1': 'Equivalent', '5.NF.A.1': 'Placing', '5.NF.A.2': 'Comparing', '5.NF.B.3': 'Division', '6.RP.A.1': 'Ratios', '6.NS.C.7a': 'Ordering'};
  /* Who submitted in each session, and what the class result says, for a test the Results model knows. */
  function scoredTest(t) {
   const E = window.capEvidence, list = E.adminsFor(E.MY_SCHOOL, t.cls);
@@ -101,10 +102,10 @@
   let from = 0;
   sessions = sessions.map(s => { const rows = a.students.slice(from, from += s.learners); return {...s, submitted: rows.filter(x => x.status === 'sc' || x.status === 'aw').length}; });
   // Topics with one question say too little about a class, so they never count as the most missed one.
-  const name = x => TOPIC[x.code][0].toUpperCase() + TOPIC[x.code].slice(1), average = Math.round(100 * st.avg / a.form.max);
+  const average = Math.round(100 * st.avg / a.form.max);
   const all = E.standardStats(a.students, a.form).sort((x, y) => x.earned / x.possible - y.earned / y.possible), topics = all.filter(x => x.questions > 1), low = topics[0] || all[0], topic = low.earned / low.possible >= .9 ? '' : TOPIC[low.code];
   return {...t, title, sessions, href: E.resultsHref(t.cls, a.form.id, ''), form: a.form.id,
-   summary: st.pending ? null : {average, topics: topics.slice(0, 3).map(x => ({topic: name(x), pct: Math.round(100 * x.earned / x.possible)})), submitted: st.submitted, learners: st.assigned, scored: st.scored},
+   summary: st.pending ? null : {average, standards: topics.slice(0, 3).sort((x, y) => x.code.localeCompare(y.code)).map(x => ({code: x.code, name: SHORT[x.code], pct: Math.round(100 * x.earned / x.possible)})), submitted: st.submitted, learners: st.assigned, scored: st.scored},
    result: st.pending ? [`${st.scored} of ${st.submitted} scored`, 'Class results are filling in'] : [`Average ${average}%`, topic ? `Most missed: ${topic}` : 'Nothing stands out']};
  }
  function tests() {

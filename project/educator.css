@@ -14079,17 +14079,17 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovg-aside { grid-column:2; grid-row:1; }
 .ovg-intro:has(.ovg-aside) { grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; }
 .ovg-intro:has(.ovg-aside) > :last-child { grid-column:1 / -1; }
-.ovg-topics { display:grid; gap:var(--space-2); margin-block-start:auto; padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg); background-color:var(--muted); }
-.ovg-topics p, .ovg-topics ul { margin:0; padding:0; }
-.ovg-topics ul { display:grid; gap:var(--space-2); list-style:none; }
-.ovg-topics li { display:grid; grid-template-columns:minmax(0, 9rem) minmax(0, 1fr) var(--space-8); align-items:center; gap:var(--space-3); }
-.ovg-topics li > :nth-child(3) { text-align:end; }
-@media (min-width:901px) and (max-width:1100px) {
- .ovg-topics li { grid-template-columns:minmax(0, 1fr) auto; gap:var(--space-1) var(--space-3); }
- .ovg-topics li > .progress { grid-column:1 / -1; grid-row:2; }
-}
-.ovg-topics i { block-size:var(--space-2); margin-block:var(--space-1); border-radius:var(--rounded-full); background-color:var(--secondary); }
-.card-themed-solid .ovg-topics { background-color:color-mix(in srgb, var(--primary-foreground) 15%, transparent); }
+.ovg-stds { display:grid; gap:var(--space-2); margin-block-start:auto; padding:var(--space-3) var(--space-4); border-radius:var(--radius-lg); background-color:var(--muted); }
+.ovg-stds p, .ovg-stds ul { margin:0; padding:0; }
+.ovg-stds ul { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:var(--space-3); list-style:none; }
+.ovg-stds li { display:grid; justify-items:center; text-align:center; }
+.ovg-ring { display:grid; place-items:center; inline-size:var(--space-16); margin-block-end:var(--space-1); --track:var(--accent-100); --fill:var(--accent-300); }
+.ovg-ring > * { grid-area:1 / 1; }
+.ovg-ring svg { inline-size:100%; block-size:auto; stroke:var(--track); }
+.ovg-ring circle + circle { stroke:var(--fill); }
+.ovg-stds[aria-hidden] .ovg-ring { --track:var(--secondary); }
+.card-themed-solid .ovg-stds { background-color:color-mix(in srgb, var(--primary-foreground) 15%, transparent); }
+.card-themed-solid .ovg-ring { --track:color-mix(in srgb, var(--primary-foreground) 25%, transparent); --fill:var(--primary-foreground); }
 .ovg-stages { padding:var(--space-1); border-radius:var(--radius-xl); }
 .ovg-stage { display:inline-flex; align-items:center; justify-content:space-between; }
 .ovg-stage > [data-ov-stage-name] { min-inline-size:calc(var(--space-16) * 2.25); text-align:center; }

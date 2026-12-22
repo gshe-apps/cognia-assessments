@@ -118,7 +118,7 @@
    K.card({kind: 'assignment', tone: 'blue', status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
     action: live ? [edit, {label: 'Watch live', attr: `data-ovt-watch="${esc(t.key)}" aria-haspopup="dialog"`}] : {...edit, icon: 'cal'}}),
    K.card({kind: 'results', tone: 'plain', status: live || far ? {text: 'Filling in'} : null, title: far ? `Average ${far.average}% so far` : live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
-    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.byTopic(far?.topics)})
+    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.byStandard(far?.standards)})
   ].join('');
  }
 
@@ -147,14 +147,15 @@
   });
   return progress;
  }
- /* Topics of the sample tests, the one with the fewest points first: each has at least two questions in the test. */
- const TOPICS = {'ratio-rate-reasoning': ['Unit rates', 'Ratio tables', 'Equivalent ratios'], 'fractions-number-line': ['Common denominators', 'Adding fractions', 'Equivalent fractions'], 'math-readiness-check': ['Adding fractions', 'Ratios', 'Equivalent fractions'],
-  'unit-rates-check': ['Unit rates', 'Equivalent ratios'], 'percent-ratio-problems': ['Percent changes', 'Rates and ratios'], 'two-step-equations-context': ['Writing equations', 'Solving equations'], 'solving-equations-practice': ['Two-step equations', 'One-step equations'], 'science-heat-energy': ['Conductors', 'Heat transfer']};
+ /* Standards of the sample tests that several of their questions measure, in code order. */
+ const STANDARDS = {'ratio-rate-reasoning': [['6.RP.A.1', 'Ratios'], ['6.RP.A.2', 'Unit rates'], ['6.RP.A.3', 'Rate problems']], 'fractions-number-line': [['4.NF.A.1', 'Equivalent'], ['5.NF.A.1', 'Placing'], ['5.NF.A.2', 'Comparing']],
+  'math-readiness-check': [['5.NF.A.1', 'Fractions'], ['6.NS.B.3', 'Decimals'], ['6.RP.A.1', 'Ratios']], 'unit-rates-check': [['6.RP.A.2', 'Unit rates'], ['6.RP.A.3', 'Rate problems']], 'percent-ratio-problems': [['7.RP.A.2', 'Proportions'], ['7.RP.A.3', 'Percent']],
+  'two-step-equations-context': [['7.EE.B.3', 'Real problems'], ['7.EE.B.4', 'Equations']], 'solving-equations-practice': [['6.EE.B.5', 'Solutions'], ['6.EE.B.7', 'Equations']], 'science-heat-energy': [['MS-PS3-3', 'Heat transfer'], ['MS-PS3-4', 'Temperature']]};
  /* A sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */
  function summary(t, form, waiting) {
   const max = window.capOverviewCards.formStats(form).pts || 10, points = Object.values(progressOf(t, form, delivery(t, t.delivery))).flatMap(s => Object.values(s)).filter(p => p.points).map(p => p.points);
-  const average = Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), names = TOPICS[form.id] || [], spread = names.length === 3 ? [-12, 2, 10] : [-8, 8];
-  return {submitted: t.submitted, learners: t.learners, scored: waiting == null ? points.length : t.submitted - waiting, average, topics: names.map((topic, i) => ({topic, pct: Math.min(100, average + spread[i])}))};
+  const average = Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), list = STANDARDS[form.id] || [], spread = list.length === 3 ? [10, -12, 2] : [8, -8];
+  return {submitted: t.submitted, learners: t.learners, scored: waiting == null ? points.length : t.submitted - waiting, average, standards: list.map(([code, name], i) => ({code, name, pct: Math.min(100, average + spread[i])}))};
  }
  /* Halfway through the sessions: the average so far and how many learners it counts, from the first session that closed. */
  const soFar = (t, form) => { const r = t.sessions.some(s => s.state === 'done' && s.submitted) && summary(t, form); return r?.scored ? r : null; };

@@ -44,14 +44,16 @@
   const s = formStats(f);
   return `<ul class="ovg-stats text-body-base" role="list"><li>${svg(I.file)}${plural(s.n, 'item')}</li><li>${svg(I.clock)}${s.min} min</li><li>${svg(I.award)}${plural(s.pts, 'point')}</li></ul>`;
  }
- /* Points earned by topic, fewest first, so the topic to go over again is on top. topics: [{topic, pct}], outlines without it.
-    Only topics with several questions count, so a test with fewer than two of those has no chart. */
- const byTopic = (topics, blue) => topics && topics.length < 2 ? '' : `<div class="ovg-topics"${topics ? '' : ' aria-hidden="true"'}><p class="text-body-small font-semibold">Points earned by topic</p>${topics
-  ? `<ul role="list">${topics.map(({topic, pct}, i) => `<li class="text-body-small${i ? '' : ' font-semibold'}"><span>${esc(topic)}</span>${bar(pct, blue, topic)}<span>${pct}%</span></li>`).join('')}</ul>` : '<ul role="list">' + '<li><i></i><i></i></li>'.repeat(3) + '</ul>'}</div>`;
- /* Results of a test: r is {average, topics, submitted, learners, scored}. last: the other cards already plan the next test. */
+ /* Results by standard, in code order like Evidence by standard on Results: how much of each standard the class got right.
+    A closed ring is every answer correct. standards: [{code, name, pct}], outlines without it. Only standards with several
+    questions count, so a test with fewer than two of those has no chart. */
+ const ring = pct => `<svg viewBox="0 0 64 64" fill="none" stroke-width="7" aria-hidden="true"><circle cx="32" cy="32" r="28"/>${pct ? `<circle cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="${pct} 100" transform="rotate(-90 32 32)"/>` : ''}</svg>`;
+ const byStandard = standards => standards && standards.length < 2 ? '' : `<div class="ovg-stds"${standards ? '' : ' aria-hidden="true"'}><p class="text-body-small font-semibold">Correct answers by standard</p><ul role="list">${(standards || [{}, {}, {}])
+  .map(({code, name, pct}) => `<li class="text-body-small"><span class="ovg-ring font-semibold">${ring(pct)}${code ? `<span>${pct}%</span>` : ''}</span>${code ? `<span class="font-semibold">${esc(code)}</span><span>${esc(name)}</span>` : ''}</li>`).join('')}</ul></div>`;
+ /* Results of a test: r is {average, standards, submitted, learners, scored}. last: the other cards already plan the next test. */
  const resultsCard = (t, r, {tone = 'plain', attr, last}) => { const ready = r.scored === r.submitted;
   return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: `Average ${r.average}%${ready ? '' : ' so far'}`, aside: ready ? `${r.submitted} of ${r.learners} submitted` : `${r.scored} of ${r.submitted} scored`,
-   line: last ? `Last test: ${t.title}, ${t.cls.replace('Grade ', '')}` : `${t.title}, ${t.cls}`, body: byTopic(r.topics, tone === 'blue'), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
+   line: last ? `Last test: ${t.title}, ${t.cls.replace('Grade ', '')}` : `${t.title}, ${t.cls}`, body: byStandard(r.standards), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
  /* The Test card's two actions: a trash icon to drop the test, and Preview. */
  const testActions = (label, dropAttr, previewAttr) => [{icon: 'trash', iconOnly: true, label, attr: dropAttr}, {icon: 'eye', label: 'Preview test', attr: previewAttr + ' aria-haspopup="dialog"'}];
  /* The Test card after its test was removed: other library tests to pick from. */
@@ -68,7 +70,7 @@
    !form ? pickCard(x) : card({kind: 'test', status: x.picked ? null : {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: testActions('Remove test', drop(cls, x.subject), attrs.preview)}),
    !form ? card({kind: 'assignment', pair: who, body: quiet('cal', 'Nothing to schedule yet', 'Pick a test first, then set its days and times.')})
     : card({kind: 'assignment', tone: 'blue', pair: who, body: quiet('cal', 'No sessions yet', `Pick days and times for ${form.title}.`), action: {icon: 'cal', label: 'Schedule this test', attr: attrs.assign + ' aria-haspopup="dialog"'}}),
-   x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: byTopic()})];
+   x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: byStandard()})];
   const {submitted} = x, missing = n - submitted;
   return [
    card({kind: 'test', title: x.title, line: `${cls} ${x.subject}`, body: testStats(form), action: {icon: 'eye', label: 'Preview test', attr: attrs.preview + ' aria-haspopup="dialog"'}}),
@@ -77,5 +79,5 @@
     action: missing ? {icon: 'cal', label: 'Assign new session', attr: 'data-ov-assign-missing aria-haspopup="dialog"'} : null}),
    x.latest];
  }
- window.capOverviewCards = {STAGES, card, quiet, segments, byTopic, resultsCard, testActions, testStats, formStats, classCards, plural};
+ window.capOverviewCards = {STAGES, card, quiet, segments, byStandard, resultsCard, testActions, testStats, formStats, classCards, plural};
 })();

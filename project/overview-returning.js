@@ -75,124 +75,57 @@
  const fmt = (d, o) => DAY(d).toLocaleDateString('en-US', o);
  const iso = d => d.toISOString().slice(0, 10);
  const hm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
- const ADDED = 'capOverviewAddedSessionsV1';
- const added = () => { try { return JSON.parse(sessionStorage.getItem(ADDED)) || []; } catch { return []; } };
  const initials = n => n.split(' ').map(p => p[0]).join('').slice(0, 2);
- // 18 Dec: everything the tiles, Up next and the dialogs need, from the shared models (evidence-report.js, class-schedule.js).
- function model(c = window.capClassSchedule?.cls, scoredOnly = false) {
-  const E = window.capEvidence, C = window.capClassSchedule; if (!E || !C) return null;
-  const done = scoredOnly && E.adminsFor(E.MY_SCHOOL, c).find(a => { const s = E.stats(a.students, a.form); return s.scored && !s.pending; });
-  const admin = done || E.latestWithResults(c), form = admin.form, st = E.stats(admin.students, form);
-  const sessions = [...C.sessions, ...added()].filter(s => s.cls === c).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
-  const live = sessions.find(s => s.date === C.today && s.status === 'scheduled');
-  const weekOut = iso(new Date(DAY(C.today).getTime() + 7 * 864e5));
-  const ahead = sessions.filter(s => s.status === 'scheduled' && s.date > C.today && s.date <= weekOut);
-  const missing = admin.students.filter(s => s.status === 'ns' || s.status === 'ip');
-  const grade = c.match(/\d+/)[0];
-  const ready = (window.capReadyToAssign?.() || []).filter(e => e.model.tests.some(t => String(t.grade) === grade && t.subject === form.subject));
-  return {E, C, c, admin, form, st, live, ahead, missing, ready, grade, session: sessions.find(s => s.form === form.id), followed: added().some(s => s.followUp === form.id && s.cls === c)};
+ // The latest results for a class, for the scoring dialog (also opened from Assign & Schedule).
+ function model(c = window.capClassSchedule?.cls || 'Grade 6A') {
+  const E = window.capEvidence; if (!E) return null;
+  const admin = E.latestWithResults(c), form = admin.form, st = E.stats(admin.students, form);
+  return {E, c, admin, form, st};
  }
  const asItem = s => ({id: s.id, title: s.title, classLabel: s.cls, subject: s.subject, type: 'Formative', start: s.start, end: s.end, date: DAY(s.date),
   learnerCount: s.learners, testCount: s.tests, itemCount: s.items, standard: s.standard, ...(s.href ? {href: s.href} : {})});
- /* 21 Dec (person's returning-Overview mock-up): three equal act-now tiles (To score, Not submitted on navy, Live now),
-    Latest results with the points distribution beside one observed response pattern on a number line, and Up next.
-    Every number comes from the shared models (evidence-report.js, class-schedule.js); no learner is labelled by performance. */
+ /* 22 Dec (agreed with Werner): the three cards show one test, the one to look at now, and every assigned test sits
+    underneath as a list or a calendar (overview-tests.js). Tests come from class-schedule.js; a finished test's result
+    comes from the Observed Results model, at class level only: scoring and answers live on Results. */
  const ALL = 'All classes', FILTER = 'capOverviewClassFilterV1';
+ const groups = () => window.capClassSchedule.groups, nameOf = g => `${g.cls} ${g.subject}`;
  const caught = () => { try { return sessionStorage.getItem(STAGE) === 'caught'; } catch { return false; } };
- const filter = () => { try { const v = sessionStorage.getItem(FILTER); return window.capEvidence?.MY_CLASSES.includes(v) ? v : ALL; } catch { return ALL; } };
- /* 22 Dec: everyday use keeps the three cards. To score, Not submitted and Live now are rows inside them, over every class
-    or the class picked beside the heading. Blue marks the first thing to look at: live, then answers to score, then the next test. */
- function everydayCards() {
-  const K = window.capOverviewCards, E = window.capEvidence, pick = filter(), all = pick === ALL, clear = caught(), home = all ? window.capClassSchedule.cls : pick;
-  const models = (all ? E.MY_CLASSES : [pick]).map(c => model(c, clear));
-  const live = clear ? null : models.find(m => m.live), lv = live?.live, score = clear ? [] : models.filter(m => m.st.pending), waiting = score.reduce((t, m) => t + m.st.pending, 0);
-  const late = clear ? [] : models.filter(m => m.missing.length && !m.followed), out = late.reduce((t, m) => t + m.missing.length, 0);
-  const ahead = models.flatMap(m => m.ahead).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
-  const when = s => `${fmt(s.date, {weekday: 'short'})} ${DAY(s.date).getDate()} ${fmt(s.date, {month: 'short'})}`;
-  // Test: a test the class has not taken, or its session once it is planned.
-  const f = nextForm(home), planned = added().find(s => s.form === f.id && s.cls === home), first = !lv && !waiting;
-  const test = K.card({kind: 'test', tone: first && !planned ? 'blue' : 'tint', status: planned ? {ok: true, text: 'Assigned'} : {text: 'Up next'}, title: f.title,
-   line: planned ? `${home} takes this on ${when(planned)}.` : first ? 'Nothing is waiting. Ready for the next test?' : `${home} has not taken this yet.`, body: K.testStats(f),
-   action: {icon: 'eye', label: 'Preview test', attr: 'data-ovx-next aria-haspopup="dialog"'}});
-  // Assignment: the live session and who didn't submit; the next sessions when nothing else is open.
-  const list = [];
-  if (lv) list.push({icon: 'pulse', title: `${lv.submitted || 0} of ${lv.learners} submitted`, line: `${lv.title}, ${lv.cls}`, attr: 'data-ovx-open="progress" aria-haspopup="dialog"'});
-  if (out) list.push({lead: out, title: 'Not submitted', line: `${late[0].form.title}, ${late.length > 1 ? late.length + ' classes' : late[0].c}`, attr: `data-ovx-open="missing" data-ovx-class="${esc(late[0].c)}" aria-haspopup="dialog"`});
-  ahead.slice(0, Math.max(0, 2 - list.length)).forEach(s => list.push({icon: 'cal', title: `${when(s)}, ${hm(s.start)}`, line: `${s.title}, ${s.cls}`, href: s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`, attr: `data-ovx-session="${esc(s.id)}" aria-haspopup="dialog"`}));
-  const assignment = K.card({kind: 'assignment', tone: lv ? 'blue' : 'tint', status: lv ? {dot: true, text: 'Live now'} : out ? {text: `${out} not submitted`} : ahead.length ? {ok: true, text: 'On track'} : null,
-   body: list.length ? K.rows(list) : K.quiet('cal', 'No sessions this week', 'Assign a test to plan one.'),
-   action: lv ? {icon: 'pulse', label: 'Watch live', attr: 'data-ovx-open="progress" aria-haspopup="dialog"'} : out && !all ? {icon: 'cal', label: 'Assign new session', attr: `data-ovr-reassign data-ovx-class="${esc(late[0].c)}" aria-haspopup="dialog"`} : {icon: 'cal', label: 'View in calendar', href: 'CAP-T03-Assessments.dc.html?' + new URLSearchParams({class: home, ...(ahead[0] ? {date: ahead[0].date} : {})})}});
-  // Results: written answers to score first, then what is fully scored.
-  const res = score.slice(0, 2).map(m => ({lead: m.st.pending, title: m.st.pending === 1 ? 'Written answer to score' : 'Written answers to score', line: `${m.form.title}, ${m.c}`, attr: `data-ovx-open="score" data-ovx-class="${esc(m.c)}" aria-haspopup="dialog"`}));
-  const done = models.flatMap(m => E.adminsFor(E.MY_SCHOOL, m.c).map(a => ({a, c: m.c, s: E.stats(a.students, a.form)}))).filter(x => x.s.scored && !x.s.pending).sort((x, y) => y.a.form.iso.localeCompare(x.a.form.iso));
-  done.slice(0, 2 - res.length).forEach(x => res.push({icon: 'check', title: `All ${x.s.submitted} submissions scored`, line: `${x.a.form.title}, ${x.c}`, href: E.resultsHref(x.c, x.a.form.id, '')}));
-  const results = K.card({kind: 'results', tone: !lv && waiting ? 'blue' : 'tint', status: waiting ? {text: `${waiting} to score`} : {ok: true, text: 'All scored'}, body: K.rows(res),
-   action: waiting ? {icon: 'score', label: score.length > 1 ? 'Start scoring' : `Score ${K.plural(waiting, 'answer')}`, attr: `data-ovx-open="score" data-ovx-class="${esc(score[0].c)}" aria-haspopup="dialog"`} : {icon: 'arrow', label: 'Open results', href: E.resultsHref(done[0].c, done[0].a.form.id, '')}});
-  return `<div class="ov-start-head ovg-head"><h2 class="text-body-base font-semibold">Your classes</h2><span class="ovg-divider" aria-hidden="true"></span><label class="sr-only" for="ovr-class">Class</label><select class="select select-inline" id="ovr-class" data-ovr-class>${[ALL, ...E.MY_CLASSES].map(c => `<option${c === pick ? ' selected' : ''}>${esc(c)}</option>`).join('')}</select></div>
-   <ol class="ov-start-steps ovg-steps">${test}${assignment}${results}</ol>`;
+ const filter = () => { try { const v = sessionStorage.getItem(FILTER); return groups().some(g => nameOf(g) === v) ? v : ALL; } catch { return ALL; } };
+ const clock = () => { const C = window.capClassSchedule; return {today: C.today, now: caught() ? 17 * 60 : C.now}; };
+ const TOPIC = {'4.NF.A.1': 'equivalent fractions', '5.NF.A.1': 'placing fractions', '5.NF.A.2': 'comparing fractions', '5.NF.B.3': 'fractions as division', '6.RP.A.1': 'ratio language', '6.NS.C.7a': 'ordering numbers'};
+ /* Who submitted in each session, and what the class result says, for a test the Results model knows. */
+ function scoredTest(t) {
+  const E = window.capEvidence, list = E.adminsFor(E.MY_SCHOOL, t.cls);
+  let a = list.find(x => x.form.id === t.form), st = E.stats(a.students, a.form), sessions = t.sessions, title = t.title;
+  if (caught() && st.pending) { a = list.find(x => { const y = E.stats(x.students, x.form); return y.scored && !y.pending; }); st = E.stats(a.students, a.form); title = a.form.title; sessions = [{...t.sessions[0], date: a.form.iso, learners: a.students.length}]; }
+  let from = 0;
+  sessions = sessions.map(s => { const rows = a.students.slice(from, from += s.learners); return {...s, submitted: rows.filter(x => x.status === 'sc' || x.status === 'aw').length}; });
+  const low = E.standardStats(a.students, a.form).map(x => ({code: x.code, pct: x.earned / x.possible})).sort((x, y) => x.pct - y.pct)[0];
+  const max = a.form.max;
+  return {...t, title, sessions, href: E.resultsHref(t.cls, a.form.id, ''), form: a.form.id,
+   result: st.pending ? [`${st.scored} of ${st.submitted} scored`, 'Class results are filling in'] : [`Average ${Math.round(100 * st.avg / max)}%`, low.pct >= .9 ? 'Nothing stands out' : `Most missed: ${TOPIC[low.code]}`]};
  }
- const nextForm = c => window.capOverviewSuggested({grade: c.match(/\d+/)[0], subject: 'Mathematics'});
- function planNext(trigger) {
-  const c = filter() === ALL ? window.capClassSchedule.cls : filter(), f = nextForm(c), n = window.capEvidence.latestWithResults(c).students.length, learners = window.capOverviewRoster?.(c, n) || [];
-  window.capOverviewAssign?.({trigger, review: true, title: 'Assign to ' + c, stamp: 'overview-next:' + c, form: {title: f.title, grade: f.grade, subject: f.subject}, roster: {cls: c, learners}, onDone: r => addSession(r, {id: 'next-', form: f.id, cls: c, items: (f.questions || []).length, learners: n, standard: f.standard})});
+ function tests() {
+  const c = clock(), done = s => s.date < c.today || (s.date === c.today && s.end <= c.now);
+  return window.capOverviewTests.prepare(window.capClassSchedule.tests().map(t => t.form ? scoredTest(t) : caught() ? {...t, sessions: t.sessions.map(s => done(s) ? {...s, submitted: s.learners} : s)} : {...t, key: t.id}).map(t => ({...t, key: t.id})), c);
  }
- function addSession(r, extra) {
-  const at = r.opens || '', mins = t => t ? +t.slice(11, 13) * 60 + +t.slice(14, 16) : 540;
-  const s = {subject: 'Mathematics', tests: 1, ...extra, id: extra.id + Date.now(), date: at.slice(0, 10) || window.capClassSchedule.today, title: r.title, status: 'scheduled', start: mins(at), end: r.due && r.due.slice(0, 10) === at.slice(0, 10) ? mins(r.due) : mins(at) + 60, href: 'CAP-T03-Assessments.dc.html'};
-  try { sessionStorage.setItem(ADDED, JSON.stringify([...added(), s])); } catch {}
-  apply();
- }
+ const formOf = t => window.capOverviewSuggested({title: t.title, grade: t.cls.match(/\d+/)[0], subject: t.subject});
+ const size = g => window.capClassSchedule.tests().find(t => t.cls === g.cls)?.learners || 24;
+ const without = list => groups().filter(g => !list.some(t => t.cls === g.cls && t.subject === g.subject && t.state !== 'done'));
  function renderOvx(host) {
-  const pick = filter(), clear = caught(), E0 = window.capEvidence; if (!E0 || !window.capOverviewCards) return;
-  // With everything scored, All classes shows the latest fully scored test that has a pattern worth a look.
-  const pattern = m => E0.insights(m.admin).some(i => i.kind === 'pattern');
-  const M = pick !== ALL ? model(pick, clear) : clear ? (l => l.find(pattern) || l[0])(E0.MY_CLASSES.map(c => model(c, true)).sort((a, b) => b.form.iso.localeCompare(a.form.iso))) : model(); if (!M) return;
-  const {E, c, admin, form, st, ahead} = M;
-  const ins = E.insights(admin).filter(i => i.kind === 'pattern').sort((a, b) => b.students.length - a.students.length)[0];
-  const res = (tab, extra = {}) => E.resultsHref(c, form.id, tab) + (Object.keys(extra).length ? '&' + new URLSearchParams(extra) : '');
-  const meta = parts => `<span class="ovr-meta">${parts.filter(Boolean).map(p => `<span>${p}</span>`).join('')}</span>`;
-  const go = label => `${label} ${arrow}`;
-  const people = (names, n) => faces(names.slice(0, n)).join('');
-  let look = '';
-  if (ins) {
-   const q = form.qs[ins.qi], scored = admin.students.filter(s => s.status === 'sc');
-   const right = Number.isInteger(q.key) ? q.key : Number.isInteger(q.correct) ? q.correct : q.options.findIndex(o => !o.tag);
-   const count = i => scored.filter(s => s.resp[ins.qi]?.opt === i).length;
-   const answers = q.options.map((o,i)=>({i,t:esc(o.t),label:esc(o.short||o.t),n:count(i)})).sort((a,b)=>b.n-a.n);
-   const chosen = answers.find(a=>a.i===ins.oi), most = chosen.n > (answers.find(a=>a!==chosen)?.n ?? 0);
-   const who = ins.students.map(x => typeof x === 'string' ? x : x.name).filter(Boolean);
-   look = `<section class="ovr-look">
-     <div class="ovr-look-head"><span class="badge badge-warning">Worth a look</span><span class="text-body-small text-muted-foreground">${meta(['Q' + (ins.qi + 1), esc(q.prompt || q.name || '')])}</span></div>
-     <div><p class="text-body-base font-semibold">${most?"Most learners picked":chosen.n+" learners picked"} ${chosen.t}${right>=0?", not the correct "+esc(q.options[right].t):""}</p>
-     <p class="text-body-small text-muted-foreground">${chosen.n} of ${scored.length} chose ${chosen.t}.${chosen.t==="1/4" && q.options[right]?.t==="3/6" ? " They may be halving the fraction instead of finding an equal one." : ""}</p></div>
-     <div class="ovr-answers">${answers.map(a=>`<div class="ovr-answer text-body-base font-semibold ${a.i===right?"is-right":a===chosen?"is-picked":""}"><span>${a.label}</span><div class="ovr-track"><span style="width:${100*a.n/Math.max(1,scored.length)}%">${a.n}</span></div><div>${a.i===right?'<span class="badge badge-success">Correct</span>':a===chosen&&most?'<span class="badge badge-warning">Most chosen</span>':""}</div></div>`).join("")}</div>
-     <div class="ovr-foot"><span class="ovr-people text-body-small text-muted-foreground"><span class="asf-faces ovr-faces">${people(who, 4)}</span><span>${ins.students.length} learners chose ${chosen.t}</span></span>
-      <a class="btn btn-ghost ovr-link" href="${esc(res('questions', {question: ins.qi, option: ins.oi}))}">${go('Show me where')}</a></div>
-    </section>`;
-  }
-  const first3 = (pick === ALL ? E0.MY_CLASSES.flatMap(x => model(x).ahead).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start) : ahead).slice(0, 3);
-  const inDays = s => { const n = Math.round((DAY(s.date) - DAY(M.C.today)) / 864e5); return n <= 0 ? 'Today' : n === 1 ? 'Tomorrow' : `In ${n} days`; };
-  host.innerHTML = `<div class="ovr">
-  ${everydayCards()}
-  <div class="ovr-main">
-   <article class="card ovr-latest">
-    <header class="ovr-band">
-     <span class="icon-chip ovr-band-chip" aria-hidden="true">${svg(ICON.chart)}</span>
-     <div class="ovr-band-copy"><p class="text-body-small text-muted-foreground">${`Latest results, ${esc(c)}, ${fmt(form.iso, {weekday: 'short'})} ${DAY(form.iso).getDate()} ${fmt(form.iso, {month: 'short'})}`}</p><h2 class="text-body-base font-semibold">${esc(form.title)}</h2></div>
-     <span class="ovr-pill text-body-small"><strong class="font-semibold">${st.scored}</strong> of ${st.assigned} scored</span>
-     <a class="btn" href="${esc(res(''))}">${go('Open results')}</a>
-    </header>
-    <div class="ovr-latest-body">${look || '<p class="text-body-small text-muted-foreground">No answer pattern stands out in this test.</p>'}</div>
-   </article>
-   <article class="card ovr-next">
-    <header class="ovr-next-head"><h2 class="text-body-base font-semibold">Up next</h2><span class="text-body-small text-muted-foreground">This week</span></header>
-    <ul class="ovr-days" role="list">${first3.map((s, i) => `<li><a class="ovr-day${i === 0 ? ' is-next' : ''}" href="${esc(s.href || `CAP-T09-ConfirmAssignment.dc.html?view=assigned&calendarEvent=${s.id}`)}" data-ovx-session="${esc(s.id)}" aria-haspopup="dialog">
-      <span class="ovr-date"><span class="text-body-small font-semibold">${fmt(s.date, {weekday: 'short'}).toUpperCase()}</span><strong class="text-body-base font-semibold">${DAY(s.date).getDate()}</strong></span>
-      <span class="ovr-day-copy"><span class="text-body-base font-semibold">${esc(s.title)}</span><span class="text-body-small text-muted-foreground">${meta([`${hm(s.start)}\u2013${hm(s.end)}`, s.followUp ? `${s.learners} learners` : esc(s.cls)])}</span></span>
-      ${i === 0 ? `<span class="badge badge-outline ovr-when">${inDays(s)}</span>` : `<span class="ovr-day-go">${svg('<path d="m9 18 6-6-6-6"/>')}</span>`}</a></li>`).join('') || '<li class="text-body-small text-muted-foreground">Nothing scheduled in the next 7 days.</li>'}</ul>
-    <a class="btn btn-outline" href="CAP-T03-Assessments.dc.html">Go to Assign &amp; Schedule</a>
-   </article>
-  </div></div>`;
+  const K = window.capOverviewCards, O = window.capOverviewTests; if (!window.capEvidence || !K || !O) return;
+  const c = clock(), pick = filter(), all = tests(), mine = pick === ALL ? all : all.filter(t => nameOf(t) === pick), none = without(all).filter(g => pick === ALL || nameOf(g) === pick);
+  const focus = mine.find(t => t.state === 'live') || (pick === ALL ? null : mine.find(t => t.state === 'next')), g = none[0] || groups()[0];
+  const cards = focus ? O.cards(focus, formOf(focus), c) : K.classCards({stage: 'first', next: true, cls: g.cls, subject: g.subject, n: size(g), form: formOf(g), attrs: {assign: 'data-ovx-plan="assign"', preview: 'data-ovx-plan="preview"'}}).join('');
+  const active = all.filter(t => t.state !== 'done').length;
+  host.innerHTML = `<div class="ovr"><div class="ov-start-head ovg-head"><h2 class="text-body-base font-semibold">Your classes</h2><span class="ovg-divider" aria-hidden="true"></span>${window.capClassPicker.button(groups().find(g => nameOf(g) === pick) || {cls: ALL, subject: ''}, active ? active + ' active' : '')}<a class="btn btn-outline ovt-new" aria-label="New test" href="CAP-T04-Setup.dc.html?create=scratch&amp;own=1">${svg('<path d="M12 5v14M5 12h14"/>')}<span class="ovt-new-label">New test</span></a></div>
+   <ol class="ov-start-steps ovg-steps">${cards}</ol>${O.section(mine, {...c, none: focus || pick === ALL ? none : []})}</div>`;
+ }
+ /* Plan a test for a class without one: the booklet first, then its sessions. It joins the shared schedule. */
+ function planNext(trigger, review = true) {
+  const pick = filter(), g = without(tests()).find(x => pick === ALL || nameOf(x) === pick) || groups()[0], f = formOf(g), learners = window.capOverviewRoster?.(g.cls, size(g)) || [], id = 'added-' + Date.now();
+  window.capOverviewAssign?.({trigger, review, title: 'Assign to ' + g.cls, stamp: 'overview-next:' + nameOf(g), form: {title: f.title, grade: f.grade, subject: f.subject}, roster: {cls: g.cls, learners},
+   onDone: r => { window.capClassSchedule.saveTest(id, {added: true, id, title: f.title, ...g, learners: learners.length, items: (f.questions || []).length, standard: f.standard || '', sessions: window.capOverviewTests.sessionsFrom(r.delivery)}); apply(); }});
  }
  /* 21 Dec (designer mock-ups, forma-redesign/overview-modals): the three Overview tile dialogs share one shell: a tinted
     hero band with faint rings (title, context line and a white summary card), a body and a quiet footer strip.
@@ -227,52 +160,13 @@
   (trigger?.closest('.theme-assessments') || document.querySelector('.theme-assessments') || document.body).append(d);
   d.showModal();
  }
- // Not submitted: who has not handed in the latest assessment, and a new session for them. No reminder is offered:
- // the prototype cannot send notifications, so nothing pretends to. How far each started learner got is sample data.
- function missingDialog(trigger, cls, choose = false) {
-  const M = model(cls); if (!M) return;
-  const {E, C, c, form, st, missing, session} = M;
-  const closed = !session || session.date < C.today;
-  const started = missing.filter(s => s.status === 'ip'), none = missing.filter(s => s.status === 'ns');
-  const n = form.qs.length, got = s => Math.max(1, Math.min(n - 1, Math.round(n * (0.25 + ((s.idx * 7) % 9) / 20))));
-  const seen = s => hm((session?.start ?? 600) + 20 + (s.idx * 13) % 40);
-  const pics = faces(missing.map(s => s.name)), pic = s => pics[missing.indexOf(s)];
-  const group = (label, list, fn) => list.length ? `<section class="ovm-group" aria-label="${label}"><h3 class="ovm-group-title text-body-small font-semibold">${label} <span class="ovm-count">${list.length}</span></h3><ul class="ovm-people" role="list">${list.map(fn).join('')}</ul></section>` : '';
-  const parts = [['accent', st.submitted, 'submitted'], ['warn', started.length, 'started, not submitted'], ['grey', none.length, 'not started']];
-  const who = missing.length === 1 ? 'learner' : 'learners';
-  const d = shell({id: 'ovx-missing-title', size: 'md', icon: ICON.bell,
-   title: `${missing.length} ${who} didn't submit`, sub: `${esc(form.title)} · ${esc(c)} · ${esc(form.subject)}`,
-   card: `<div class="ovm-card-row"><span class="ovm-when">${svg(ICON.cal)}<strong class="text-body-small font-semibold">${session ? fmt(session.date, {weekday: 'short', month: 'short', day: 'numeric'}) : esc(form.date)}</strong>${session ? `<span class="text-body-small text-muted-foreground">${hm(session.start)} – ${hm(session.end)}</span>` : ''}</span><span class="badge badge-secondary ovm-badge">${mdot('grey-dark')}${closed ? 'Session closed' : 'Session open'}</span></div>${bar(parts)}${legend(parts)}`,
-   body: (choose ? `<div class="tabs-list tabs-list-segmented" role="group" aria-label="Class">${E.MY_CLASSES.map(x => model(x)).filter(m => m.missing.length && !m.followed).map(m => `<button type="button" class="tab" data-ovm-class="${esc(m.c)}" aria-pressed="${m.c === c}">${esc(m.c)} <span class="ovm-count">${m.missing.length}</span></button>`).join('')}</div>` : '')
-    + group('Started, not submitted', started, s => person(pic(s), s.name, `Answered ${got(s)} of ${n} · last active ${seen(s)}`, mini(Math.round(100 * got(s) / n), 'warn')))
-    + group('Not started', none, s => person(pic(s), s.name, "Didn't open the test"))
-    + `<p class="ovm-note text-body-small">${svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>')}<span class="text-muted-foreground">Missing work isn't scored as zero. ${closed ? 'This session has closed. ' : ''}A new session gives ${missing.length === 1 ? 'this learner' : `these ${missing.length} learners`} another opportunity.</span></p>`,
-   foot: `<button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Close</button><button type="button" class="btn btn-lg" data-ovx-reassign>Assign new session to ${missing.length} ${who}</button>`});
-  d.addEventListener('click', e => {
-   const other = e.target.closest('[data-ovm-class]');
-   if (other) { d.close(); missingDialog(trigger, other.dataset.ovmClass, true); document.querySelector(`[data-ovm-class="${other.dataset.ovmClass}"]`)?.focus(); return; }
-   if (!e.target.closest('[data-ovx-reassign]')) return;
-   d.close();
-   reassign(trigger, c);
-  });
-  show(d, trigger);
- }
- // A new session for the learners who didn't submit (from the Not submitted tile or its dialog).
- function reassign(trigger, cls) {
-  const M = model(cls); if (!M) return;
-  const {c, admin, form, missing} = M;
-   window.capOverviewAssign?.({trigger, title: 'Assign new session', stamp: 'missing:' + admin.id,
-    form: {title: form.title, grade: M.grade, subject: form.subject}, roster: {cls: 'Not submitted, ' + c, learners: missing.map(s => s.name)},
-    onDone: r => addSession(r, {id: 'follow-up-', followUp: form.id, subject: form.subject, cls: c, items: form.qs.length, learners: missing.length})});
- }
  // In progress: the session running today. Submitted so far comes from the class schedule; who is working now,
  // which question they are on and who has not started are sample data (the prototype has no live feed).
- function progressDialog(trigger, session) {
-  const live = session || model()?.live; if (!live) return;
+ function progressDialog(trigger, live) {
   const c = live.cls, total = live.learners, sub = live.submitted || 0, left = total - sub, work = Math.ceil(left * 0.6), idle = left - work;
   const names = window.capOverviewRoster?.(c, total) || [];
   const people = Array.from({length: total}, (_, i) => ({name: names[i] || 'Learner ' + (i + 1), i, st: i < sub ? 'done' : i < sub + work ? 'work' : 'ns'}));
-  const n = live.items || 6, closesIn = session ? live.left : live.end - live.start - 18, last = sub + work - 1;
+  const n = live.items || 6, closesIn = live.left, last = sub + work - 1;
   const on = p => Math.max(1, n - 1 - ((p.i - sub) % (n - 1)));
   const lists = {all: people, work: people.filter(p => p.st === 'work'), ns: people.filter(p => p.st === 'ns'), done: people.filter(p => p.st === 'done')};
   const line = p => p.st === 'done' ? 'Submitted' : p.st === 'ns' ? 'Not started' : `Question ${on(p)} of ${n}${p.i === last ? ' · idle 6 min' : ''}`;
@@ -319,25 +213,16 @@
    foot: `<span class="ovm-when text-body-small text-muted-foreground ovm-foot-note">${svg(CLOCK)}About ${st.pending} min</span><button type="button" class="btn btn-ghost btn-lg" data-ovx-close>Later</button><a class="btn btn-lg" href="${esc(E.resultsHref(c, form.id, '') + '&score=1')}">Start scoring ${arrow}</a>`});
   show(d, trigger);
  }
- // In progress and Up next open the existing session details (overview-dashboard.js); Ready to assign opens Assign & Schedule.
- function onTile(e) {
-  const a = e.target.closest('.ovx [data-ovx-open], .ovx [data-ovx-session], .ovx [data-ovr-reassign], .ovx [data-ovx-next]'); if (!a) return;
-  const M = model(); if (!M) return;
-  const kind = a.dataset.ovxOpen;
-  if (kind === 'ready') {
-   const rd = M.ready[0]; if (!rd || !window.capRestoreWork) return;
-   e.preventDefault();
-   window.capOverviewPresetRoster?.('ready:' + rd.id, {cls: M.c, learners: window.capOverviewRoster?.(M.c, M.st.assigned) || []}, rd.model.active);
-   window.capRestoreWork(rd.id, null, 'CAP-T08-AudienceDelivery.dc.html?roster=1');
-   return;
+ function onClick(e) {
+  if (!e.target.closest('.ovx')) return;
+  const pick = e.target.closest('[data-class-pick]'), plan = e.target.closest('[data-ovx-plan]');
+  if (pick) {
+   const all = groups().map(g => ({...g, grade: Number(g.cls.match(/\d+/)[0]), n: size(g)})), now = filter();
+   return window.capClassPicker.toggle({classes: all, all: {cls: ALL, subject: '', n: [...new Map(all.map(g => [g.cls, g.n])).values()].reduce((a, b) => a + b, 0)}, current: all.find(g => nameOf(g) === now) || {cls: ALL, subject: ''},
+    onUse: g => { try { sessionStorage.setItem(FILTER, g.subject ? nameOf(g) : ALL); } catch {} apply(); document.querySelector('.ovx [data-class-pick]')?.focus(); }}, pick);
   }
-  if (a.matches('[data-ovr-reassign]')) { e.preventDefault(); return reassign(a, a.dataset.ovxClass); }
-  if (a.matches('[data-ovx-next]')) { e.preventDefault(); return planNext(a); }
-  if (kind === 'missing' || kind === 'score' || kind === 'progress') { e.preventDefault(); return kind === 'missing' ? missingDialog(a, a.dataset.ovxClass, filter() === ALL) : kind === 'score' ? scoreDialog(a, {cls: a.dataset.ovxClass}) : progressDialog(a); }
-  if (!window.capScheduledPreview) return;
-  e.preventDefault();
-  const s = [...M.C.sessions, ...added()].find(x => x.id === a.dataset.ovxSession);
-  if (s) window.capScheduledPreview(asItem(s), a);
+  if (plan) return planNext(plan, plan.dataset.ovxPlan === 'preview');
+  window.capOverviewTests.act(e, {tests: tests(), c: clock(), formOf, plan: planNext, results: t => location.assign(t.href || window.capEvidence.resultsHref(t.cls, '', '')), onSave: (t, sessions) => { window.capClassSchedule.saveTest(t.key, {sessions}); apply(); }});
  }
  function apply() {
   // 15 Dec: both states now share the Overview cards in CAP-T01 (designer reference); the inline script draws each state.
@@ -375,8 +260,8 @@
    window.addEventListener('capoverviewstage', mark);
    mark();
   }
-  document.addEventListener('change', e => { if (!e.target.matches('[data-ovr-class]')) return; try { sessionStorage.setItem(FILTER, e.target.value); } catch {} apply(); document.querySelector('[data-ovr-class]')?.focus(); });
-  document.addEventListener('click', onTile);
+  window.addEventListener('capoverviewtests', apply);
+  document.addEventListener('click', onClick);
   document.addEventListener('click', e => { const b = e.target.closest('[data-returning-class]'); if (!b) return; cls = b.dataset.returningClass; try { sessionStorage.setItem(CLASS_KEY, cls); } catch {} render(document.getElementById('overview-returning')); });
   apply();
  }

@@ -33,7 +33,7 @@
    const add = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n, 12);
    const fmt = (d, o) => d.toLocaleDateString('en-US', o);
    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
-   const classes = E?.MY_CLASSES || [C.cls];
+   const classes = [...new Set([...(E?.MY_CLASSES || [C.cls]), ...C.sessions.map(s => s.cls)])].sort();
    let cls = classes.includes(params.get('class')) ? params.get('class') : C.cls;
    let status = 'all', view = 'week', month = D(C.today), sel = C.focus || C.today;
    month = new Date(month.getFullYear(), month.getMonth(), 1, 12);
@@ -75,9 +75,9 @@
    const fullDate = new Intl.DateTimeFormat('en-US', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'});
    const nowMinute = 9 * 60 + 8; // Prototype clock for the sample day.
    const h12 = h => (h % 12 || 12) + (h < 12 ? ' AM' : ' PM');
-   const faces = n => `<span class="asf-faces" aria-hidden="true"><span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:0;--portrait-row:0"></span><span class="avatar avatar-sm card asf-count text-body-small font-semibold">+${n - 1}</span></span>`;
-   const evBody = s => `<span class="as-event-foot"><span class="text-body-small text-muted-foreground">${esc(cls)}</span>${faces(s.learners)}</span>`;
-   const aria = s => esc([s.title, cls, hm(s.start) + ' – ' + hm(s.end), ST[s.status].label].join(', '));
+   const faces = n => `<span class="asf-faces" aria-hidden="true"><span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:0;--portrait-row:0"></span>${n > 1 ? `<span class="avatar avatar-sm card asf-count text-body-small font-semibold">+${n - 1}</span>` : ''}</span>`;
+   const evBody = s => `<span class="as-event-foot"><span class="text-body-small text-muted-foreground">${esc(s.cls)}</span>${faces(s.learners)}</span>`;
+   const aria = s => esc([s.title, s.cls + (s.n ? ', session ' + s.n : ''), hm(s.start) + ' – ' + hm(s.end), ST[s.status].label].join(', '));
    const monOf = d => add(d, -((d.getDay() + 6) % 7));
    function weekGrid() {
     const first = 8, last = 16, hours = Array.from({length: last - first}, (_, i) => first + i);
@@ -136,10 +136,10 @@
      guide = `<div class="asx-guide"><div class="asx-guide-row text-body-small"><span class="text-muted-foreground">Responses scored</span><span class="font-semibold">${sc.n} left to score</span></div><div class="progress progress-warning" role="progressbar" aria-label="Responses scored" aria-valuenow="${sc.pct}" aria-valuemin="0" aria-valuemax="100" style="--value: ${sc.pct}%"><div class="progress-indicator"></div></div></div>`;
      action = `Score ${plural(sc.n, 'response')}`;
     } else if (s.status === 'completed') {
-     guide = `<div class="asx-guide"><div class="asx-guide-row text-body-small"><span class="text-muted-foreground">Fully scored</span><span class="font-semibold">All ${s.learners} scored</span></div><div class="progress progress-success" role="progressbar" aria-label="Fully scored" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="--value: 100%"><div class="progress-indicator"></div></div></div>`;
+     guide = `<div class="asx-guide"><div class="asx-guide-row text-body-small"><span class="text-muted-foreground">Fully scored</span><span class="font-semibold">All ${s.submitted ?? s.learners} scored</span></div><div class="progress progress-success" role="progressbar" aria-label="Fully scored" aria-valuenow="100" aria-valuemin="0" aria-valuemax="100" style="--value: 100%"><div class="progress-indicator"></div></div></div>`;
      action = 'View results';
     } else {
-     guide = `<p class="asx-assigned text-body-base text-muted-foreground"><span class="asf-faces" aria-hidden="true">${[0, 1, 2, 3].map(i => `<span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${(i * 3) % 5};--portrait-row:${i % 2}"></span>`).join('')}<span class="avatar avatar-sm card asf-count text-body-small font-semibold">+${s.learners - 4}</span></span><span>${s.learners} learners assigned</span></p>`;
+     guide = `<p class="asx-assigned text-body-base text-muted-foreground"><span class="asf-faces" aria-hidden="true">${[0, 1, 2, 3].slice(0, s.learners).map(i => `<span class="avatar avatar-sm asf-face"><img src="assets/avatars/learner-portraits-atlas.png" alt="" style="--portrait-column:${(i * 3) % 5};--portrait-row:${i % 2}"></span>`).join('')}${s.learners > 4 ? `<span class="avatar avatar-sm card asf-count text-body-small font-semibold">+${s.learners - 4}</span>` : ''}</span><span>${s.learners} learners assigned</span></p>`;
      action = 'Edit schedule';
     }
     return `<article class="card asx-scard"><div class="card-content asx-scard-body">

@@ -64,6 +64,14 @@
 
     let testId = tests[0].id;
     const activeByTest = {};
+    // 22 Dec: Overview opens an assigned test on one of its sessions (?edit=1&session=), with each learner's progress beside
+    // their name once the session has started (capAssignProgressV1 {at, sessions: {id: {learner: {state, text}}}}).
+    const editing = new URLSearchParams(location.search).has('edit') && document.documentElement.hasAttribute('data-cap-embed');
+    const wanted = new URLSearchParams(location.search).get('session');
+    if (editing && data.sessions.some((s) => s.id === wanted)) activeByTest[testId] = wanted;
+    let progress = {};
+    if (editing && preset) { try { const p = JSON.parse(sessionStorage.getItem('capAssignProgressV1') || 'null'); if (p?.at === preset.at) progress = p.sessions || {}; } catch {} }
+    const progressOf = (s, id) => progress[s.id]?.[id];
     let classId = data.classIds?.[0] || '5a';
     let search = '';
     let pickerOpen=false;
@@ -168,6 +176,8 @@
     let attempted = false;
     const timeProblem=s=>{if(s.noLimit)return '';const f=s.scheduleFields||{date:s.opens.slice(0,10),start:s.opens.slice(11,16),end:s.due.slice(11,16)};if(!f.date&&!f.start&&!f.end)return 'Add a date, start time and end time.';if(!f.date)return 'Select a date.';if(!f.start||!f.end)return 'Select a start and end time.';return f.end<=f.start?'End time must be later than start time.':'';};
     const sessionSchedule=s=>s.noLimit?'Available at any time':s.scheduleFields&&!s.scheduleFields.date&&!s.scheduleFields.start&&!s.scheduleFields.end?'Not scheduled yet':scheduleDisplay('date',s.scheduleFields?.date??s.opens.slice(0,10))+', '+scheduleDisplay('start',s.scheduleFields?.start??s.opens.slice(11,16))+' – '+scheduleDisplay('end',s.scheduleFields?.end??s.due.slice(11,16));
+    // The date and start time sit under each session's name, so every session can be told apart without opening it.
+    const tabWhen=s=>{const d=s.scheduleFields?.date??s.opens.slice(0,10),t=s.scheduleFields?.start??s.opens.slice(11,16);return s.noLimit?'Any time':!d?'No date yet':new Date(d+'T12:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(',','')+(t?', '+t:'')};
     function drawSessions() {
       const s=active(),count=s.recipients.length,disabled=s.noLimit?'disabled':'';
       // 18 Dec: Cognia date and time pickers (date-time-picker.js) in place of the browser's own.
@@ -175,7 +185,7 @@
       const timeError=attempted ? timeProblem(s) : '';
       learnerSection.remove();
       host.querySelector('[data-sessions]').innerHTML=`
-       <div class="assign-b-session-nav"><div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div><button type="button" class="btn btn-ghost" data-add-session>${icon('plus')}Add session</button></div>
+       <div class="assign-b-session-nav"><div class="assign-b-session-tabs" role="tablist" aria-label="Sessions for ${esc(testTitle())}">${testSessions().map(o=>`<button type="button" class="card assign-b-session-tab ${o.id===s.id?'font-semibold':''}" role="tab" aria-selected="${o.id===s.id}" aria-controls="assign-b-body-${esc(s.id)}" tabindex="${o.id===s.id?0:-1}" data-activate="${esc(o.id)}"><span class="assign-b-tab-name">${esc(o.name)}</span><span class="assign-b-tab-when text-muted-foreground" data-tab-when="${esc(o.id)}">${esc(tabWhen(o))}</span></button>`).join('')}</div><button type="button" class="btn btn-ghost" data-add-session>${icon('plus')}Add session</button></div>
        <section class="card assign-b-session" data-session="${esc(s.id)}" aria-label="${esc(s.name)}, ${esc(testTitle())}">
         <div class="assign-b-session-head">
          <h2 class="assign-b-session-name"><button type="button" class="btn btn-ghost" data-edit-session-name aria-label="Edit session name: ${esc(s.name)}"><span data-head-name>${esc(s.name||'Unnamed session')}</span><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m16 3 5 5-13 13H3v-5zM14 5l5 5"/></svg></button><input class="input" data-field="name" aria-label="Session name" required maxlength="80" value="${esc(s.name)}" hidden></h2>
@@ -210,11 +220,16 @@
       const compactClassTabs=assignedClasses.length>=5;
       const roster=students.filter(s=>s.classId===c.id&&session.recipients.includes(s.id));
       const shown=roster.filter(s=>!search.trim()||s.name.toLowerCase().includes(search.trim().toLowerCase())||c.name.toLowerCase().includes(search.trim().toLowerCase()));
-      const rows=shown.map(s=>`<li class="item item-muted assign-b-row" data-row="${s.id}">
+      // Learners who still have to submit come first; someone who submitted can't be removed from the session.
+      const ORDER={ns:0,score:1,done:2},at=s=>ORDER[progressOf(session,s.id)?.state]??0;
+      if(progress[session.id])shown.sort((a,b)=>at(a)-at(b));
+      const status=s=>{const p=progressOf(session,s.id);return !p?'':p.state==='done'?`<span class="text-body-small font-semibold">${esc(p.text)}</span>`:`<span class="badge ${p.state==='ns'?'badge-warning':'badge-secondary'}">${esc(p.text)}</span>`};
+      const locked=s=>['score','done'].includes(progressOf(session,s.id)?.state);
+      const rows=shown.map(s=>`<li class="item item-muted assign-b-row${locked(s)?' is-locked':''}" data-row="${s.id}">
         <span class="avatar avatar-lg assign-b-portrait" aria-hidden="true"><img src="assets/avatars/learner-portraits-atlas.png" alt="" width="1983" height="793" style="--portrait-column:${students.indexOf(s)%5};--portrait-row:${Math.floor(students.indexOf(s)/5)}"></span>
         <div class="item-content"><span class="text-body-small font-semibold">${esc(s.name)}</span></div>
         ${hasSupports(s)?`<button type="button" class="badge badge-warning" data-supports="${s.id}" aria-haspopup="dialog" aria-label="Review supports for ${esc(s.name)}" title="Review supports for ${esc(s.name)}">${icon('support')}<span class="assign-b-support-label font-normal">Supports</span></button>`:''}
-        <button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-learner="${s.id}" aria-label="Remove ${esc(s.name)} from this session">${icon('trash')}</button>
+        ${status(s)}${locked(s)?'':`<button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-learner="${s.id}" aria-label="Remove ${esc(s.name)} from this session">${icon('trash')}</button>`}
       </li>`).join('');
       list.innerHTML=`<div class="assign-b-class-browser">
         <div class="assign-b-class-toolbar"><div class="assign-b-class-tabs" role="tablist" aria-label="Classes in this session">${assignedClasses.map(t=>`<span class="assign-b-class-tab-wrap"><button type="button" class="card assign-b-class-tab" role="tab" id="assign-b-tab-${t.id}" aria-selected="${t.id===c.id}" aria-controls="assign-b-class-panel" tabindex="${t.id===c.id?'0':'-1'}" data-class-tab="${t.id}" aria-label="${esc(t.name)}, ${learnerCount(session.recipients.filter(id=>id.startsWith(t.id+':')).length)}" title="${esc(t.name)}">${esc(compactClassTabs?t.name.replace(/^Grade\s+/i,''):t.name)}<span class="badge badge-secondary">${session.recipients.filter(id=>id.startsWith(t.id+':')).length}</span></button><button type="button" class="btn btn-ghost btn-icon btn-sm" data-remove-class="${t.id}" aria-label="Remove ${esc(t.name)} from this session">${icon('x')}</button></span>`).join('')}</div>${c.id==='fu'?'<span class="text-body-small text-muted-foreground assign-b-fu-note">Preselected from Results</span>':''}<button type="button" class="btn btn-ghost" data-clear-class aria-label="Clear all classes and learners from this session">Clear all</button></div>
@@ -417,6 +432,7 @@
         const display=card.querySelector('[data-schedule-value="'+el.dataset.field+'"]');
         if(display)display.textContent=scheduleDisplay(el.dataset.field,el.value);
         card.querySelector('[data-session-schedule]').innerHTML=icon('calendar')+esc(sessionSchedule(s));
+        const tab=host.querySelector('[data-tab-when="'+s.id+'"]');if(tab)tab.textContent=tabWhen(s);
         const problem=attempted ? timeProblem(s) : '',err=card.querySelector('[data-time-error]'),endBtn=card.querySelector('[data-schedule-value="end"]')?.closest('.dt-trigger');
         if(err){err.textContent=problem;err.hidden=!problem;}
         if(endBtn){if(problem.startsWith('End')){endBtn.setAttribute('aria-invalid','true');endBtn.setAttribute('aria-describedby',err.id);}else{endBtn.removeAttribute('aria-invalid');endBtn.removeAttribute('aria-describedby');}}
@@ -544,7 +560,13 @@
         return;
       }
       save();
+      if (editing) { event.preventDefault(); sendChanges(); }
     });
+    // Editing an assigned test saves straight back to Overview: there is nothing new to confirm.
+    function sendChanges() {
+      const first = data.sessions.filter((s) => s.opens).sort((a, b) => a.opens.localeCompare(b.opens))[0];
+      parent.postMessage({ type: 'cap-assigned', delivery: data, title: '', opens: first?.opens || '', due: first?.due || '' }, location.origin);
+    }
     let confirmNext = '';
     const confirmDialog = document.createElement('dialog');
     confirmDialog.className = 'dialog assign-b-confirm';
@@ -565,7 +587,7 @@
       data.accommodations = true;
       save();
       confirmDialog.close();
-      location.href = confirmNext;
+      if (editing) sendChanges(); else location.href = confirmNext;
     });
 
     update();

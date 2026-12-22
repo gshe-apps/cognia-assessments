@@ -2,10 +2,11 @@
    screens use the same component: a search, Grade and Subject filters, Recent and All classes, then Select class.
    The markup and classes match the Overview popover (ovg-pop), so it looks the same.
 
-   capClassPicker.button({cls, subject})                                      the closed selector, ready to place in a page
+   capClassPicker.button({cls, subject}, count)                               the closed selector, with an optional count badge
    capClassPicker.toggle({
      classes: [{grade: 6, subject: 'Mathematics', cls: 'Grade 6A', n: 24}],   the classes to choose from
      current: {cls: 'Grade 6A', subject: 'Mathematics'},
+     all: {cls: 'All classes', subject: '', n: 160},                          optional first row that clears the filter
      onUse: choice => {}                                                      choice is one entry of classes
    }, triggerButton) */
 (() => {
@@ -15,7 +16,7 @@
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const CHEV = svg('<path d="m6 9 6 6 6-6"/>');
   const short = s => s.replace('English Language Arts', 'English').replace('Natural Sciences & Technology', 'Science');
-  const pair = c => `<span class="ovg-pair"><span>${esc(c.cls)}</span><span>${esc(short(c.subject))}</span></span>`;
+  const pair = c => `<span class="ovg-pair"><span>${esc(c.cls)}</span>${c.subject ? `<span>${esc(short(c.subject))}</span>` : ''}</span>`;
   const key = c => c.cls + '|' + c.subject;
   const uniq = a => [...new Set(a)];
   let pop, opts, trigger, pick;
@@ -33,9 +34,9 @@
     const row = c => { const on = key(c) === key(pick); return `<li><button type="button" class="ovg-row text-body-base${on ? ' is-on' : ''}" data-ccp-pick="${esc(key(c))}" aria-current="${on}">${pair(c)}<span class="text-body-small text-muted-foreground">${c.n} learners</span><span class="ovg-tick" aria-hidden="true">${on ? svg('<path d="M20 6 9 17l-5-5"/>') : ''}</span></button></li>`; };
     const group = (title, list) => `<p class="ovg-group text-body-small font-semibold text-muted-foreground">${title}</p><ul class="ovg-list" role="list">${list.map(row).join('')}</ul>`;
     const rec = q ? [] : recent().filter(ok), all = opts.classes.filter(ok);
-    find('[data-ccp-lists]').innerHTML = (rec.length ? group('Recent', rec) + '<hr class="ovg-rule">' : '')
+    find('[data-ccp-lists]').innerHTML = (opts.all && !q && !g && !s ? `<ul class="ovg-list" role="list">${row(opts.all)}</ul>` : '') + (rec.length ? group('Recent', rec) + '<hr class="ovg-rule">' : '')
       + (all.length ? group(`All classes (${all.length})`, all) : '<p class="text-body-small text-muted-foreground ovg-none">No classes match your search.</p>');
-    find('[data-ccp-use]').disabled = !ok(pick);
+    find('[data-ccp-use]').disabled = pick !== opts.all && !ok(pick);
   }
 
   function close(focus) {
@@ -47,7 +48,7 @@
 
   function open(o, from) {
     opts = o; trigger = from;
-    pick = o.classes.find(c => key(c) === key(o.current)) || o.classes[0];
+    pick = o.classes.find(c => key(c) === key(o.current)) || o.all || o.classes[0];
     const options = (first, list) => `<option value="">${first}</option>` + list.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join('');
     pop = document.createElement('div');
     pop.className = 'popover ovg-pop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Choose a class');
@@ -58,7 +59,7 @@
     pop.addEventListener('change', render);
     pop.addEventListener('click', e => {
       const p = e.target.closest('[data-ccp-pick]');
-      if (p) { pick = opts.classes.find(c => key(c) === p.dataset.ccpPick); render(); [...pop.querySelectorAll('[data-ccp-pick]')].find(b => b.dataset.ccpPick === key(pick))?.focus(); return; }
+      if (p) { pick = opts.classes.find(c => key(c) === p.dataset.ccpPick) || opts.all; render(); [...pop.querySelectorAll('[data-ccp-pick]')].find(b => b.dataset.ccpPick === key(pick))?.focus(); return; }
       if (e.target.closest('[data-ccp-use]')) { const done = opts.onUse, c = pick; close(true); done?.(c); }
     });
     from.parentElement.append(pop);
@@ -79,7 +80,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && pop && !inFilter(e.target)) close(true); });
 
   window.capClassPicker = {
-    button: c => `<div class="ovg-switch-wrap"><button type="button" class="btn btn-ghost ovg-switch" aria-haspopup="dialog" aria-expanded="false" aria-label="Class: ${esc(c.cls)}, ${esc(c.subject)}" data-class-pick>${pair(c)}${CHEV}</button></div>`,
+    button: (c, count) => `<div class="ovg-switch-wrap"><button type="button" class="btn btn-ghost ovg-switch" aria-haspopup="dialog" aria-expanded="false" aria-label="Class: ${esc([c.cls, c.subject, count].filter(Boolean).join(', '))}" data-class-pick>${pair(c)}${count ? `<span class="badge badge-secondary ovg-active-count text-body-small font-semibold">${esc(count)}</span>` : ''}${CHEV}</button></div>`,
     toggle(o, from) { const was = pop && trigger === from; close(false); if (!was) open(o, from); }
   };
 })();

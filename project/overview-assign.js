@@ -49,9 +49,13 @@
   return true;
  };
 
- window.capOverviewAssign = ({title, trigger, stamp, form, roster, onDone, review, delivery}) => {
+ // review: true shows the test booklet first, 'only' stops there (the test is already assigned).
+ // edit: an assigned test, opened on one of its sessions (id), with each learner's progress when it has started.
+ window.capOverviewAssign = ({title, trigger, stamp, form, roster, onDone, review, delivery, edit}) => {
   if (!window.capOverviewPrepareAssign({stamp, form, roster})) { location.assign('CAP-T03-Assessments.dc.html'); return; }
   if (delivery?.sessions?.length) localStorage.setItem('cogniaDeliverySessions', JSON.stringify(delivery));
+  if (edit) { try { sessionStorage.setItem('capAssignProgressV1', JSON.stringify({at: stamp, sessions: edit.progress || {}})); } catch {} }
+  const setup = 'CAP-T08-AudienceDelivery.dc.html?roster=1' + (edit ? '&' + new URLSearchParams({edit: 1, session: edit.session || ''}) : '');
   let result = null;
   const d = document.createElement('dialog');
   // 21 Dec: in review mode the test booklet is the dialog itself (no card behind it); the close and Continue controls float on the backdrop.
@@ -60,8 +64,8 @@
   d.setAttribute('aria-labelledby', 'ov-assign-title');
   const NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
   d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title sr-only" id="ov-assign-title">${esc(review ? 'Review your test' : title)}</h2><button type="button" class="btn btn-inverse btn-icon dialog-close" aria-label="Close">${X}</button></div>
-   <iframe class="ov-assign-frame" data-cap-embed="${review ? 'booklet' : 'assign'}" title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details' : 'CAP-T08-AudienceDelivery.dc.html?roster=1'}"></iframe>
-   ${review ? `<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-next>Continue to assign${NEXT}</button></div>` : ''}`;
+   <iframe class="ov-assign-frame" data-cap-embed="${review ? 'booklet' : 'assign'}" title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details' : esc(setup)}"></iframe>
+   ${review && review !== 'only' ? `<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-next>Continue to assign${NEXT}</button></div>` : ''}`;
   const frame = d.querySelector('iframe');
   // Assign & Schedule in the dialog: the class replaces the test title, no back link (the dialog closes instead), and the
   // close button sits beside Continue. The frame takes the height of its page so the dialog hugs it.
@@ -72,6 +76,7 @@
     const h = doc.querySelector('.ctf-heading-title h1'), back = doc.querySelector('.ctf-heading-title > a.btn');
     if (h && h.textContent !== title) h.textContent = title;
     if (back && !back.hidden) back.hidden = true;
+    if (edit) doc.querySelectorAll('[data-ovj-next], a[href="CAP-T09-ConfirmAssignment.dc.html"]').forEach(b => { if (b.textContent.trim() !== 'Save changes') b.textContent = 'Save changes'; });
    }
    const acts = doc.querySelector('.ovj-head-actions, .ctf-heading > div:last-child');
    if (!booklet && acts && !acts.querySelector('[data-ov-x]')) {
@@ -98,7 +103,7 @@
    e.currentTarget.closest('.dialog-footer').remove();
    d.classList.replace('is-booklet', 'is-assign');
    d.querySelector('#ov-assign-title').textContent = title;
-   frame.setAttribute('data-cap-embed', 'assign'); frame.title = 'Assign & Schedule'; frame.style.blockSize = ''; frame.src = 'CAP-T08-AudienceDelivery.dc.html?roster=1';
+   frame.setAttribute('data-cap-embed', 'assign'); frame.title = 'Assign & Schedule'; frame.style.blockSize = ''; frame.src = setup;
   });
   const onMessage = e => {
    if (e.origin !== location.origin || e.source !== frame.contentWindow || e.data?.type !== 'cap-assigned') return;

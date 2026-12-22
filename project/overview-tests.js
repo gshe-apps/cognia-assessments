@@ -118,7 +118,7 @@
    K.card({kind: 'assignment', tone: 'blue', status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
     action: live ? [edit, {label: 'Watch live', attr: `data-ovt-watch="${esc(t.key)}" aria-haspopup="dialog"`}] : {...edit, icon: 'cal'}}),
    K.card({kind: 'results', tone: 'plain', status: live || far ? {text: 'Filling in'} : null, title: far ? `Average ${far.average}% so far` : live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
-    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.peek(live || far ? got : '', far?.missed)})
+    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.byTopic(far?.topics)})
   ].join('');
  }
 
@@ -147,13 +147,14 @@
   });
   return progress;
  }
- /* The topic learners lost most points on, for the sample tests: each one has at least two questions in the test. */
- const MISSED = {'area-volume-review': 'Volume of boxes', 'fractions-number-line': 'Common denominators', 'ratio-rate-reasoning': 'Unit rates', 'unit-rates-check': 'Unit rates', 'percent-ratio-problems': 'Percent changes', 'two-step-equations-context': 'Writing equations', 'solving-equations-practice': 'Two-step equations', 'math-readiness-check': 'Adding fractions', 'science-heat-energy': 'Heat transfer'};
+ /* Topics of the sample tests, the one with the fewest points first: each has at least two questions in the test. */
+ const TOPICS = {'ratio-rate-reasoning': ['Unit rates', 'Ratio tables', 'Equivalent ratios'], 'fractions-number-line': ['Common denominators', 'Adding fractions', 'Equivalent fractions'], 'math-readiness-check': ['Adding fractions', 'Ratios', 'Equivalent fractions'],
+  'unit-rates-check': ['Unit rates', 'Equivalent ratios'], 'percent-ratio-problems': ['Percent changes', 'Rates and ratios'], 'two-step-equations-context': ['Writing equations', 'Solving equations'], 'solving-equations-practice': ['Two-step equations', 'One-step equations'], 'science-heat-energy': ['Conductors', 'Heat transfer']};
  /* A sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */
  function summary(t, form, waiting) {
   const max = window.capOverviewCards.formStats(form).pts || 10, points = Object.values(progressOf(t, form, delivery(t, t.delivery))).flatMap(s => Object.values(s)).filter(p => p.points).map(p => p.points);
-  const scored = waiting == null ? points.length : t.submitted - waiting, lost = Math.round(.6 * points.filter(p => p < max).length);
-  return {submitted: t.submitted, learners: t.learners, scored, average: Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), missed: MISSED[form.id] && lost ? {topic: MISSED[form.id], lost, of: scored} : null};
+  const average = Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), names = TOPICS[form.id] || [], spread = names.length === 3 ? [-12, 2, 10] : [-8, 8];
+  return {submitted: t.submitted, learners: t.learners, scored: waiting == null ? points.length : t.submitted - waiting, average, topics: names.map((topic, i) => ({topic, pct: Math.min(100, average + spread[i])}))};
  }
  /* Halfway through the sessions: the average so far and how many learners it counts, from the first session that closed. */
  const soFar = (t, form) => { const r = t.sessions.some(s => s.state === 'done' && s.submitted) && summary(t, form); return r?.scored ? r : null; };
@@ -176,7 +177,8 @@
  /* after: a test the class already took, so the next one is another test. */
  const suggest = (g, after) => {
   const own = picks()[g.cls + '|' + g.subject]; if (own?.removed) return null;
-  if (after && (!own || own === after.title)) { const list = others(after); if (list.length) return list.find(f => f.id === 'ratio-rate-reasoning') || list[0]; }
+  const list = after ? others(after) : choices(g), long = list.find(f => f.id === 'ratio-rate-reasoning') || list.find(f => (f.questions || []).length > 3);
+  if (!own || own === after?.title) { if (long || (after && list.length)) return long || list[0]; }
   return window.capOverviewSuggested?.({title: own, grade: gradeOf(g.cls), subject: library(g.subject)});
  };
 

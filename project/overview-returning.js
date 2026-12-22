@@ -101,11 +101,10 @@
   let from = 0;
   sessions = sessions.map(s => { const rows = a.students.slice(from, from += s.learners); return {...s, submitted: rows.filter(x => x.status === 'sc' || x.status === 'aw').length}; });
   // Topics with one question say too little about a class, so they never count as the most missed one.
-  const scored = a.students.filter(x => x.status === 'sc'), topics = E.standardStats(a.students, a.form), several = topics.filter(x => x.questions > 1);
-  const low = (several.length ? several : topics).sort((x, y) => x.earned / x.possible - y.earned / y.possible)[0], topic = low.earned / low.possible >= .9 ? '' : TOPIC[low.code];
-  const lost = scored.filter(x => low.ids.some(i => (x.resp[i].score || 0) < a.form.qs[i].pts)).length, average = Math.round(100 * st.avg / a.form.max);
+  const name = x => TOPIC[x.code][0].toUpperCase() + TOPIC[x.code].slice(1), average = Math.round(100 * st.avg / a.form.max);
+  const all = E.standardStats(a.students, a.form).sort((x, y) => x.earned / x.possible - y.earned / y.possible), topics = all.filter(x => x.questions > 1), low = topics[0] || all[0], topic = low.earned / low.possible >= .9 ? '' : TOPIC[low.code];
   return {...t, title, sessions, href: E.resultsHref(t.cls, a.form.id, ''), form: a.form.id,
-   summary: st.pending ? null : {average, missed: topic ? {topic: topic[0].toUpperCase() + topic.slice(1), lost, of: st.scored} : null, submitted: st.submitted, learners: st.assigned, scored: st.scored},
+   summary: st.pending ? null : {average, topics: topics.slice(0, 3).map(x => ({topic: name(x), pct: Math.round(100 * x.earned / x.possible)})), submitted: st.submitted, learners: st.assigned, scored: st.scored},
    result: st.pending ? [`${st.scored} of ${st.submitted} scored`, 'Class results are filling in'] : [`Average ${average}%`, topic ? `Most missed: ${topic}` : 'Nothing stands out']};
  }
  function tests() {

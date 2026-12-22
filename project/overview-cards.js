@@ -20,11 +20,11 @@
  const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
  /* One card: label and status on top, content, one full-width action. tone: blue (look here first), tint or plain (white). */
- function card({kind, tone = 'tint', status, title, pair, line, note, body = '', action}) {
+ function card({kind, tone = 'tint', status, title, aside, pair, line, body = '', action}) {
   const [step, label] = LABEL[kind], blue = tone === 'blue';
   const surface = blue ? 'card-themed-solid' : tone === 'tint' ? 'card-themed' : '';
   const badge = status ? `<span class="badge ${blue ? 'badge-theme-light' : 'badge-secondary'}${status.dot ? ' badge-dot' : ''} ovg-status">${status.ok ? svg(I.check) : ''}${esc(status.text)}</span>` : '';
-  const head = title || pair ? `<div class="ovg-intro"><h3 class="text-body-base font-semibold ovg-title${pair ? ' ovg-pair' : ''}">${pair ? pair.map(x => `<span>${esc(x)}</span>`).join('') : esc(title)}</h3>${[line, note].filter(Boolean).map(l => `<p class="text-body-small text-muted-foreground">${esc(l)}</p>`).join('')}</div>` : '';
+  const head = title || pair ? `<div class="ovg-intro"><h3 class="text-body-base font-semibold ovg-title${pair ? ' ovg-pair' : ''}">${pair ? pair.map(x => `<span>${esc(x)}</span>`).join('') : esc(title)}</h3>${aside ? `<p class="text-body-small text-muted-foreground ovg-aside">${esc(aside)}</p>` : ''}${line ? `<p class="text-body-small text-muted-foreground">${esc(line)}</p>` : ''}</div>` : '';
   // Two actions share the row; on the blue card the last one is the main one. An iconOnly action is a small square.
   const button = (a, main) => { const cls = `btn ${blue && main ? 'btn-inverse' : 'btn-tinted'} btn-lg ovg-btn${a.iconOnly ? ' btn-icon' : ''}`, inner = `${a.icon ? svg(I[a.icon]) : ''}${a.iconOnly ? `<span class="sr-only">${esc(a.label)}</span>` : esc(a.label)}`;
    return a.href ? `<a class="${cls}" href="${esc(a.href)}" ${a.attr || ''}>${inner}</a>` : `<button type="button" class="${cls}" ${a.attr || ''}>${inner}</button>`; };
@@ -44,17 +44,14 @@
   const s = formStats(f);
   return `<ul class="ovg-stats text-body-base" role="list"><li>${svg(I.file)}${plural(s.n, 'item')}</li><li>${svg(I.clock)}${s.min} min</li><li>${svg(I.award)}${plural(s.pts, 'point')}</li></ul>`;
  }
- /* What Results will hold: outlines before the first submission, then who submitted and the topic where most learners lost
-    points: missed is {topic, lost, of}, or null when nothing stands out. Always a topic with several questions, never one. */
- const outline = '<span class="ov-start-peek-lines"><i></i><i></i></span>';
- const tile = (label, body) => `<div class="ov-start-peek-tile"><span class="text-body-small font-semibold ov-start-peek-label">${label}</span>${body}</div>`;
- const peek = (submitted, missed) => `<div class="ov-start-peek ovg-peek"${submitted ? '' : ' aria-hidden="true"'}>${tile('Submitted', submitted ? `<span class="text-heading">${esc(submitted)}</span>` : `<span class="ov-start-peek-sub"><span class="ov-start-peek-ring"></span>${outline}</span>`)}${tile('Most missed', missed === undefined ? outline
-  : `<span class="ovg-missed"><span class="text-body-base font-semibold">${esc(missed ? missed.topic : 'Nothing stands out')}</span>${missed ? `<span class="text-body-small text-muted-foreground">${missed.lost} of ${missed.of} lost points</span>` : ''}</span>`)}</div>`;
- /* Results of a finished test: r is {average, missed, submitted, learners, scored}. The same card and tiles as before
-    the first submission, now with the class's own numbers. last: the other cards already plan the next test. */
+ /* Points earned by topic, fewest first, so the topic to go over again is on top. topics: [{topic, pct}], outlines without it.
+    Only topics with several questions count, so a test with fewer than two of those has no chart. */
+ const byTopic = (topics, blue) => topics && topics.length < 2 ? '' : `<div class="ovg-topics"${topics ? '' : ' aria-hidden="true"'}><p class="text-body-small font-semibold">Points earned by topic</p>${topics
+  ? `<ul role="list">${topics.map(({topic, pct}, i) => `<li class="text-body-small${i ? '' : ' font-semibold'}"><span>${esc(topic)}</span>${bar(pct, blue, topic)}<span>${pct}%</span></li>`).join('')}</ul>` : '<ul role="list">' + '<li><i></i><i></i></li>'.repeat(3) + '</ul>'}</div>`;
+ /* Results of a test: r is {average, topics, submitted, learners, scored}. last: the other cards already plan the next test. */
  const resultsCard = (t, r, {tone = 'plain', attr, last}) => { const ready = r.scored === r.submitted;
-  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: `Average ${r.average}%${ready ? '' : ' so far'}`, line: last ? `Last test: ${t.title}, ${t.cls.replace('Grade ', '')}` : `${t.title}, ${t.cls}`, note: ready ? '' : `Based on ${r.scored} of ${r.submitted} submitted tests.`,
-   body: peek(`${r.submitted} of ${r.learners}`, r.missed), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
+  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: `Average ${r.average}%${ready ? '' : ' so far'}`, aside: ready ? `${r.submitted} of ${r.learners} submitted` : `${r.scored} of ${r.submitted} scored`,
+   line: last ? `Last test: ${t.title}, ${t.cls.replace('Grade ', '')}` : `${t.title}, ${t.cls}`, body: byTopic(r.topics, tone === 'blue'), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
  /* The Test card's two actions: a trash icon to drop the test, and Preview. */
  const testActions = (label, dropAttr, previewAttr) => [{icon: 'trash', iconOnly: true, label, attr: dropAttr}, {icon: 'eye', label: 'Preview test', attr: previewAttr + ' aria-haspopup="dialog"'}];
  /* The Test card after its test was removed: other library tests to pick from. */
@@ -71,7 +68,7 @@
    !form ? pickCard(x) : card({kind: 'test', status: x.picked ? null : {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: testActions('Remove test', drop(cls, x.subject), attrs.preview)}),
    !form ? card({kind: 'assignment', pair: who, body: quiet('cal', 'Nothing to schedule yet', 'Pick a test first, then set its days and times.')})
     : card({kind: 'assignment', tone: 'blue', pair: who, body: quiet('cal', 'No sessions yet', `Pick days and times for ${form.title}.`), action: {icon: 'cal', label: 'Schedule this test', attr: attrs.assign + ' aria-haspopup="dialog"'}}),
-   x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: peek()})];
+   x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: byTopic()})];
   const {submitted} = x, missing = n - submitted;
   return [
    card({kind: 'test', title: x.title, line: `${cls} ${x.subject}`, body: testStats(form), action: {icon: 'eye', label: 'Preview test', attr: attrs.preview + ' aria-haspopup="dialog"'}}),
@@ -80,5 +77,5 @@
     action: missing ? {icon: 'cal', label: 'Assign new session', attr: 'data-ov-assign-missing aria-haspopup="dialog"'} : null}),
    x.latest];
  }
- window.capOverviewCards = {STAGES, card, quiet, segments, peek, resultsCard, testActions, testStats, formStats, classCards, plural};
+ window.capOverviewCards = {STAGES, card, quiet, segments, byTopic, resultsCard, testActions, testStats, formStats, classCards, plural};
 })();

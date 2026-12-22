@@ -63,6 +63,18 @@
    ],
   },
   {
+   id:'ratio-rate-reasoning', title:'Ratio and rate reasoning', classLabel:params.get('class') || 'Grade 6A', totalItems:6, icon:'scale', overview:true,
+   itemLabel:'Explain equivalent ratios',
+   prompt:'A learner says 3:4 and 6:7 are equivalent because you add 3 to both numbers. Is he right? Explain.',
+   guide:'He is not right. Equivalent ratios multiply both numbers by the same amount, so 3:4 is equivalent to 6:8.',
+   reasoning:'Explain that both numbers are multiplied, not added to.', accuracy:'Show a correct equivalent ratio, such as 6:8.',
+   responses:[
+    responseFor('03', 'No. You have to times both numbers by the same thing. 3:4 times 2 is 6:8, not 6:7.'),
+    responseFor('04', 'Yes, because he did the same thing to both sides.'),
+    responseFor('05', 'No, you must multiply and not add.'),
+   ],
+  },
+  {
    id:'percent-ratio-problems', title:'Percent and ratio problems', classLabel:params.get('class') || 'Grade 7A', totalItems:4, icon:'divide', overview:true,
    itemLabel:'Explain a percent change',
    prompt:'A learner says a 50% increase followed by a 50% decrease returns to the starting price. Is she right? Explain.',

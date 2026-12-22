@@ -10,6 +10,7 @@
  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const I = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>'
  };
@@ -37,23 +38,23 @@
   const n = days(c.today, s.date);
   return n === 0 ? `Starts at ${hm(s.start)}` : n === 1 ? 'Starts tomorrow' : n < 7 ? `Starts ${part(s.date, {weekday: 'long'})}` : n < 14 ? 'Starts next week' : `Starts in ${Math.round(n / 7)} weeks`;
  }
- const status = (t, c) => t.state === 'live' ? ['Live now', learners(t.learners), true]
+ const status = (t, c) => t.state === 'live' ? ['Live now', `${t.submitted} of ${t.learners} submitted`, true]
   : t.state === 'next' ? [t.sessions.some(s => s.state === 'done') ? `Next session ${days(c.today, t.next.date) === 0 ? 'today' : part(t.next.date, {weekday: 'short'}) + ' ' + D(t.next.date).getDate()}` : starts(t.next, c), learners(t.learners)]
   : t.result || [`${t.submitted} of ${t.learners} submitted`, 'Results are coming in'];
 
- /* One session as a block: name and learners, then its date and time. Past three, the last block stands for the rest. */
+ /* One session as a block, always the same size so a test with one session and a test with seven read the same way: its
+    day, then its time and learners. Up to seven fit on a line; past that, the last block stands for the rest. */
+ const FIT = 7, fit = list => list.length > FIT ? [...list.slice(0, FIT - 1).map(s => [s]), list.slice(FIT - 1)] : list.map(s => [s]);
  function block(t, list, c) {
-  const s = list.find(x => x.state === 'live') || list[0], many = list.length > 1, last = list.at(-1);
-  const name = many ? `Sessions ${list[0].n} to ${last.n}` : /^Session \d+$/.test(s.name || '') || !s.name ? `Session ${s.n}` : s.name;
-  const live = s.state === 'live', n = sum(list, 'learners'), count = live ? `${s.submitted || 0} of ${s.learners}` : n;
-  const when = many ? `${list[0].date.slice(0, 7) === last.date.slice(0, 7) ? D(list[0].date).getDate() : D(list[0].date).getDate() + ' ' + part(list[0].date, {month: 'short'})} to ${D(last.date).getDate()} ${part(last.date, {month: 'short'})}` : `${s.date === c.today ? 'Today' : day(s.date)}, ${hm(s.start)}`;
-  const label = `${t.title}, ${name}, ${when}, ${live ? count + ' submitted, live now' : list.every(x => x.state === 'done') ? sum(list, 'submitted') + ' of ' + n + ' submitted' : learners(n)}`;
-  return `<li><button type="button" class="card ${live ? 'card-themed-solid ' : ''}ovt-session" data-ovt-session="${esc(s.id)}" data-ovt-test="${esc(t.key)}" aria-label="${esc(label)}"><span class="ovt-session-top text-body-small text-muted-foreground"><span>${esc(name)}</span><span class="ovt-count">${svg(I.users)}${count}</span></span><span class="text-body-small font-semibold">${when}</span></button></li>`;
+  const s = list[0], many = list.length > 1, live = s.state === 'live', done = list.every(x => x.state === 'done'), n = sum(list, 'learners'), got = `${sum(list, 'submitted')} of ${n}`;
+  const when = s.date === c.today ? 'Today' : s.date.slice(0, 7) === c.today.slice(0, 7) ? `${part(s.date, {weekday: 'short'})} ${D(s.date).getDate()}` : day(s.date);
+  const label = `${t.title}, ${many ? `sessions ${s.n} to ${list.at(-1).n}` : 'session ' + s.n}, ${many ? 'from ' : ''}${day(s.date)}, ${hm(s.start)}, ${live ? got + ' submitted, live now' : done ? 'done, ' + got + ' submitted' : learners(n)}`;
+  return `<li><button type="button" class="card ${live ? 'card-themed-solid ' : ''}ovt-session${done ? ' is-done' : ''}" data-ovt-session="${esc(s.id)}" data-ovt-test="${esc(t.key)}" aria-label="${esc(label)}"><span class="text-body-small font-semibold">${many ? `${list.length} more` : when}</span><span class="ovt-session-foot text-body-small text-muted-foreground">${live || many ? '' : `<span>${hm(s.start)}</span>`}<span class="ovt-count">${svg(done ? I.check : I.users)}${live ? got : done ? sum(list, 'submitted') : n}</span></span></button></li>`;
  }
  function row(t, c) {
-  const [title, line, live] = status(t, c), s = t.sessions, shown = s.length > 3 ? [[s[0]], [s[1]], s.slice(2)] : s.map(x => [x]);
+  const [title, line, live] = status(t, c);
   return `<li class="card ovt-row" data-state="${t.state}"><div class="ovt-name"><h3 class="text-body-base font-semibold">${esc(t.title)}</h3><p class="text-body-small text-muted-foreground">${esc(t.cls)} ${esc(t.subject)}</p></div>
-   <ul class="ovt-sessions" role="list" aria-label="Sessions">${shown.map(l => block(t, l, c)).join('')}</ul>
+   <ul class="ovt-sessions" role="list" aria-label="Sessions">${fit(t.sessions).map(l => block(t, l, c)).join('')}</ul>
    <div class="ovt-status"><p class="text-body-small font-semibold${live ? ' ovt-live' : ''}">${esc(title)}</p><p class="text-body-small text-muted-foreground">${esc(line)}</p></div>
    <button type="button" class="btn btn-ghost btn-icon ovt-open" data-ovt-open="${esc(t.key)}" aria-label="${esc(t.state === 'done' ? 'Open results for' : t.state === 'live' ? 'Watch' : 'Review')} ${esc(t.title)}, ${esc(t.cls)}">${svg(I.right)}</button></li>`;
  }
@@ -99,17 +100,19 @@
 
  /* The three cards for one assigned test: the live one, or the class picked beside the heading. */
  function cards(t, form, c) {
-  const K = window.capOverviewCards, live = t.live, n = t.sessions.length, last = t.sessions.at(-1), got = `${t.submitted} of ${t.learners}`;
-  const segs = t.sessions.slice(0, 3).map((s, i) => { const rest = i === 2 && n > 3 ? t.sessions.slice(2) : [s];
-   return {pct: s.state === 'done' ? 100 : s.state === 'live' ? Math.round(100 * (s.submitted || 0) / Math.max(1, s.learners)) : 0, title: rest.length > 1 ? `${rest.length} more` : s.date === c.today ? 'Today' : day(s.date), line: s.state === 'next' ? learners(sum(rest, 'learners')) : `${sum(rest, 'submitted')} of ${sum(rest, 'learners')}`}; });
+  const K = window.capOverviewCards, live = t.live, n = t.sessions.length, last = t.sessions.at(-1), got = `${t.submitted} of ${t.learners}`, far = soFar(t, form);
+  // Past three sessions a bar is too narrow for learner counts, so it only names the day; the list underneath has the rest.
+  const segs = fit(t.sessions).map(([s, ...more]) => ({pct: s.state === 'done' ? 100 : s.state === 'live' ? Math.round(100 * (s.submitted || 0) / Math.max(1, s.learners)) : 0,
+   ...(more.length ? {title: '+' + (more.length + 1), line: 'more'} : n > 3 ? {title: part(s.date, {weekday: 'short'}), line: D(s.date).getDate()}
+    : {title: s.date === c.today ? 'Today' : day(s.date), line: s.state === 'next' ? learners(s.learners) : `${s.submitted} of ${s.learners}`})}));
   const edit = {label: 'Edit sessions', attr: `data-ovt-session="${esc((live || t.next || last).id)}" data-ovt-test="${esc(t.key)}" aria-haspopup="dialog"`};
   const where = `${n === 1 ? '1 session' : n + ' sessions'} for ${t.cls}`;
   return [
    K.card({kind: 'test', title: t.title, line: `${t.cls} ${t.subject}`, body: K.testStats(form), action: K.testActions('Cancel test', `data-ovt-cancel-test="${esc(t.key)}" aria-haspopup="dialog"`, `data-ovt-preview="${esc(t.key)}"`)}),
-   K.card({kind: 'assignment', tone: 'blue', status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
+   K.card({kind: 'assignment', tone: 'blue', join: true, status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
     action: live ? [edit, {label: 'Watch live', attr: `data-ovt-watch="${esc(t.key)}" aria-haspopup="dialog"`}] : {...edit, icon: 'cal'}}),
-   K.card({kind: 'results', tone: 'plain', status: live ? {text: 'Filling in'} : null, title: live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
-    line: live ? last.state === 'live' ? 'Class results open when this session closes.' : `Class results open after ${day(last.date)}.` : 'They appear here as learners submit.', body: K.peek(live ? got : '')})
+   K.card({kind: 'results', tone: 'plain', status: live || far ? {text: 'Filling in'} : null, title: far ? `Average ${far.average}% so far` : live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
+    line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.peek(live || far ? got : '', far?.bins)})
   ].join('');
  }
 
@@ -130,9 +133,9 @@
   const stats = window.capOverviewCards.formStats(form), max = stats.pts || 10, progress = {};
   t.sessions.forEach((s, k) => {
    if (s.state === 'next') return;
-   const ids = made.sessions[k].recipients, missing = Math.max(0, ids.length - (s.submitted || 0)), waiting = stats.written ? Math.min(2, ids.length - missing) : 0;
+   const ids = made.sessions[k].recipients, missing = Math.max(0, ids.length - (s.submitted || 0)), waiting = stats.written ? Math.min(2, Math.floor((ids.length - missing) / 4)) : 0;
    progress[s.id] = Object.fromEntries(ids.map((id, i) => {
-    const points = Math.max(1, max - (i * 5) % Math.ceil(max / 2 + 1));
+    const points = Math.max(1, max - (i + 3 * k) * 2 % Math.ceil(max / 2 + 1));
     return [id, i < missing ? {state: 'ns', text: 'Not submitted'} : i < missing + waiting ? {state: 'score', text: 'To score'} : {state: 'done', points, text: `${points} of ${max} points`}];
    }));
   });
@@ -140,11 +143,13 @@
  }
  /* Points in six groups, fewest first, for the Results card. */
  const bins = (points, max) => points.reduce((l, p) => { l[Math.min(5, Math.floor(6 * p / max))]++; return l; }, [0, 0, 0, 0, 0, 0]);
- /* A finished sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */
+ /* A sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */
  function summary(t, form, waiting) {
   const max = window.capOverviewCards.formStats(form).pts || 10, points = Object.values(progressOf(t, form, delivery(t, t.delivery))).flatMap(s => Object.values(s)).filter(p => p.points).map(p => p.points);
-  return {submitted: t.submitted, learners: t.learners, scored: t.submitted - waiting, average: Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), bins: bins(points, max)};
+  return {submitted: t.submitted, learners: t.learners, scored: waiting == null ? points.length : t.submitted - waiting, average: Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), bins: bins(points, max)};
  }
+ /* Halfway through the sessions: the average so far and how many learners it counts, from the first session that closed. */
+ const soFar = (t, form) => { const r = t.sessions.some(s => s.state === 'done' && s.submitted) && summary(t, form); return r?.scored ? r : null; };
 
  /* The test suggested for a class: the educator's own pick, or the first library test for its grade and subject. */
  const PICKS = 'capOverviewSuggestedV1', library = s => s.replace('English Language Arts', 'English').replace('Natural Sciences & Technology', 'Science');
@@ -152,9 +157,18 @@
  const gradeOf = cls => cls.match(/\d+/)[0];
  const choices = t => [...(window.cogniaAssessmentForms || []), ...(window.cogniaAssessmentTemplates || [])].filter(f => String(f.grade) === gradeOf(t.cls) && f.subject === library(t.subject));
  const others = t => choices(t).filter(f => f.title !== t.title).slice(0, 5);
+ /* Keep what the educator picked for a class, a title or {removed: title}. Returns a function that puts it back. */
+ function setPick(g, v) {
+  const before = sessionStorage.getItem(PICKS) || '{}', write = s => { try { sessionStorage.setItem(PICKS, s); } catch {} };
+  write(JSON.stringify({...picks(), [g.cls + '|' + g.subject]: v})); return () => write(before);
+ }
+ const removed = g => picks()[g.cls + '|' + g.subject]?.removed || '', picked = g => typeof picks()[g.cls + '|' + g.subject] === 'string';
+ /* Tests to pick from after a removal: not the removed one, and none the class already has. */
+ const plain = title => title.toLowerCase().replace(/\b(a|an|the) /g, '');
+ const options = (g, tests = []) => choices(g).filter(f => f.title !== removed(g) && !tests.some(t => t.cls === g.cls && plain(t.title) === plain(f.title))).slice(0, 3);
  /* after: a test the class already took, so the next one is another test. */
  const suggest = (g, after) => {
-  const own = picks()[g.cls + '|' + g.subject];
+  const own = picks()[g.cls + '|' + g.subject]; if (own?.removed) return null;
   if (after && (!own || own === after.title)) { const list = others(after); if (list.length) return list.find(f => f.id === 'ratio-rate-reasoning') || list[0]; }
   return window.capOverviewSuggested?.({title: own, grade: gradeOf(g.cls), subject: library(g.subject)});
  };
@@ -167,13 +181,11 @@
   (document.querySelector('.theme-assessments') || document.body).append(d); d.showModal(); return d;
  }
  const head = (title, line) => `<div class="dialog-header"><h2 class="dialog-title" id="ovt-dialog-title">${esc(title)}</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close">${svg(X)}</button><p class="dialog-description">${esc(line)}</p></div>`;
- /* Drop a suggested test: the next library test for the class takes its place. */
- function nextSuggestion(t, x) {
-  const list = choices(t), next = list[(list.findIndex(f => f.title === t.title) + 1) % list.length], before = sessionStorage.getItem(PICKS) || '{}';
-  const set = v => { try { sessionStorage.setItem(PICKS, v); } catch {} x.refresh(); };
-  if (!next || next.title === t.title) return toast(`The Item Library has no other ${t.cls} ${t.subject} test yet.`);
-  set(JSON.stringify({...picks(), [t.cls + '|' + t.subject]: next.title}));
-  toast(`${t.title} is removed. ${next.title} is suggested instead.`, () => set(before));
+ const focusOn = selector => [...document.querySelectorAll(selector)].find(b => b.offsetParent)?.focus({preventScroll: true});
+ /* Remove a suggested test: the Test card then lists other tests, and the Assignment card waits for the pick. */
+ function removeSuggestion(t, x) {
+  const undo = setPick(t, {removed: t.title}); x.refresh(); focusOn('[data-ovt-pick]');
+  toast(`${t.title} is removed.`, () => { undo(); x.refresh(); });
  }
  /* Another test in the same sessions, opened from the preview of an assigned test. */
  function changeTest(trigger, t, x) {
@@ -196,7 +208,7 @@
    <div class="dialog-footer"><button type="button" class="btn btn-outline btn-lg" data-ovt-keep>Keep test</button><button type="button" class="btn btn-destructive btn-lg" data-ovt-confirm>Cancel test</button></div>`);
   d.addEventListener('click', e => {
    if (e.target.closest('[data-ovt-keep]')) d.close();
-   if (e.target.closest('[data-ovt-confirm]')) { d.close(); toast(`${t.title} is cancelled for ${t.cls}.`, x.onChange(t, kept.length ? {sessions: kept} : null)); }
+   if (e.target.closest('[data-ovt-confirm]')) { d.close(); const unpick = setPick(t, {removed: t.title}), undo = x.onChange(t, kept.length ? {sessions: kept} : null); toast(`${t.title} is cancelled for ${t.cls}.`, () => { unpick(); undo(); }); }
   });
  }
  /* A short confirmation, with Undo when something changed. */
@@ -222,10 +234,11 @@
  /* What a click on a card, a row, a session block or a calendar entry opens. x: {tests, c, formOf, onSave, plan, results,
     onChange(test, change) with change null to remove the test; it returns a function that undoes it, refresh}. */
  function act(e, x) {
-  const b = e.target.closest('[data-ovt-session], [data-ovt-open], [data-ovt-watch], [data-ovt-preview], [data-ovt-plan], [data-ovt-cancel-test], [data-ovt-suggest]'); if (!b) return false;
+  const b = e.target.closest('[data-ovt-session], [data-ovt-open], [data-ovt-watch], [data-ovt-preview], [data-ovt-plan], [data-ovt-cancel-test], [data-ovt-suggest], [data-ovt-pick]'); if (!b) return false;
   const d = b.dataset, t = x.tests.find(y => y.key === (d.ovtTest || d.ovtOpen || d.ovtWatch || d.ovtPreview || d.ovtCancelTest));
   if ('ovtPlan' in d) x.plan(b);
-  else if (d.ovtSuggest) { const [cls, subject] = d.ovtSuggest.split('|'); nextSuggestion({cls, subject, title: b.closest('.ovg-card').querySelector('h3').textContent}, x); }
+  else if (d.ovtSuggest) { const [cls, subject] = d.ovtSuggest.split('|'); removeSuggestion({cls, subject, title: b.closest('.ovg-card').querySelector('h3').textContent}, x); }
+  else if (d.ovtPick) { const [cls, subject, title] = d.ovtPick.split('|'); setPick({cls, subject}, title); x.refresh(); focusOn('[data-ov-card="test"] .ovg-actions .btn:last-child'); }
   else if (!t) return false;
   else if (d.ovtCancelTest) cancelTest(b, t, x);
   else if (d.ovtPreview || (d.ovtOpen && t.state === 'next')) {
@@ -245,7 +258,7 @@
   if (v) { try { sessionStorage.setItem(VIEW, v.dataset.ovtView); } catch {} week = null; }
   else week = D(w.dataset.ovtWeek);
   window.dispatchEvent(new Event('capoverviewtests'));
-  [...document.querySelectorAll(v ? `[data-ovt-view="${v.dataset.ovtView}"]` : `[data-ovt-step="${w.dataset.ovtStep}"]`)].find(b => b.offsetParent)?.focus({preventScroll: true});
+  focusOn(v ? `[data-ovt-view="${v.dataset.ovtView}"]` : `[data-ovt-step="${w.dataset.ovtStep}"]`);
  });
- window.capOverviewTests = {prepare: (list, c) => list.map(t => prepare(t, c)).sort(order), section, cards, act, delivery, sessionsFrom, suggest, summary};
+ window.capOverviewTests = {prepare: (list, c) => list.map(t => prepare(t, c)).sort(order), section, cards, act, delivery, sessionsFrom, suggest, picked, removed, options, summary};
 })();

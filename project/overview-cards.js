@@ -21,8 +21,9 @@
  const LABEL = {test: [I.book, 'Test'], assignment: [I.users, 'Assignment'], results: [I.chart, 'Results']};
  const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
- /* One card: label and status on top, content, one full-width action. tone: blue (look here first), tint or plain (white). */
- function card({kind, tone = 'tint', status, title, pair, line, note, body = '', action}) {
+ /* One card: label and status on top, content, one full-width action. tone: blue (look here first), tint or plain (white).
+    join: this card continues the one before it, the Assignment of that very test. The two touch, with an arrow between. */
+ function card({kind, tone = 'tint', status, title, pair, line, note, body = '', action, join}) {
   const [icon, label] = LABEL[kind], blue = tone === 'blue';
   const surface = blue ? 'card-themed-solid' : tone === 'tint' ? 'card-themed' : '';
   const badge = status ? `<span class="badge ${blue ? 'badge-theme-light' : 'badge-secondary'}${status.dot ? ' badge-dot' : ''} ovg-status">${status.ok ? svg(I.check) : ''}${esc(status.text)}</span>` : '';
@@ -31,7 +32,7 @@
   const button = (a, main) => { const cls = `btn ${blue && main ? 'btn-inverse' : 'btn-tinted'} btn-lg ovg-btn${a.iconOnly ? ' btn-icon' : ''}`, inner = `${a.icon ? svg(I[a.icon]) : ''}${a.iconOnly ? `<span class="sr-only">${esc(a.label)}</span>` : esc(a.label)}`;
    return a.href ? `<a class="${cls}" href="${esc(a.href)}" ${a.attr || ''}>${inner}</a>` : `<button type="button" class="${cls}" ${a.attr || ''}>${inner}</button>`; };
   const act = !action ? '' : Array.isArray(action) ? `<div class="ovg-actions${action[0].iconOnly ? ' has-icon' : ''}">${action.map((a, i) => button(a, i === action.length - 1)).join('')}</div>` : button(action, true);
-  return `<li class="card ${surface} ovg-card" data-ov-card="${kind}"><div class="card-content ovg-body"><p class="ovg-label text-body-small font-semibold">${svg(icon)}${label}${badge}</p>${head}${body}${act}</div></li>`;
+  return `<li class="card ${surface} ovg-card${join ? ' ovg-joined' : ''}" data-ov-card="${kind}">${join ? `<span class="ovg-join" aria-hidden="true">${svg(I.arrow)}</span>` : ''}<div class="card-content ovg-body"><p class="ovg-label text-body-small font-semibold">${svg(icon)}${label}${badge}</p>${head}${body}${act}</div></li>`;
  }
  const facts = list => `<div class="ovg-facts">${list.map(([v, l]) => `<p><span class="text-heading">${esc(v)}</span><span class="text-body-small text-muted-foreground">${esc(l)}</span></p>`).join('')}</div>`;
  const bar = (pct, blue, label) => `<div class="progress ${blue ? 'progress-inverse' : 'progress-accent'}" role="progressbar" aria-label="${esc(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" style="--value: ${pct}%"><div class="progress-indicator"></div></div>`;
@@ -52,22 +53,28 @@
  /* Results of a finished test: r is {average, missed, submitted, learners, scored, bins}. The same card and tiles as before
     the first submission, now with the class's own numbers. */
  const resultsCard = (t, r, {tone = 'plain', attr}) => { const ready = r.scored === r.submitted;
-  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: ready ? `Average ${r.average}%` : `${r.scored} of ${r.submitted} scored`, line: `${t.title}, ${t.cls}`, note: ready ? r.missed : 'The class average opens when everything is scored.',
+  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: `Average ${r.average}%${ready ? '' : ' so far'}`, line: `${t.title}, ${t.cls}`, note: ready ? r.missed : `Based on ${r.scored} of ${r.submitted} submitted tests.`,
    body: peek(`${r.submitted} of ${r.learners}`, r.bins), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
  /* The Test card's two actions: a trash icon to drop the test, and Preview. */
  const testActions = (label, dropAttr, previewAttr) => [{icon: 'trash', iconOnly: true, label, attr: dropAttr}, {icon: 'eye', label: 'Preview test', attr: previewAttr + ' aria-haspopup="dialog"'}];
+ /* The Test card after its test was removed: other library tests to pick from. */
+ const pickCard = x => card({kind: 'test', title: `Pick a test for ${x.cls} ${x.subject}`,
+  body: x.options?.length ? `<ul class="ovg-picks" role="list">${x.options.map(f => `<li><button type="button" class="btn btn-inverse ovg-pick" data-ovt-pick="${esc([x.cls, x.subject, f.title].join('|'))}"><span>${esc(f.title)}</span><span class="text-body-small text-muted-foreground">${plural(formStats(f).n, 'item')}</span></button></li>`).join('')}</ul>`
+   : quiet('book', 'No other tests yet', `The Item Library has no other test for ${x.cls} ${x.subject}.`),
+  action: {label: 'Browse Item Library', href: 'CAP-T21-AssessmentLibrary.dc.html'}});
  const drop = (cls, subject) => `data-ovt-suggest="${esc(cls + '|' + subject)}"`;
 
  /* The cards when no session is running. first: plan a test for a class. closed: its last session ended. */
  function classCards(x) {
   const {stage, cls, n, form} = x, who = [cls, plural(n, 'learner')], attrs = {preview: 'data-ov-preview', assign: 'data-ov-assign', ...x.attrs};
   if (stage === 'first') return [
-   card({kind: 'test', status: {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: testActions('Suggest another test', drop(cls, x.subject), attrs.preview)}),
-   card({kind: 'assignment', tone: 'blue', pair: who, body: quiet('cal', 'No sessions yet', `Pick a day and time for ${cls}.`), action: {icon: 'cal', label: 'Schedule assignment', attr: attrs.assign + ' aria-haspopup="dialog"'}}),
+   !form ? pickCard(x) : card({kind: 'test', status: x.picked ? null : {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: testActions('Remove test', drop(cls, x.subject), attrs.preview)}),
+   !form ? card({kind: 'assignment', join: true, pair: who, body: quiet('cal', 'Nothing to schedule yet', 'Pick a test first, then set its days and times.')})
+    : card({kind: 'assignment', tone: 'blue', join: true, pair: who, body: quiet('cal', 'No sessions yet', `Pick days and times for ${form.title}.`), action: {icon: 'cal', label: 'Schedule this test', attr: attrs.assign + ' aria-haspopup="dialog"'}}),
    x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: peek()})];
   const {next, submitted} = x, missing = n - submitted;
   return [
-   card({kind: 'test', status: {text: 'Up next'}, title: next.title, line: `For ${cls} ${x.subject}`, body: testStats(next), action: testActions('Suggest another test', drop(cls, x.subject), 'data-ov-preview-next')}),
+   !next ? pickCard(x) : card({kind: 'test', status: {text: 'Up next'}, title: next.title, line: `For ${cls} ${x.subject}`, body: testStats(next), action: testActions('Remove test', drop(cls, x.subject), 'data-ov-preview-next')}),
    card({kind: 'assignment', status: {text: 'Closed'}, title: x.title, line: `${cls} ${x.subject}`,
     body: facts([[`${submitted} of ${n}`, 'submitted'], ...(missing ? [[missing, 'not submitted']] : [])]) + bar(Math.round(100 * submitted / n), false, `${submitted} of ${n} learners submitted`),
     action: missing ? {icon: 'cal', label: 'Assign new session', attr: 'data-ov-assign-missing aria-haspopup="dialog"'} : null}),

@@ -116,15 +116,16 @@
  function renderOvx(host) {
   const K = window.capOverviewCards, O = window.capOverviewTests; if (!window.capEvidence || !K || !O) return;
   const c = clock(), pick = filter(), all = tests(), mine = pick === ALL ? all : all.filter(t => nameOf(t) === pick), none = without(all).filter(g => pick === ALL || nameOf(g) === pick);
-  const focus = mine.find(t => t.state === 'live') || (pick === ALL ? null : mine.find(t => t.state === 'next')), g = none[0] || groups()[0], latest = mine.find(t => t.summary);
-  const cards = focus ? O.cards(focus, formOf(focus), c) : K.classCards({stage: 'first', next: true, cls: g.cls, subject: g.subject, n: size(g), form: formOf(g), latest: latest && K.resultsCard(latest, latest.summary, {attr: `data-ovt-open="${latest.key}"`}), attrs: {assign: 'data-ovx-plan="assign"', preview: 'data-ovx-plan="preview"'}}).join('');
+  const focus = mine.find(t => t.state === 'live') || (pick === ALL ? null : mine.find(t => t.state === 'next')), g = none.find(O.removed) || none[0] || groups()[0], latest = mine.find(t => t.summary);
+  const cards = focus ? O.cards(focus, formOf(focus), c) : K.classCards({stage: 'first', next: true, cls: g.cls, subject: g.subject, n: size(g), form: formOf(g), picked: O.picked(g), options: O.options(g, all), latest: latest && K.resultsCard(latest, latest.summary, {attr: `data-ovt-open="${latest.key}"`}), attrs: {assign: 'data-ovx-plan="assign"', preview: 'data-ovx-plan="preview"'}}).join('');
   const active = all.filter(t => t.state !== 'done').length;
   host.innerHTML = `<div class="ovr"><div class="ov-start-head ovg-head"><h2 class="text-body-base font-semibold">Your classes</h2><span class="ovg-divider" aria-hidden="true"></span>${window.capClassPicker.button(groups().find(g => nameOf(g) === pick) || {cls: ALL, subject: ''}, active ? active + ' active' : '')}</div>
    <ol class="ov-start-steps ovg-steps">${cards}</ol>${O.section(mine, {...c, none: focus || pick === ALL ? none : []})}</div>`;
  }
  /* Plan a test for a class without one: the booklet first, then its sessions. It joins the shared schedule. */
  function planNext(trigger, review = true) {
-  const pick = filter(), g = without(tests()).find(x => pick === ALL || nameOf(x) === pick) || groups()[0], f = formOf(g), learners = window.capOverviewRoster?.(g.cls, size(g)) || [], id = 'added-' + Date.now();
+  const O = window.capOverviewTests, pick = filter(), all = tests(), none = without(all).filter(x => pick === ALL || nameOf(x) === pick), g = none.find(O.removed) || none[0] || groups()[0];
+  const f = formOf(g) || O.options(g, all)[0] || window.capOverviewSuggested({grade: g.cls.match(/\d+/)[0], subject: g.subject}), learners = window.capOverviewRoster?.(g.cls, size(g)) || [], id = 'added-' + Date.now();
   window.capOverviewAssign?.({trigger, review, title: 'Assign to ' + g.cls, stamp: 'overview-next:' + nameOf(g), form: {title: f.title, grade: f.grade, subject: f.subject}, roster: {cls: g.cls, learners},
    onDone: r => { window.capClassSchedule.saveTest(id, {added: true, id, title: f.title, ...g, learners: learners.length, items: (f.questions || []).length, standard: f.standard || '', sessions: window.capOverviewTests.sessionsFrom(r.delivery)}); apply(); }});
  }

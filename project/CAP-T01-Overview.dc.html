@@ -700,9 +700,9 @@ class Component extends DCLogic {
     if(stage==='first')return [];
     const [key,a]=Object.entries(assignments).at(-1)||[],sample={grade:6,subject:'Mathematics',cls:'Grade 6A'},f=a?formOf(a):window.capOverviewSuggested(sample);
     const t=asTest(key||classKey(sample),a||{title:f.title,cls:sample.cls,subject:sample.subject,learners:24,items:(f.questions||[]).length,standard:f.standard}),c=clock(),day=n=>{const d=new Date();for(let i=Math.abs(n);i;){d.setDate(d.getDate()+Math.sign(n));if(d.getDay()%6)i--}return local(d.getTime()).slice(0,10)};
-    if(!t.sessions.length)t.sessions=[19,3,2].map((n,i)=>({id:'session-'+(i+1),name:'Session '+(i+1),learners:n}));
-    const start=Math.min(23*60,Math.max(0,c.now-20)),last=t.sessions.length;
-    t.sessions=t.sessions.map((s,i)=>stage==='live'&&!i?{...s,date:c.today,start,end:Math.min(1439,start+45)}:{...s,date:day(stage==='closed'?i-last:i+(stage==='live'?0:1)),start:i===2?660:540,end:i===2?705:585});
+    if(!t.sessions.length)t.sessions=[4,4,4,3,3,3,3].map((n,i)=>({id:'session-'+(i+1),name:'Session '+(i+1),learners:n}));
+    const start=Math.min(23*60,Math.max(0,c.now-20)),last=t.sessions.length,now=Math.min(2,last-1);
+    t.sessions=t.sessions.map((s,i)=>stage==='live'&&i===now?{...s,date:c.today,start,end:Math.min(1439,start+45)}:{...s,date:day(stage==='closed'?i-last:stage==='live'?i-now:i+1),start:540,end:585});
     return [t];
   }
   function assignedTests(){
@@ -721,10 +721,10 @@ class Component extends DCLogic {
   /* All classes with only planned tests: the cards suggest a test for a class that has none. */
   const planFor=()=>picked()===ALL&&isActive(saved)?nextClass(saved)||saved:saved;
   function renderCards(page,set){
-    const host=page.querySelector('[data-ov-cards]'),under=page.querySelector('[data-ov-tests]'),K=window.capOverviewCards,O=window.capOverviewTests;if(!host||!K||!O||!suggested())return;
+    const host=page.querySelector('[data-ov-cards]'),under=page.querySelector('[data-ov-tests]'),K=window.capOverviewCards,O=window.capOverviewTests;if(!host||!K||!O||!(suggested()||O.removed(saved)))return;
     const c=clock(),t=focusTest(),all=assignedTests(),plan=planFor(),f=O.suggest(plan),done=scoped().find(x=>x.state==='done'),latest=done&&K.resultsCard(done,O.summary(done,formOf(done),done.waiting),{tone:t?'blue':'plain',attr:'data-ovt-open="'+esc(done.key)+'"'});
-    const html=!t?K.classCards({stage:'first',next:!!all.length,cls:plan.cls,subject:plan.subject,n:learners(plan),form:f,summary:f?summary(f,f.questions||[]):'',latest}).join('')
-      :t.state==='done'?K.classCards({stage:'closed',cls:t.cls,subject:t.subject,n:t.learners,title:t.title,submitted:t.submitted,next:O.suggest(t,t),latest}).join(''):O.cards(t,formOf(t),c);
+    const html=!t?K.classCards({stage:'first',next:!!all.length,cls:plan.cls,subject:plan.subject,n:learners(plan),form:f,picked:O.picked(plan),options:O.options(plan,all),summary:f?summary(f,f.questions||[]):'',latest}).join('')
+      :t.state==='done'?K.classCards({stage:'closed',cls:t.cls,subject:t.subject,n:t.learners,title:t.title,submitted:t.submitted,next:O.suggest(t,t),options:O.options(t,all),latest}).join(''):O.cards(t,formOf(t),c);
     const stage=stageOf(all),list=isNew()?O.section(scoped(),c):'';
     set('[data-ov-get-title]',all.length?'Your classes':'Get started');
     if(host.dataset.stage!==stage){host.dataset.stage=stage;window.dispatchEvent(new Event('capoverviewstage'))}

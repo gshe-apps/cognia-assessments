@@ -80,7 +80,7 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
               <div class="ovg-facts"><p><span class="text-heading" data-ov-sess-n>1</span><span class="text-body-base" data-ov-sess-label>session</span></p><p><span class="text-heading" data-ov-sess-when></span><span class="text-body-base" data-ov-sess-sub></span></p></div>
               <span class="ovg-segs" aria-hidden="true" data-ov-segs></span>
               <p class="text-body-base" data-ov-sess-next></p>
-              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>View in calendar</button>
+              <button type="button" class="btn btn-inverse btn-lg ovg-btn" data-ov-view-scheduled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>View in calendar</button>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
               <p class="text-body-small font-semibold ov-start-label text-muted-foreground"><span class="ov-start-dot ov-start-dot-theme" aria-hidden="true"></span><span class="ov-start-kicker" data-ov-step3-kicker><span>Step 3</span></span></p>
@@ -797,7 +797,8 @@ class Component extends DCLogic {
     }
     if(e.target.closest('[data-confirm-class]')&&pendingClass){pickClass(classKey(pendingClass));return}
 
-    const vs=e.target.closest('[data-ov-view-scheduled]');if(vs&&saved.assigned){e.preventDefault();assign(vs,false,'Assigned sessions for '+saved.cls);return}
+    /* 22 Dec (Werner): View in calendar opens Assign & Schedule on the first session's day. */
+    const vs=e.target.closest('[data-ov-view-scheduled]');if(vs&&saved.assigned){e.preventDefault();const a=saved.assigned,f=((a.delivery?.sessions||[]).map(x=>x.opens).filter(Boolean).sort()[0]||a.opens||'').slice(0,10);location.assign('CAP-T03-Assessments.dc.html?'+new URLSearchParams({class:a.cls||saved.cls,...(f?{date:f}:{})}));return}
     const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;
     if(e.target===d||e.target.closest('[data-ov-picker-close]')){d.close();return}

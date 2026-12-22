@@ -38,7 +38,23 @@
    let status = 'all', view = 'week', month = D(C.today), sel = C.focus || C.today;
    month = new Date(month.getFullYear(), month.getMonth(), 1, 12);
 
-   const sessions = () => C.sessions;
+   /* 22 Dec: sessions assigned from the new-user Overview's Assignment card join the calendar; "View in calendar" opens
+      this page on the first session's day (?date=). */
+   const fromOverview = (() => {
+    try {
+     const r = JSON.parse(sessionStorage.getItem('capOverviewAssignmentsV2') || '{}'), mins = v => Number(v.slice(11, 13)) * 60 + Number(v.slice(14, 16));
+     return Object.values(r).filter(Boolean).flatMap((a, k) => {
+      const list = (a.delivery?.sessions || []).filter(x => x.opens).sort((x, y) => x.opens.localeCompare(y.opens));
+      return (list.length ? list : a.opens ? [{opens: a.opens, due: a.due}] : []).map((x, i, all) => ({
+       date: x.opens.slice(0, 10), id: 'overview-' + k + '-' + i, title: (a.title || 'Assessment') + (all.length > 1 ? ' · Session ' + (i + 1) : ''),
+       status: 'scheduled', start: mins(x.opens), end: x.due && x.due.slice(0, 10) === x.opens.slice(0, 10) ? mins(x.due) : mins(x.opens) + (a.limit || 45),
+       subject: a.subject || 'Mathematics', cls: a.cls || C.cls, tests: 1, items: a.items || 0, learners: a.learners || 24, supports: 0, standard: a.standard || ''}));
+     });
+    } catch { return []; }
+   })();
+   const all = [...C.sessions, ...fromOverview];
+   const sessions = () => all;
+   if (/^\d{4}-\d{2}-\d{2}$/.test(params.get('date') || '')) { sel = params.get('date'); const d = D(sel); month = new Date(d.getFullYear(), d.getMonth(), 1, 12); }
    const F = {cls: classes.includes(params.get('class')) ? params.get('class') : '', subject: '', standard: ''};
    const shown = s => (status === 'all' || s.status === status) && (!F.cls || s.cls === F.cls) && (!F.subject || s.subject === F.subject) && (!F.standard || s.standard === F.standard);
    const on = d => sessions().filter(s => s.date === d).sort((a, b) => a.start - b.start);

@@ -148,7 +148,7 @@
   return progress;
  }
  /* Standards of the sample tests that several of their questions measure, in code order. */
- const STANDARDS = {'ratio-rate-reasoning': [['6.RP.A.1', 'Ratios'], ['6.RP.A.2', 'Unit rates'], ['6.RP.A.3', 'Rate problems']], 'fractions-number-line': [['4.NF.A.1', 'Equivalent'], ['5.NF.A.1', 'Placing'], ['5.NF.A.2', 'Comparing']],
+ const STANDARDS = {'ratio-rate-reasoning': [['6.RP.A.1', 'Ratios'], ['6.RP.A.2', 'Unit rates'], ['6.RP.A.3', 'Rate problems']], 'fractions-number-line': [['4.NF.A.1', 'Equivalent'], ['5.NF.A.1', 'Number line'], ['5.NF.A.2', 'Comparing']],
   'math-readiness-check': [['5.NF.A.1', 'Fractions'], ['6.NS.B.3', 'Decimals'], ['6.RP.A.1', 'Ratios']], 'unit-rates-check': [['6.RP.A.2', 'Unit rates'], ['6.RP.A.3', 'Rate problems']], 'percent-ratio-problems': [['7.RP.A.2', 'Proportions'], ['7.RP.A.3', 'Percent']],
   'two-step-equations-context': [['7.EE.B.3', 'Real problems'], ['7.EE.B.4', 'Equations']], 'solving-equations-practice': [['6.EE.B.5', 'Solutions'], ['6.EE.B.7', 'Equations']], 'science-heat-energy': [['MS-PS3-3', 'Heat transfer'], ['MS-PS3-4', 'Temperature']]};
  /* A sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */

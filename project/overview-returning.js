@@ -93,7 +93,7 @@
  const filter = () => { try { const v = sessionStorage.getItem(FILTER); return groups().some(g => nameOf(g) === v) ? v : ALL; } catch { return ALL; } };
  const clock = () => { const C = window.capClassSchedule; return {today: C.today, now: caught() ? 17 * 60 : C.now}; };
  const TOPIC = {'4.NF.A.1': 'equivalent fractions', '5.NF.A.1': 'placing fractions', '5.NF.A.2': 'comparing fractions', '5.NF.B.3': 'fractions as division', '6.RP.A.1': 'ratio language', '6.NS.C.7a': 'ordering numbers'};
- const SHORT = {'4.NF.A.1': 'Equivalent', '5.NF.A.1': 'Placing', '5.NF.A.2': 'Comparing', '5.NF.B.3': 'Division', '6.RP.A.1': 'Ratios', '6.NS.C.7a': 'Ordering'};
+ const SHORT = {'4.NF.A.1': 'Equivalent', '5.NF.A.1': 'Number line', '5.NF.A.2': 'Comparing', '5.NF.B.3': 'Division', '6.RP.A.1': 'Ratios', '6.NS.C.7a': 'Ordering'};
  /* Who submitted in each session, and what the class result says, for a test the Results model knows. */
  function scoredTest(t) {
   const E = window.capEvidence, list = E.adminsFor(E.MY_SCHOOL, t.cls);

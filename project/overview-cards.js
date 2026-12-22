@@ -13,6 +13,7 @@
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
   check: '<path d="M20 6 9 17l-5-5"/>', arrow: '<path d="M5 12h14m-7-7 7 7-7 7"/>',
   file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
+  trash: '<path d="M10 11v6"/><path d="M14 11v6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
   award: '<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>'
  };
@@ -26,10 +27,10 @@
   const surface = blue ? 'card-themed-solid' : tone === 'tint' ? 'card-themed' : '';
   const badge = status ? `<span class="badge ${blue ? 'badge-theme-light' : 'badge-secondary'}${status.dot ? ' badge-dot' : ''} ovg-status">${status.ok ? svg(I.check) : ''}${esc(status.text)}</span>` : '';
   const head = title || pair ? `<div class="ovg-intro"><h3 class="text-body-base font-semibold ovg-title${pair ? ' ovg-pair' : ''}">${pair ? pair.map(x => `<span>${esc(x)}</span>`).join('') : esc(title)}</h3>${[line, note].filter(Boolean).map(l => `<p class="text-body-small text-muted-foreground">${esc(l)}</p>`).join('')}</div>` : '';
-  // Two actions share the row; on the blue card the last one is the main one.
-  const button = (a, main) => { const cls = `btn ${blue && main ? 'btn-inverse' : 'btn-tinted'} btn-lg ovg-btn`, inner = `${a.icon ? svg(I[a.icon]) : ''}${esc(a.label)}`;
+  // Two actions share the row; on the blue card the last one is the main one. An iconOnly action is a small square.
+  const button = (a, main) => { const cls = `btn ${blue && main ? 'btn-inverse' : 'btn-tinted'} btn-lg ovg-btn${a.iconOnly ? ' btn-icon' : ''}`, inner = `${a.icon ? svg(I[a.icon]) : ''}${a.iconOnly ? `<span class="sr-only">${esc(a.label)}</span>` : esc(a.label)}`;
    return a.href ? `<a class="${cls}" href="${esc(a.href)}" ${a.attr || ''}>${inner}</a>` : `<button type="button" class="${cls}" ${a.attr || ''}>${inner}</button>`; };
-  const act = !action ? '' : Array.isArray(action) ? `<div class="ovg-actions">${action.map((a, i) => button(a, i === action.length - 1)).join('')}</div>` : button(action, true);
+  const act = !action ? '' : Array.isArray(action) ? `<div class="ovg-actions${action[0].iconOnly ? ' has-icon' : ''}">${action.map((a, i) => button(a, i === action.length - 1)).join('')}</div>` : button(action, true);
   return `<li class="card ${surface} ovg-card" data-ov-card="${kind}"><div class="card-content ovg-body"><p class="ovg-label text-body-small font-semibold">${svg(icon)}${label}${badge}</p>${head}${body}${act}</div></li>`;
  }
  const facts = list => `<div class="ovg-facts">${list.map(([v, l]) => `<p><span class="text-heading">${esc(v)}</span><span class="text-body-small text-muted-foreground">${esc(l)}</span></p>`).join('')}</div>`;
@@ -53,23 +54,24 @@
  const resultsCard = (t, r, {tone = 'plain', attr}) => { const ready = r.scored === r.submitted;
   return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: ready ? `Average ${r.average}%` : `${r.scored} of ${r.submitted} scored`, line: `${t.title}, ${t.cls}`, note: ready ? r.missed : 'The class average opens when everything is scored.',
    body: peek(`${r.submitted} of ${r.learners}`, r.bins), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
- /* Suggested tests can be swapped before anything is assigned (overview-tests.js). */
- const swap = (cls, subject) => ({label: 'Change test', attr: `data-ovt-suggest="${esc(cls + '|' + subject)}" aria-haspopup="dialog"`});
+ /* The Test card's two actions: a trash icon to drop the test, and Preview. */
+ const testActions = (label, dropAttr, previewAttr) => [{icon: 'trash', iconOnly: true, label, attr: dropAttr}, {icon: 'eye', label: 'Preview test', attr: previewAttr + ' aria-haspopup="dialog"'}];
+ const drop = (cls, subject) => `data-ovt-suggest="${esc(cls + '|' + subject)}"`;
 
  /* The cards when no session is running. first: plan a test for a class. closed: its last session ended. */
  function classCards(x) {
   const {stage, cls, n, form} = x, who = [cls, plural(n, 'learner')], attrs = {preview: 'data-ov-preview', assign: 'data-ov-assign', ...x.attrs};
   if (stage === 'first') return [
-   card({kind: 'test', status: {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: [swap(cls, x.subject), {label: 'Preview test', attr: attrs.preview + ' aria-haspopup="dialog"'}]}),
+   card({kind: 'test', status: {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: testActions('Suggest another test', drop(cls, x.subject), attrs.preview)}),
    card({kind: 'assignment', tone: 'blue', pair: who, body: quiet('cal', 'No sessions yet', `Pick a day and time for ${cls}.`), action: {icon: 'cal', label: 'Schedule assignment', attr: attrs.assign + ' aria-haspopup="dialog"'}}),
    x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: peek()})];
   const {next, submitted} = x, missing = n - submitted;
   return [
-   card({kind: 'test', status: {text: 'Up next'}, title: next.title, line: `For ${cls} ${x.subject}`, body: testStats(next), action: [swap(cls, x.subject), {label: 'Preview test', attr: 'data-ov-preview-next aria-haspopup="dialog"'}]}),
+   card({kind: 'test', status: {text: 'Up next'}, title: next.title, line: `For ${cls} ${x.subject}`, body: testStats(next), action: testActions('Suggest another test', drop(cls, x.subject), 'data-ov-preview-next')}),
    card({kind: 'assignment', status: {text: 'Closed'}, title: x.title, line: `${cls} ${x.subject}`,
     body: facts([[`${submitted} of ${n}`, 'submitted'], ...(missing ? [[missing, 'not submitted']] : [])]) + bar(Math.round(100 * submitted / n), false, `${submitted} of ${n} learners submitted`),
     action: missing ? {icon: 'cal', label: 'Assign new session', attr: 'data-ov-assign-missing aria-haspopup="dialog"'} : null}),
    x.latest];
  }
- window.capOverviewCards = {STAGES, card, quiet, segments, peek, resultsCard, testStats, formStats, classCards, plural};
+ window.capOverviewCards = {STAGES, card, quiet, segments, peek, resultsCard, testActions, testStats, formStats, classCards, plural};
 })();

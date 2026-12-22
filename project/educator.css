@@ -14189,6 +14189,8 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovg-segment > span { display:block; block-size:100%; background-color:currentColor; }
 .ovg-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(calc(2 * var(--space-16)), 1fr)); gap:var(--space-2); margin-block-start:auto; }
 .ovg-actions > .btn { padding-inline:var(--space-3); }
+.ovg-actions.has-icon { grid-template-columns:var(--space-12) minmax(0, 1fr); }
+.ovg-actions > .btn-icon { inline-size:var(--space-12); padding:0; }
 .card-themed-solid .ov-start-peek-tile { background-color:color-mix(in srgb, var(--primary-foreground) 15%, transparent); }
 .card-themed-solid .ov-start-peek-label { color:inherit; }
 .ovg-card.card-themed-solid .ovg-peek .ov-start-peek-bars i { background-color:var(--primary-foreground); }

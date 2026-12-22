@@ -10,7 +10,6 @@
  const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
  const I = {
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>', cal: '<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
-  check: '<path d="M20 6 9 17l-5-5"/>',
   users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
   left: '<path d="m15 18-6-6 6-6"/>', right: '<path d="m9 18 6-6-6-6"/>'
  };
@@ -38,23 +37,29 @@
   const n = days(c.today, s.date);
   return n === 0 ? `Starts at ${hm(s.start)}` : n === 1 ? 'Starts tomorrow' : n < 7 ? `Starts ${part(s.date, {weekday: 'long'})}` : n < 14 ? 'Starts next week' : `Starts in ${Math.round(n / 7)} weeks`;
  }
- const status = (t, c) => t.state === 'live' ? ['Live now', `${t.submitted} of ${t.learners} submitted`, true]
+ const status = (t, c) => t.state === 'live' ? ['Live now', learners(t.learners), true]
   : t.state === 'next' ? [t.sessions.some(s => s.state === 'done') ? `Next session ${days(c.today, t.next.date) === 0 ? 'today' : part(t.next.date, {weekday: 'short'}) + ' ' + D(t.next.date).getDate()}` : starts(t.next, c), learners(t.learners)]
   : t.result || [`${t.submitted} of ${t.learners} submitted`, 'Results are coming in'];
 
- /* One session as a block, always the same size so a test with one session and a test with seven read the same way: its
-    day, then its time and learners. Up to seven fit on a line; past that, the last block stands for the rest. */
- const FIT = 7, fit = list => list.length > FIT ? [...list.slice(0, FIT - 1).map(s => [s]), list.slice(FIT - 1)] : list.map(s => [s]);
- function block(t, list, c) {
-  const s = list[0], many = list.length > 1, live = s.state === 'live', done = list.every(x => x.state === 'done'), n = sum(list, 'learners'), got = `${sum(list, 'submitted')} of ${n}`;
-  const when = s.date === c.today ? 'Today' : s.date.slice(0, 7) === c.today.slice(0, 7) ? `${part(s.date, {weekday: 'short'})} ${D(s.date).getDate()}` : day(s.date);
-  const label = `${t.title}, ${many ? `sessions ${s.n} to ${list.at(-1).n}` : 'session ' + s.n}, ${many ? 'from ' : ''}${day(s.date)}, ${hm(s.start)}, ${live ? got + ' submitted, live now' : done ? 'done, ' + got + ' submitted' : learners(n)}`;
-  return `<li><button type="button" class="card ${live ? 'card-themed-solid ' : ''}ovt-session${done ? ' is-done' : ''}" data-ovt-session="${esc(s.id)}" data-ovt-test="${esc(t.key)}" aria-label="${esc(label)}"><span class="text-body-small font-semibold">${many ? `${list.length} more` : when}</span><span class="ovt-session-foot text-body-small text-muted-foreground">${live || many ? '' : `<span>${hm(s.start)}</span>`}<span class="ovt-count">${svg(done ? I.check : I.users)}${live ? got : done ? sum(list, 'submitted') : n}</span></span></button></li>`;
+ /* A row shows three sessions, from the live or next one on; a plus button lists the others. */
+ const SHOWN = 3;
+ function split(sessions) {
+  const now = Math.max(0, sessions.findIndex(s => s.state !== 'done')), from = Math.max(0, Math.min(now, sessions.length - SHOWN));
+  return [sessions.slice(from, from + SHOWN), [...sessions.slice(0, from), ...sessions.slice(from + SHOWN)]];
  }
+ const nameOf = s => /^Session \d+$/.test(s.name || '') || !s.name ? `Session ${s.n}` : s.name;
+ const whenOf = (s, c) => `${s.date === c.today ? 'Today' : day(s.date)}, ${hm(s.start)}`;
+ const countOf = s => s.state === 'next' ? s.learners : `${s.submitted || 0} of ${s.learners}`;
+ const says = (t, s, c) => `${t.title}, ${nameOf(s)}, ${whenOf(s, c)}, ${s.state === 'next' ? learners(s.learners) : countOf(s) + ' submitted' + (s.state === 'live' ? ', live now' : '')}`;
+ const opens = (t, s, c) => `data-ovt-session="${esc(s.id)}" data-ovt-test="${esc(t.key)}" aria-label="${esc(says(t, s, c))}"`;
+ /* One session as a block: name and learners, then its date and time. */
+ const block = (t, s, c) => `<li><button type="button" class="card ${s.state === 'live' ? 'card-themed-solid ' : ''}ovt-session" ${opens(t, s, c)}><span class="ovt-session-top text-body-small text-muted-foreground"><span>${esc(nameOf(s))}</span><span class="ovt-count">${svg(I.users)}${countOf(s)}</span></span><span class="text-body-small font-semibold">${whenOf(s, c)}</span></button></li>`;
+ const plus = (t, list, c) => !list.length ? '' : `<li class="ovt-more"><button type="button" class="card ovt-session ovt-plus text-body-small font-semibold" data-ovt-more aria-expanded="false" aria-label="${esc(`${list.length} more ${list.length === 1 ? 'session' : 'sessions'} of ${t.title}`)}">+${list.length}</button>
+  <ul class="menu" role="list" hidden>${list.map(s => `<li><button type="button" class="menu-item" ${opens(t, s, c)}><span class="ovt-more-name">${esc(nameOf(s))}</span><span class="text-muted-foreground">${whenOf(s, c)}</span><span class="ovt-count text-muted-foreground">${svg(I.users)}${countOf(s)}</span></button></li>`).join('')}</ul></li>`;
  function row(t, c) {
-  const [title, line, live] = status(t, c);
+  const [title, line, live] = status(t, c), [shown, rest] = split(t.sessions);
   return `<li class="card ovt-row" data-state="${t.state}"><div class="ovt-name"><h3 class="text-body-base font-semibold">${esc(t.title)}</h3><p class="text-body-small text-muted-foreground">${esc(t.cls)} ${esc(t.subject)}</p></div>
-   <ul class="ovt-sessions" role="list" aria-label="Sessions">${fit(t.sessions).map(l => block(t, l, c)).join('')}</ul>
+   <ul class="ovt-sessions" role="list" aria-label="Sessions">${shown.map(s => block(t, s, c)).join('')}${plus(t, rest, c)}</ul>
    <div class="ovt-status"><p class="text-body-small font-semibold${live ? ' ovt-live' : ''}">${esc(title)}</p><p class="text-body-small text-muted-foreground">${esc(line)}</p></div>
    <button type="button" class="btn btn-ghost btn-icon ovt-open" data-ovt-open="${esc(t.key)}" aria-label="${esc(t.state === 'done' ? 'Open results for' : t.state === 'live' ? 'Watch' : 'Review')} ${esc(t.title)}, ${esc(t.cls)}">${svg(I.right)}</button></li>`;
  }
@@ -102,6 +107,7 @@
  function cards(t, form, c) {
   const K = window.capOverviewCards, live = t.live, n = t.sessions.length, last = t.sessions.at(-1), got = `${t.submitted} of ${t.learners}`, far = soFar(t, form);
   // Past three sessions a bar is too narrow for learner counts, so it only names the day; the list underneath has the rest.
+  const FIT = 7, fit = l => l.length > FIT ? [...l.slice(0, FIT - 1).map(s => [s]), l.slice(FIT - 1)] : l.map(s => [s]);
   const segs = fit(t.sessions).map(([s, ...more]) => ({pct: s.state === 'done' ? 100 : s.state === 'live' ? Math.round(100 * (s.submitted || 0) / Math.max(1, s.learners)) : 0,
    ...(more.length ? {title: '+' + (more.length + 1), line: 'more'} : n > 3 ? {title: part(s.date, {weekday: 'short'}), line: D(s.date).getDate()}
     : {title: s.date === c.today ? 'Today' : day(s.date), line: s.state === 'next' ? learners(s.learners) : `${s.submitted} of ${s.learners}`})}));
@@ -109,7 +115,7 @@
   const where = `${n === 1 ? '1 session' : n + ' sessions'} for ${t.cls}`;
   return [
    K.card({kind: 'test', title: t.title, line: `${t.cls} ${t.subject}`, body: K.testStats(form), action: K.testActions('Cancel test', `data-ovt-cancel-test="${esc(t.key)}" aria-haspopup="dialog"`, `data-ovt-preview="${esc(t.key)}"`)}),
-   K.card({kind: 'assignment', tone: 'blue', join: true, status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
+   K.card({kind: 'assignment', tone: 'blue', status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
     action: live ? [edit, {label: 'Watch live', attr: `data-ovt-watch="${esc(t.key)}" aria-haspopup="dialog"`}] : {...edit, icon: 'cal'}}),
    K.card({kind: 'results', tone: 'plain', status: live || far ? {text: 'Filling in'} : null, title: far ? `Average ${far.average}% so far` : live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
     line: far ? `Based on ${far.scored} of ${learners(t.learners)}` : live ? 'The average shows once this session closes.' : 'They appear here as learners submit.', body: K.peek(live || far ? got : '', far?.bins)})
@@ -234,6 +240,7 @@
  /* What a click on a card, a row, a session block or a calendar entry opens. x: {tests, c, formOf, onSave, plan, results,
     onChange(test, change) with change null to remove the test; it returns a function that undoes it, refresh}. */
  function act(e, x) {
+  const m = e.target.closest('[data-ovt-more]'); if (m) { toggleMore(m); return true; }
   const b = e.target.closest('[data-ovt-session], [data-ovt-open], [data-ovt-watch], [data-ovt-preview], [data-ovt-plan], [data-ovt-cancel-test], [data-ovt-suggest], [data-ovt-pick]'); if (!b) return false;
   const d = b.dataset, t = x.tests.find(y => y.key === (d.ovtTest || d.ovtOpen || d.ovtWatch || d.ovtPreview || d.ovtCancelTest));
   if ('ovtPlan' in d) x.plan(b);
@@ -243,15 +250,30 @@
   else if (d.ovtCancelTest) cancelTest(b, t, x);
   else if (d.ovtPreview || (d.ovtOpen && t.state === 'next')) {
    const f = x.formOf(t);
-   window.capOverviewAssign?.({trigger: b, review: 'only', title: t.title, stamp: stampOf(t), form: {title: f.title, grade: f.grade, subject: f.subject}, change: {label: t.live ? 'Cancel test' : 'Change test', run: () => t.live ? cancelTest(b, t, x) : changeTest(b, t, x)}});
+   window.capOverviewAssign?.({trigger: b, review: 'only', title: t.title, stamp: stampOf(t), form: {title: f.title, grade: f.grade, subject: f.subject}, change: t.state === 'done' ? null : {label: t.live ? 'Cancel test' : 'Change test', run: () => t.live ? cancelTest(b, t, x) : changeTest(b, t, x)}});
   } else if (t.state === 'done') x.results(t);
-  else if (d.ovtSession) edit({test: t, session: d.ovtSession, trigger: b, form: x.formOf(t), saved: t.delivery, onSave: (sessions, made) => x.onSave(t, sessions, made)});
+  else if (d.ovtSession) edit({test: t, session: d.ovtSession, trigger: b.closest('.ovt-more')?.querySelector('[data-ovt-more]') || b, form: x.formOf(t), saved: t.delivery, onSave: (sessions, made) => x.onSave(t, sessions, made)});
   else {
    const s = t.live, f = x.formOf(t), left = s.end == null ? 0 : s.end - x.c.now;
    window.capProgressDialog?.(b, {id: t.key, title: t.title, cls: t.cls, subject: t.subject, date: s.date, start: s.start, end: s.end, left: left <= 120 ? left : 0, learners: s.learners, submitted: s.submitted || 0, tests: 1, items: (f.questions || []).length, standard: t.standard || f.standard});
   }
   return true;
  }
+ /* The plus button lists a test's other sessions: on hover with a mouse, and on click or tap, which keeps the list open. */
+ let more = null, pinned = false, leaving = 0;
+ function showMore(wrap) {
+  clearTimeout(leaving); if (wrap === more) return;
+  const set = (w, on) => { w.querySelector('.menu').hidden = !on; w.querySelector('[data-ovt-more]').setAttribute('aria-expanded', on); };
+  if (more) set(more, false); if (wrap) set(wrap, true); more = wrap; pinned = false;
+ }
+ function toggleMore(button) { const wrap = button.closest('.ovt-more'); if (wrap === more && pinned) return showMore(null); showMore(wrap); pinned = true; }
+ document.addEventListener('pointerover', e => {
+  if (e.pointerType !== 'mouse') return; const wrap = e.target.closest('.ovt-more');
+  if (wrap) { if (!more || !pinned || wrap === more) showMore(wrap); } else if (more && !pinned) { clearTimeout(leaving); leaving = setTimeout(() => showMore(null), 200); }
+ });
+ document.addEventListener('click', e => { if (more && (!e.target.closest('.ovt-more') || e.target.closest('.ovt-more .menu-item'))) showMore(null); });
+ document.addEventListener('focusin', e => { if (more && !more.contains(e.target)) showMore(null); });
+ document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !more) return; const b = more.querySelector('[data-ovt-more]'); showMore(null); b.focus(); });
  /* The host redraws after a switch or a week step, and keeps focus on the control that was used. */
  document.addEventListener('click', e => {
   const v = e.target.closest('[data-ovt-view]'), w = e.target.closest('[data-ovt-week]'); if (!v && !w) return;

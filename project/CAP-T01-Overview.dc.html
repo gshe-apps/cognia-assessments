@@ -722,10 +722,12 @@ class Component extends DCLogic {
   const planFor=()=>picked()===ALL&&isActive(saved)?nextClass(saved)||saved:saved;
   function renderCards(page,set){
     const host=page.querySelector('[data-ov-cards]'),under=page.querySelector('[data-ov-tests]'),K=window.capOverviewCards,O=window.capOverviewTests;if(!host||!K||!O||!(suggested()||O.removed(saved)))return;
-    const c=clock(),t=focusTest(),all=assignedTests(),plan=planFor(),f=O.suggest(plan),done=scoped().find(x=>x.state==='done'),latest=done&&K.resultsCard(done,O.summary(done,formOf(done),done.waiting),{tone:t?'blue':'plain',attr:'data-ovt-open="'+esc(done.key)+'"'});
-    const html=!t?K.classCards({stage:'first',next:!!all.length,cls:plan.cls,subject:plan.subject,n:learners(plan),form:f,picked:O.picked(plan),options:O.options(plan,all),summary:f?summary(f,f.questions||[]):'',latest}).join('')
-      :t.state==='done'?K.classCards({stage:'closed',cls:t.cls,subject:t.subject,n:t.learners,title:t.title,submitted:t.submitted,next:O.suggest(t,t),options:O.options(t,all),latest}).join(''):O.cards(t,formOf(t),c);
-    const stage=stageOf(all),list=isNew()?O.section(scoped(),c):'';
+    /* A finished test keeps its three steps until everyone submitted and all is scored; then the cards plan the next one. */
+    const c=clock(),t=focusTest(),all=assignedTests(),over=t?.state==='done',open=over&&(t.waiting||t.submitted<t.learners),plan=over?t:planFor(),f=O.suggest(plan,over?t:undefined),done=scoped().find(x=>x.state==='done');
+    const latest=done&&K.resultsCard(done,O.summary(done,formOf(done),done.waiting),{last:!t||over&&!open,tone:open?'blue':'plain',attr:'data-ovt-open="'+esc(done.key)+'"'});
+    const html=!t||over&&!open?K.classCards({stage:'first',next:!!all.length,cls:plan.cls,subject:plan.subject,n:over?t.learners:learners(plan),form:f,picked:O.picked(plan),options:O.options(plan,all),summary:f?summary(f,f.questions||[]):'',latest,attrs:over?{preview:'data-ov-preview-next',assign:'data-ov-assign-next'}:{}}).join('')
+      :open?K.classCards({stage:'closed',cls:t.cls,subject:t.subject,n:t.learners,title:t.title,submitted:t.submitted,form:formOf(t),latest,attrs:{preview:'data-ovt-preview="'+esc(t.key)+'"'}}).join(''):O.cards(t,formOf(t),c);
+    const stage=stageOf(all),list=isNew()?O.section(scoped(),{...c,none:open?[{cls:t.cls,subject:t.subject}]:[]}):'';
     set('[data-ov-get-title]',all.length?'Your classes':'Get started');
     if(host.dataset.stage!==stage){host.dataset.stage=stage;window.dispatchEvent(new Event('capoverviewstage'))}
     if(host.capHtml!==html||!host.firstChild){host.capHtml=html;host.innerHTML=html}
@@ -758,7 +760,7 @@ class Component extends DCLogic {
   /* 21 Dec: Preview opens the test booklet and Assign opens Assign & Schedule, each in a dialog on Overview (overview-assign.js).
      The confirmed assignment joins the list under the cards. */
   function assign(from,review,after){
-    const x=after?{...saved,cls:after.cls,subject:after.subject,grade:+after.cls.match(/\d+/)[0]}:planFor(),f=after?window.capOverviewTests.suggest(after,after):window.capOverviewTests.suggest(x),names=window.capOverviewRoster?.(x.cls,after?after.learners:learners(x))||[];
+    const x=after?{...saved,cls:after.cls,subject:after.subject,grade:+after.cls.match(/\d+/)[0]}:planFor(),f=after?window.capOverviewTests.suggest(after,after)||window.capOverviewTests.options(after,assignedTests())[0]:window.capOverviewTests.suggest(x),names=window.capOverviewRoster?.(x.cls,after?after.learners:learners(x))||[];
     if(!window.capOverviewAssign){location.assign('CAP-T03-Assessments.dc.html');return}
     window.capOverviewAssign({trigger:from,review,title:'Assign to '+x.cls,stamp:'onboarding:'+classKey(x)+'|'+f?.id,form:{title:f?.title,grade:x.grade,subject:x.subject},roster:{cls:x.cls,learners:names},
       onDone:r=>remember({delivery:r.delivery,title:r.title||f?.title,cls:x.cls,opens:r.opens,due:r.due,limit:r.limit,learners:names.length,items:(f?.questions||[]).length,subject:x.subject,standard:f?.standard})});
@@ -824,8 +826,9 @@ class Component extends DCLogic {
     if(e.target.closest('[data-confirm-class]')&&pendingClass){pickClass(classKey(pendingClass));return}
 
     const nx=e.target.closest('[data-ov-preview-next]');if(nx){assign(nx,true,focusTest());return}
+    const na=e.target.closest('[data-ov-assign-next]');if(na){assign(na,false,focusTest());return}
     const ms=e.target.closest('[data-ov-assign-missing]');if(ms){assignMissing(ms,focusTest());return}
-    if(e.target.closest('[data-ov-start]')&&window.capOverviewTests?.act(e,{tests:assignedTests(),c:clock(),formOf,results:t=>openResults(t),refresh:renderPage,onSave:(t,sessions,delivery)=>keep(t,delivery),onChange:changeAssigned}))return;
+    if(e.target.closest('[data-ov-start]')&&window.capOverviewTests?.act(e,{tests:assignedTests(),c:clock(),formOf,plan:b=>assign(b,true,focusTest()),results:t=>openResults(t),refresh:renderPage,onSave:(t,sessions,delivery)=>keep(t,delivery),onChange:changeAssigned}))return;
     /* The first scored assessment is what turns Results from a preview into the class's own results. */
     const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;

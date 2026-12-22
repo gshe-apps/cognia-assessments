@@ -71,16 +71,16 @@ a{color:var(--foreground);}a:hover{color:var(--foreground);}
             </div></li>
             <li class="card card-themed-solid ovg-card" data-ov-step2><div class="card-content ovg-body" data-ov-step2-todo>
               <p class="ovg-label text-body-small font-semibold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Assignment</p>
-              <h3 class="text-body-base font-semibold ovg-title" data-ov-class>Grade 6A</h3>
-              <p class="ovg-faces text-body-base"><span class="asf-faces" aria-hidden="true" data-ovg-faces></span><span data-ov-learners>24 learners</span></p>
-              <p class="text-body-base">Choose who takes it and when.</p>
+              <h3 class="text-body-base font-semibold ovg-title ovg-pair"><span data-ov-class>Grade 6A</span><span data-ov-learners>24 learners</span></h3>
+              <div class="ovg-empty"><span class="icon-chip ovg-empty-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></span><p class="text-body-base font-semibold">No sessions yet</p><p class="text-body-small" data-ov-empty-hint>Pick a day and time for Grade 6A.</p></div>
               <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-assign><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Schedule assignment</button>
             </div><div class="card-content ovg-body" data-ov-step2-done hidden>
-              <p class="ovg-label text-body-small font-semibold"><span class="ov-start-check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></span>Assigned<span class="sr-only">, done</span></p>
-              <h3 class="text-body-base font-semibold ovg-title" data-ov-assigned-title></h3>
-              <p class="ovg-faces text-body-base"><span class="asf-faces" aria-hidden="true" data-ovg-faces></span><span data-ov-learners-done>24 learners</span></p>
-              <p class="ovg-faces text-body-base font-semibold" data-ov-assigned-when hidden></p>
-              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled>View or edit assignment</button>
+              <p class="ovg-label text-body-small font-semibold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Assignment<span class="badge badge-theme-light ovg-status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Assigned</span></p>
+              <h3 class="text-body-base font-semibold ovg-title ovg-pair"><span data-ov-assigned-title></span><span data-ov-learners-done>24 learners</span></h3>
+              <div class="ovg-facts"><p><span class="text-heading" data-ov-sess-n>1</span><span class="text-body-base" data-ov-sess-label>session</span></p><p><span class="text-heading" data-ov-sess-when></span><span class="text-body-base" data-ov-sess-sub></span></p></div>
+              <span class="ovg-segs" aria-hidden="true" data-ov-segs></span>
+              <p class="text-body-base" data-ov-sess-next></p>
+              <button type="button" class="btn btn-inverse btn-lg ovg-btn" aria-haspopup="dialog" data-ov-view-scheduled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>View in calendar</button>
             </div></li>
             <li class="card ov-start-results-card"><span class="ov-start-rings" aria-hidden="true"></span><div class="card-content ov-start-step">
               <p class="text-body-small font-semibold ov-start-label text-muted-foreground"><span class="ov-start-dot ov-start-dot-theme" aria-hidden="true"></span><span class="ov-start-kicker" data-ov-step3-kicker><span>Step 3</span></span></p>
@@ -704,11 +704,21 @@ class Component extends DCLogic {
   function renderSteps(page,set){
     const a=saved.assigned,n=a?2:1,li=page.querySelector('[data-ov-step2]'),bar=page.querySelector('.ov-start-progress .progress');
     if(li){li.querySelector('[data-ov-step2-todo]').hidden=!!a;li.querySelector('[data-ov-step2-done]').hidden=!a}
-    /* 22 Dec: the card names the class, then the first session's date and time, with "+n more sessions" when there are several. */
+    /* 22 Dec: status-first card (Werner, Bernhard). Empty: "No sessions yet". Assigned: session count, the date or first-to-last range,
+       one bar segment per session (filled once it has closed), then when it starts or the next session. */
+    set('[data-ov-empty-hint]','Pick a day and time for '+(saved.cls||'your class')+'.');
     if(a){set('[data-ov-assigned-title]',a.cls||saved.cls);
-      const ss=(a.delivery?.sessions||[]).filter(x=>x.opens).sort((x,y)=>x.opens.localeCompare(y.opens)),first=ss[0]?.opens||a.opens,more=Math.max(0,(a.delivery?.sessions?.length||1)-1),wl=page.querySelector('[data-ov-assigned-when]');
-      const wh=first?svg('<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>')+'<span>'+esc(when(first).replace(', ',' · '))+'</span>'+(more?'<span class="badge badge-secondary">+'+more+' more session'+(more===1?'':'s')+'</span>':''):'';
-      if(wl&&wl.dataset.sig!==wh){wl.dataset.sig=wh;wl.innerHTML=wh;wl.hidden=!wh}}
+      const ss=(a.delivery?.sessions||[]).filter(x=>x.opens).sort((x,y)=>x.opens.localeCompare(y.opens)),list=ss.length?ss:[{opens:a.opens,due:a.due}],n2=list.length,first=list[0],last=list[n2-1];
+      const day=(v,o)=>v?new Intl.DateTimeFormat('en-GB',o).format(new Date(v.slice(0,10)+'T12:00:00')):'',now=Date.now(),t=v=>v?new Date(v).getTime():0;
+      const closed=list.filter(x=>t(x.due||x.opens)&&t(x.due||x.opens)<now).length,next=list.find(x=>t(x.opens)>=now)||list.find(x=>t(x.due)>=now);
+      const range=n2>1&&first.opens&&last.opens?(first.opens.slice(5,7)===last.opens.slice(5,7)?day(first.opens,{day:'numeric'}):day(first.opens,{day:'numeric',month:'short'}))+' – '+day(last.opens,{day:'numeric',month:'short'}):'';
+      const sameDay=first.due&&first.opens&&first.due.slice(0,10)===first.opens.slice(0,10);
+      set('[data-ov-sess-n]',String(n2));set('[data-ov-sess-label]',n2===1?'session':'sessions');
+      set('[data-ov-sess-when]',n2>1?range:day(first.opens,{weekday:'short',day:'numeric',month:'short'}));
+      set('[data-ov-sess-sub]',n2>1?'first to last':first.opens?first.opens.slice(11,16)+(sameDay?' – '+first.due.slice(11,16):''):'');
+      const wk=v=>{const d=Math.round((t(v)-now)/864e5);return d<=0?'today':d===1?'tomorrow':d<14?'in '+d+' days':'in '+Math.round(d/7)+' weeks'};
+      set('[data-ov-sess-next]',!next?'All '+n2+' done':n2===1?(t(first.opens)>now?'Starts '+wk(first.opens):'Open now'):'Next: '+when(next.opens)+' · '+closed+' of '+n2+' done');
+      const sg=page.querySelector('[data-ov-segs]'),sh=list.map((x,k)=>'<i'+(k<closed?' class="is-done"':'')+'></i>').join('');if(sg&&sg.innerHTML!==sh)sg.innerHTML=sh}
     set('[data-ov-step3-when]',a?'Once '+(a.cls||'your learners')+' submit'+(a.cls?'s':'')+(a.opens?' (opens '+when(a.opens)+')':'')+', you\'ll see:':'Once '+(saved.cls||'your learners')+' submit'+(saved.cls?'s':'')+', you\'ll see:');
     const k=page.querySelector('[data-ov-step3-kicker]'),kh='<span>Results</span>'+(a?'<span>Up next</span>':'');if(k&&k.innerHTML!==kh)k.innerHTML=kh;
     if(bar&&bar.getAttribute('aria-valuenow')!==String(n)){bar.setAttribute('aria-valuenow',String(n));bar.style.setProperty('--value',Math.round(100*n/3)+'%')}

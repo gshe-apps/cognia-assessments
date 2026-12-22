@@ -71,7 +71,7 @@
         ${seg('calc', 'Calculator', ['None', 'Basic', 'Scientific', 'Graphing'], 'None')}
         <div class="field"><span class="label" id="ct-tools-label">Learner tools</span><div class="ct-tools" role="group" aria-labelledby="ct-tools-label">${TOOLS.map(t => { const on = (draft.tools || ['Read aloud']).includes(t); return `<button type="button" class="btn ${on ? '' : 'btn-secondary '}btn-pill ct-tool" aria-pressed="${on}" data-ct-tool="${esc(t)}">${on ? I.check : ''}${esc(t)}</button>`; }).join('')}</div></div>
         <div class="separator" role="none"></div>
-        <div class="ct-row"><span class="ct-row-copy"><span class="text-body-base font-semibold" id="ct-qorder-label">Shuffle question order</span><span class="text-body-base text-muted-foreground" id="ct-qorder-sub" data-ct-sub="questionOrder">Same order for everyone</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="ct-qorder-label" aria-describedby="ct-qorder-sub" data-ct-switch="questionOrder" data-on="Shuffle" data-off="As created"></button></div>
+        <div class="ct-row"><span class="ct-row-copy"><span class="text-body-base font-semibold" id="ct-qorder-label">Shuffle item order</span><span class="text-body-base text-muted-foreground" id="ct-qorder-sub" data-ct-sub="questionOrder">Same order for everyone</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="ct-qorder-label" aria-describedby="ct-qorder-sub" data-ct-switch="questionOrder" data-on="Shuffle" data-off="As created"></button></div>
         <div class="ct-row"><span class="ct-row-copy"><span class="text-body-base font-semibold" id="ct-aorder-label">Shuffle answer options</span><span class="text-body-base text-muted-foreground" id="ct-aorder-sub">For multiple choice items</span></span><button type="button" class="switch" role="switch" aria-checked="false" aria-labelledby="ct-aorder-label" aria-describedby="ct-aorder-sub" data-ct-switch="optionOrder" data-on="Shuffle" data-off="As created"></button></div>
         ${seg('scores', 'Learners see their scores', Object.keys(SCORES), 'Right away')}
       </div></section>
@@ -91,10 +91,11 @@
     const useItems = fromItems && stds.length;
     if (useItems && standard) standard.hidden = true;
     fields.append(...[name, check, pair, useItems ? pills : null, standard, how].filter(Boolean));
-    fields.querySelectorAll('.label .field-error, label .field-error').forEach(e => e.remove());
-    const gl = grade?.querySelector('.label, label'); if (gl && /Grade level/.test(gl.firstChild?.textContent || '')) gl.firstChild.textContent = 'Grade';
+    const gl = grade?.querySelector('.label, label'); if (gl && /Grade level/.test(gl.firstChild?.textContent || '')) gl.firstChild.textContent = 'Grade ';
+    // The same fields as Create your test from Assessment Builder: no separate page about the standard.
+    standard?.querySelector('[data-about-standard]')?.remove();
     if (standard && !standard.querySelector('[data-ct-skill]')) standard.insertAdjacentHTML('beforeend', '<p class="text-body-small text-muted-foreground" data-ct-skill></p>');
-    if (name) { const label = name.querySelector('label'); if (label) label.firstChild.textContent = 'Test name'; }
+    if (name) { const label = name.querySelector('label'); if (label) label.firstChild.textContent = 'Test name '; }
     if (standard) { const label = standard.querySelector('label'); if (label) label.textContent = 'Standard'; }
 
     const live = cards.querySelector('[data-ct-live]');

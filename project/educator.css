@@ -7072,28 +7072,31 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
  .assign-session-review .assign-b-support-label { display:none; }
  .assign-session-review .assign-b-row { gap:var(--space-2); }
 }
-/* Tablets and small laptops: the nav drops to its own row before the header runs out of width. */
+/* Phones, tablets and small laptops: the main nav is a hamburger menu at the left of a one-row header (22 Dec).
+   modern-hubs.js adds the button and copies the nav links into its menu. */
+.shell-header > .shell-menu { display:none; }
 @media(max-width:1100px) {
- .cap-root .shell-header { grid-template-columns:minmax(0,1fr) auto; height:auto; row-gap:var(--space-2); padding-block:var(--space-2); }
- .cap-root .shell-nav { grid-column:1 / -1; grid-row:2; justify-content:flex-start; min-inline-size:0; overflow-x:auto; }
+ .cap-root .shell-header { grid-template-columns:minmax(0,1fr) auto; }
+ .cap-root .shell-header:has(> .shell-menu) { grid-template-columns:auto minmax(0,1fr) auto; gap:var(--space-2); }
+ .shell-header > .shell-menu { display:block; }
+ .shell-menu > .menu { inline-size:max-content; min-inline-size:calc(3 * var(--space-20)); }
+ .cap-root .shell-nav { display:none; }
 }
-/* Phones: the shell header fits the screen. The icons sit closer together, the product name may wrap, and the nav
-   row scrolls sideways without a visible scrollbar. */
+/* Phones: the shell header fits the screen. The icons sit closer together and the product name may wrap. */
 @media(max-width:639px) {
  .cap-root .shell-header { gap:var(--space-2); }
  .cap-root .shell-header > * { min-inline-size:0; }
- .cap-root .shell-product { white-space:normal; line-height:1.25; }
+ .cap-root .shell-product { font-size:var(--text-body-small); white-space:normal; line-height:1.25; }
+ .bv2-plain .bv2-row { gap:var(--space-2); }
  .cap-root .shell-actions { gap:0; }
  .cap-root .shell-actions .shell-sep { display:none; }
- .cap-root .shell-nav { scrollbar-width:none; }
  .cap-root .shell-search-expanded { position:fixed; inset:var(--space-2) var(--space-4) auto; inline-size:auto; transform:none; }
  .capacct .acctmenu.acct-v2 { position:fixed; inset:var(--space-16) var(--space-4) auto; inline-size:auto; }
  html body .cap-root .modern-hubs .apphubs { overflow-x:auto; }
  html body .cap-root .modern-hubs .apphub { flex:none; max-width:none; }
 }
-@media(max-width:359px) { .cap-root .shell-product { font-size:var(--text-body-small); } }
 @media(max-width:767px) {
- .cap-root:has(.assign-session-review) :is(.shell-nav,.shell-actions .apps) { display:none; }
+ .cap-root:has(.assign-session-review) .shell-actions .apps { display:none; }
  .cap-root:has(.assign-session-review) .shell-header { gap:var(--space-2); padding-inline:var(--space-4); }
  .cap-root:has(.assign-session-review) .shell-brand { gap:var(--space-2); min-inline-size:0; }
  .cap-root:has(.assign-session-review) .shell-product { font-size:var(--text-body-small); white-space:normal; }
@@ -7427,7 +7430,6 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 }
 @media(max-width:767px) {
  :where(:root:has(.confirm-summary)) .shell-actions .apps { display:none; }
- :where(:root:has(.confirm-summary)) .shell-nav { min-inline-size:0; max-inline-size:100%; overflow-x:auto; }
  :where(.confirm-summary) .confirm-folder { margin-inline:0; }
  :where(.confirm-summary) .confirm-sheet { padding-block-end:var(--space-4); }
  :where(.confirm-summary) .confirm-sheet > .card-content { padding-inline:var(--space-4); }
@@ -8298,11 +8300,9 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .assessment-card-grid a.card-link:is(:hover, :focus-visible) .assessment-progress-segments .progress-indicator { background-color:var(--primary-foreground); }
 .assessment-card-grid a.card-link:is(:hover, :focus-visible) .separator { background-color:color-mix(in srgb, var(--primary-foreground) 20%, transparent); }
 @media(max-width:900px) { .assessments-source-toolbar .assessments-toolbar-end { width:100%; } .assessments-toolbar-end .assessments-library-search { flex:1; width:auto; } }
-/* 1 Dec: Assessments on phones. Tighter page margins, the header nav scrolls sideways without a visible scrollbar,
-   and the two source tabs share one row (icons hidden) instead of stacking. */
+/* 1 Dec: Assessments on phones. Tighter page margins, and the two source tabs share one row (icons hidden) instead of stacking. */
 @media(max-width:600px) {
  html:where(:has(.assessments-source-toolbar)) body .cap-root .workspace > main.main { padding-inline:var(--space-4); }
- :where(:root:has(.assessments-source-toolbar)) .shell-nav { scrollbar-width:none; }
  :where(:root:has(.assessments-source-toolbar)) .assessment-source-switcher { flex-wrap:nowrap; width:100%; }
  :where(:root:has(.assessments-source-toolbar)) .assessment-source-switcher .tab { flex:1 1 0; min-width:0; }
  :where(:root:has(.assessments-source-toolbar)) .assessment-source-switcher .tab svg { display:none; }
@@ -8638,7 +8638,7 @@ body .cap-setup-modal .cap-settings-disclosure > summary:focus-visible { outline
 .review-booklet .book-item-modal .book-review-content { margin-block-start:0; }
 .review-booklet .book-item-modal .dialog-body { min-inline-size:0; }
 @media(max-width:767px) {
-  .cap-root:has(.review-booklet) :is(.shell-nav,.appgrid,.shell-footer) { display:none; }
+  .cap-root:has(.review-booklet) :is(.appgrid,.shell-footer) { display:none; }
   .cap-root:has(.review-booklet) .shell-header { gap:var(--space-2); padding-inline:var(--space-4); }
   .cap-root:has(.review-booklet) .shell-brand { gap:var(--space-2); min-inline-size:0; }
   .cap-root:has(.review-booklet) .shell-product { font-size:var(--text-body-small); white-space:normal; }
@@ -13508,7 +13508,7 @@ html:is(.ovj-review, .ovj-assign) .cap-root .tf-page :is(.tf-bottom, .actionbar)
   .bv2-booklet .bv2-page:not(.bv2-page-cover) { padding:var(--space-6) var(--space-4); }
   .bv2-booklet .bv2-page-cover { padding:var(--space-2); }
   .bv2-booklet .bv2-cover { padding:var(--space-6) var(--space-4); }
-  .bv2-cover .bv2-stats > div { padding-inline:var(--space-3); }
+  .bv2-cover .bv2-stats > div { padding-inline:var(--space-2); }
 }
 .bv2-nowrap { white-space:nowrap; }
 .bv2-qlist { gap:var(--space-2); }

@@ -71,6 +71,19 @@ document.addEventListener('DOMContentLoaded',()=>{
   wrap.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();close(true);}if(event.key==='ArrowDown'&&event.target===input){event.preventDefault();results.querySelector('a')?.focus();}});
   document.addEventListener('pointerdown',event=>{if(!wrap.contains(event.target))close();});
  }
+ // 22 Dec (person): on phones and tablets the main nav is a hamburger menu, never a row that scrolls sideways.
+ const menuIcon=svg('<path d="M4 5h16" /><path d="M4 12h16" /><path d="M4 19h16" />');
+ function decorateNav(){for(const header of document.querySelectorAll('.shell-header')){
+  const links=[...header.querySelectorAll(':scope > .shell-nav a')];
+  let wrap=header.querySelector(':scope > .shell-menu');
+  if(!links.length){wrap?.remove();continue;}
+  const key=links.map(a=>a.getAttribute('href')+a.textContent+(a.getAttribute('aria-current')||'')).join('|');
+  if(wrap?.dataset.links===key)continue;
+  if(!wrap){wrap=document.createElement('div');wrap.className='dropdown shell-menu';
+   wrap.innerHTML='<button class="btn btn-ghost btn-icon" type="button" aria-label="Menu" aria-haspopup="menu" aria-expanded="false">'+menuIcon+'</button><div class="menu" role="menu" aria-label="Main navigation" hidden></div>';header.prepend(wrap);}
+  wrap.dataset.links=key;
+  wrap.querySelector('.menu').replaceChildren(...links.map(a=>{const item=document.createElement('a');item.className='menu-item';item.setAttribute('role','menuitem');item.tabIndex=-1;if(a.hasAttribute('href'))item.href=a.getAttribute('href');if(a.getAttribute('aria-disabled')==='true')item.setAttribute('aria-disabled','true');item.textContent=a.textContent.trim();if(a.hasAttribute('aria-current')){item.setAttribute('aria-current','true');item.classList.add('font-semibold');}return item;}));
+ }}
  function decorateBar(){for(const bar of document.querySelectorAll('.hubright.shell-actions')){
   const apps=bar.querySelector(':scope > .apps');if(!apps)continue;decorateSearch(bar,apps);if(bar.querySelector('.shell-bell'))continue;
   const sep=document.createElement('span');sep.className='shell-sep';sep.setAttribute('aria-hidden','true');
@@ -78,7 +91,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   wrap.innerHTML='<button type="button" class="btn btn-ghost btn-icon shell-bell" aria-label="Notifications" popovertarget="shell-notifications">'+bell+'</button><div class="popover shell-notifications" id="shell-notifications" popover aria-label="Notifications"><p class="text-body-base font-semibold">Notifications</p><p class="text-body-small text-muted-foreground">You’re all caught up.</p></div>';
   apps.before(wrap,sep); // 15 Dec: from the right: profile, apps, divider, bell, search.
  }}
- function decorate(){decorateBar();for(const dlg of document.querySelectorAll('.appdlg.split')){
+ function decorate(){decorateNav();decorateBar();for(const dlg of document.querySelectorAll('.appdlg.split')){
  dlg.classList.add('modern-hubs');const hd=dlg.querySelector('.appdlghd');if(hd&&!hd.querySelector('.modern-hubs-brand')){const brand=document.createElement('div');brand.className='modern-hubs-brand';brand.innerHTML='<span>'+grid+'</span><b>Explore your Cognia workspaces</b>';hd.prepend(brand);const home=hd.querySelector('.apphome');if(home){home.classList.add('modern-go-home');home.innerHTML='Go to Home <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 7h10v10" /><path d="M7 17 17 7" /></svg>';}}
  const nav=dlg.querySelector('.apphubs');if(nav){const heading=nav.querySelector('.apphubsh');if(heading)heading.classList.add('modern-visually-hidden');nav.querySelectorAll('.apphub').forEach((b,i)=>{if(b.querySelector('.modern-hub-icon'))return;const span=document.createElement('span');span.className='modern-hub-icon';span.innerHTML=icons[i%icons.length];b.prepend(span);});}
  

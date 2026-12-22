@@ -79,15 +79,25 @@
   ];
   const authored = () => { try { return JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1') || '[]') || []; } catch { return []; } };
   const typeKey = t => /select/i.test(t) ? 'ms' : /fraction/i.test(t) ? 'fraction' : /short|text entry/i.test(t) ? 'short' : /extended|written/i.test(t) ? 'written' : 'mc';
+  /* 22 Dec: resume=1 opens the test being worked on (a draft, a new test from chosen items, or one added to a booklet) in
+     these same two steps. Its own items keep their full data (raw) and every change is written back to it. */
+  const MODEL = 'cogniaAssessmentTestsV1', ctx = params.get('ctx') || '';
+  const readModel = () => { try { return JSON.parse(localStorage.getItem(MODEL) || 'null'); } catch { return null; } };
+  const activeOf = m => m?.tests?.find(t => t.id === m.active) || m?.tests?.[0] || null;
+  let resumed = params.get('resume') === '1' ? activeOf(readModel()) : null;
+  const typeOf = q => /select/i.test(q.displayType || '') ? 'ms' : typeKey(q.type || '');
+  const own = () => (resumed?.questions || []).map(q => ({...it(q.id, q.standard || q.std || resumed.standard || '', typeOf(q), Number(q.marks || q.points || String(q.req || '').match(/worth (\d+) point/)?.[1] || 1), Number(q.dok || String(q.req || '').match(/knowledge (\d)/)?.[1] || 2), q.source || q.src || (/own-item/.test(q.id) ? 'My Items' : 'Cognia'), q.stem, q.options || q.opts, q.correct), raw: q}));
+  let kept = own();
   function pool() {
-    const items = [...SAMPLE];
+    const items = [...kept, ...SAMPLE.filter(x => !kept.some(k => k.id === x.id || k.stem === x.stem))];
     (window.cogniaAssessmentForms || []).forEach(f => (f.questions || []).forEach(q => {
-      if (!f.standard || items.some(x => x.id === 'lib-' + q.id)) return;
+      if (!f.standard || items.some(x => x.id === 'lib-' + q.id || x.id === q.id) || kept.some(k => k.stem === q.stem)) return;
       items.push(it('lib-' + q.id, f.standard, typeKey(q.type), Number(q.marks || 1), f.dok || 2, 'Cognia', q.stem, q.options, q.correct));
     }));
     authored().forEach(a => {
-      const std = a.std || a.standard; if (!std || !a.stem) return;
-      items.push(it('mine-' + a.id, std, typeKey(a.type || ''), Number(a.points || a.marks || 1), Number(a.dok || 2), 'My Items', a.stem, a.options, a.correct));
+      const std = a.std || a.standard || ''; if (!a.stem || kept.some(k => k.stem === a.stem)) return;
+      items.push(it('mine-' + a.id, std, typeKey(a.type || ''), Number(a.points || a.marks || 1), Number(a.dok || 2), 'My Items', a.stem, a.options || a.opts, Array.isArray(a.correct) && a.correct.length < 2 ? a.correct[0] : a.correct));
+      Object.assign(items[items.length - 1], {grade: String(a.grade || ''), subject: /ela|english/i.test(a.subject || '') ? 'English' : 'Mathematics'});
     });
     return items;
   }
@@ -111,11 +121,47 @@
   if (fromResults && (params.get('std') || params.get('intent'))) S = null;
   /* 18 Dec: required fields start empty unless the journey brought them (Overview, the entry dialog or a Results follow-up). */
   const GRADES = ['4', '5', '6'], SUBJECTS = ['Mathematics', 'English'];
+  const LIMIT_OF = {None: 'None', '5 minutes': '5 min', '10 minutes': '10 min', '15 minutes': '15 min', '20 minutes': '20 min', '30 minutes': '30 min', '45 minutes': '45 min'};
+  const RESULT_OF = {'After submission': 'After submitting', 'After all sessions close': 'After scoring', 'Do not show': 'Not shown'};
+  const keyOf = (map, v) => Object.keys(map).find(k => map[k] === v);
+  // The booklet, Assign and Confirm read these settings names.
+  const modelSettings = () => ({attempts: S.attempts === '1' ? 'One attempt only' : S.attempts + ' attempts', limit: keyOf(LIMIT_OF, S.limit) || 'None', questionOrder: S.order === 'Shuffled' ? 'Shuffle' : 'As created', optionOrder: S.answers === 'Shuffled' ? 'Shuffle' : 'As created',
+    calculator: S.calc === 'None' ? 'Not allowed' : 'Allowed', calculatorType: S.calc === 'None' ? 'Basic' : S.calc, results: keyOf(RESULT_OF, S.results) || 'After submission', tools: TOOLS.filter(toolOn)});
+  function stateOf(t, m) {
+    const s = {attempts: 'One attempt only', limit: '5 minutes', questionOrder: 'As created', optionOrder: 'As created', calculator: 'Not allowed', results: 'After submission', ...(m.settings || {})};
+    const grade = String(t.grade || ''), subject = t.subject || '', std = t.standard || t.questions?.find(q => q.standard || q.std)?.standard || '';
+    if (grade && !GRADES.includes(grade)) GRADES.push(grade);
+    if (subject && !SUBJECTS.includes(subject)) SUBJECTS.push(subject);
+    kept.forEach(x => { if (x.std && !STD[x.std]) STD[x.std] = [grade, subject, x.std, '']; });
+    if (std && !STD[std]) STD[std] = [grade, subject, std, ''];
+    const tools = s.tools ? Object.fromEntries(['Read aloud', 'Ruler', 'Fraction bars', 'Highlighter'].map(x => [x, s.tools.includes(x)])) : {};
+    return {v: 1, testId: t.id, step: params.get('step') === 'items' ? 'items' : 'setup', intent: (typeof t.intent === 'string' ? t.intent : t.intent?.text) || (m.tests[0] === t && m.intent?.text) || '', name: t.title || '', nameEdited: Boolean(t.title), editingName: false, grade, subject, std, stdAuto: false, instructions: t.instructions || '',
+      attempts: /^\d/.test(s.attempts) ? s.attempts[0] : '1', limit: LIMIT_OF[s.limit] || '20 min', order: s.questionOrder === 'Shuffle' ? 'Shuffled' : 'As built', answers: s.optionOrder === 'Shuffle' ? 'Shuffled' : 'As built', results: RESULT_OF[s.results] || 'After submitting', calc: s.calculator === 'Allowed' ? s.calculatorType || 'Basic' : 'None', tools,
+      picked: kept.map(x => x.id), q: '', chips: {grade: true, subject: true, std: true}, fType: '', fDok: '', srcs: [], view: 'library'};
+  }
   const from = (v, list) => (list.includes(v) ? v : '');
+  if (resumed) S = stateOf(resumed, readModel());
+  // A new test never picks up a draft that was opened in these steps.
+  else if (S?.testId) S = null;
   if (!S || S.v !== 1) S = {v: 1, step: 'setup', intent: params.get('intent') || '', name: (params.get('title') || '').trim(), nameEdited: !!(params.get('title') || '').trim(), editingName: false, grade: from(params.get('grade'), GRADES) || (fromResults ? '5' : ''), subject: from(params.get('subject'), SUBJECTS) || (fromResults ? 'Mathematics' : ''), std: params.get('std') || '', stdAuto: !params.get('std'),
     attempts: '1', limit: '20 min', order: 'As built', answers: 'Shuffled', results: 'After submitting', calc: 'Basic', tools: {notes: false, ruler: false, protractor: false, highlighter: false},
     picked: [], q: '', chips: {grade: true, subject: true, std: true}, fType: '', fDok: '', srcs: [], view: 'library'};
-  const persist = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  const persist = () => { try { if (resumed) commit(); else sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  const questionOf = x => x.raw || {id: x.id, tier: 'basic', type: LEGACY_TYPE[x.type], stem: x.stem, options: x.options, correct: x.correct, marks: x.pts, standard: x.std, dok: x.dok, source: x.src};
+  /* Writes this test to the assessment being worked on; the first time, it starts that assessment. */
+  function commit() {
+    const all = pool(), questions = S.picked.map(id => all.find(x => x.id === id)).filter(Boolean).map(questionOf);
+    const m = resumed ? readModel() : null, old = m && activeOf(m), id = old?.id || 'test-' + Date.now(), title = testName(), text = S.intent.trim();
+    const settings = {attempts: S.attempts, timeLimit: S.limit, itemOrder: S.order, answerOrder: S.answers, results: S.results, calculator: S.calc, tools: TOOLS.filter(toolOn)};
+    const test = {...(old || {}), id, title: title || old?.title || 'New test', grade: S.grade, subject: S.subject === 'English' ? 'English' : S.subject || 'Mathematics', standard: S.std, page: 'CAP-T05-Questions.dc.html', intent: text ? (text === old?.intent?.text ? old.intent : {text}) : null, instructions: (S.instructions || '').trim(), settings, state: {...(old?.state || {}), chosen: questions.map(q => q.id), written: old ? Object.fromEntries(questions.map(q => [q.id, q])) : {}, edits: {}}, questions};
+    if (!old) { window.capPreserveAssessment?.(); localStorage.removeItem('cogniaDeliverySessions'); }
+    const model = old ? {...m, tests: m.tests.map(t => t === old ? test : t), ...(m.tests.length === 1 ? {title: test.title} : {}), ...(m.tests[0] === old ? {intent: test.intent} : {}), settings: {...(m.settings || {}), ...modelSettings()}}
+      : {title: test.title, active: id, origin: 'builder', intent: test.intent, tests: [test], settings: modelSettings()};
+    if (old && model.origin === 'library') model.origin = 'builder';
+    localStorage.setItem(MODEL, JSON.stringify(model));
+    if (!old) { sessionStorage.removeItem(KEY); S.testId = id; const u = new URL(location.href); u.search = '?create=scratch&own=1&resume=1&step=items'; history.replaceState(history.state, '', u); }
+    resumed = test; return test;
+  }
   const nameFor = () => (S.std && STD[S.std] ? STD[S.std][2] : '');
   const testName = () => (S.nameEdited && S.name.trim()) ? S.name.trim() : nameFor();
   // Inline errors for the required fields; shown on Find matching items, cleared as each one gets a value.
@@ -141,7 +187,7 @@
   const group = (icon, title, body, id) => `<section class="ctf-group" aria-labelledby="${id}"><h3 class="ctf-grouphead text-body-small font-semibold" id="${id}">${svg(icon)}${title}</h3><div class="ctf-pair">${body}</div></section>`;
   const cardHead = (icon, title, id, extra = '') => `<div class="ctf-cardhead">${chip(icon)}<h2 class="card-title" id="${id}">${title}</h2>${extra}</div>`;
   const DEFAULTS = {attempts: '1', limit: '20 min', order: 'As built', answers: 'Shuffled', results: 'After submitting', calc: 'Basic'};
-  const LIMITS = [['None', 'No time limit'], ['10 min', '10 minutes'], ['15 min', '15 minutes'], ['20 min', '20 minutes'], ['30 min', '30 minutes'], ['45 min', '45 minutes']];
+  const LIMITS = [['None', 'No time limit'], ['5 min', '5 minutes'], ['10 min', '10 minutes'], ['15 min', '15 minutes'], ['20 min', '20 minutes'], ['30 min', '30 minutes'], ['45 min', '45 minutes']];
 
   /* 21 Dec (person): step 1 uses the latest Create your test design, the same as Create test from the Item Library
      (create-test-page.js): two equal cards with a subtitle, a calculator segment, learner tool chips, shuffle switches
@@ -188,11 +234,13 @@
   const CATS = [['bank', 'Item bank'], ['grade', 'Grade'], ['subject', 'Subject'], ['dok', 'DOK'], ['std', 'Standards'], ['type', 'Type']];
   const initF = () => ({bank: [], grade: [S.grade], subject: [S.subject], dok: [], std: S.std ? [S.std] : [], type: []});
   const label = (k, v) => k === 'bank' ? BANKS.find(b => b[0] === v)?.[1] || v : k === 'grade' ? 'Grade ' + v : k === 'dok' ? 'DOK ' + v : k === 'type' ? TYPE[v]?.[0] || v : v;
-  const options = k => k === 'bank' ? BANKS.map(b => b[0]) : k === 'grade' ? ['4', '5', '6'] : k === 'subject' ? ['Mathematics', 'English'] : k === 'dok' ? ['1', '2', '3']
+  const options = k => k === 'bank' ? BANKS.map(b => b[0]) : k === 'grade' ? GRADES : k === 'subject' ? SUBJECTS : k === 'dok' ? ['1', '2', '3']
     : k === 'type' ? Object.keys(TYPE) : [...new Set(pool().map(x => x.std))].filter(c => STD[c]).sort();
-  const valueOf = (x, k) => k === 'bank' ? x.src : k === 'grade' ? STD[x.std]?.[0] : k === 'subject' ? STD[x.std]?.[1] : k === 'dok' ? String(x.dok) : k === 'std' ? x.std : x.type;
+  const valueOf = (x, k) => k === 'bank' ? x.src : k === 'grade' ? x.grade || STD[x.std]?.[0] : k === 'subject' ? x.subject || STD[x.std]?.[1] : k === 'dok' ? String(x.dok) : k === 'std' ? x.std : x.type;
   const passes = (x, F, skip) => CATS.every(([k]) => k === skip || !F[k]?.length || F[k].includes(valueOf(x, k)));
-  const filtersOf = () => (S.F ||= initF());
+  // Start with the test's grade, subject and standard, and widen when that leaves nothing to add.
+  const startF = () => { const F = initF(); for (const k of ['std', 'grade']) if (!filtered(F).length) F[k] = []; return F; };
+  const filtersOf = () => (S.F ||= startF());
 
   function filtered(F = filtersOf()) {
     const words0 = words(S.intent), q = S.q.trim().toLowerCase();
@@ -258,12 +306,8 @@
   function toReview() {
     const all = pool(), picked = S.picked.map(id => all.find(x => x.id === id)).filter(Boolean);
     if (!picked.length) return;
-    const id = 'test-' + Date.now(), title = testName();
-    const questions = picked.map(x => ({id: x.id, tier: 'basic', type: LEGACY_TYPE[x.type], stem: x.stem, options: x.options, correct: x.correct, marks: x.pts, standard: x.std, dok: x.dok, source: x.src}));
-    const settings = {attempts: S.attempts, timeLimit: S.limit, itemOrder: S.order, answerOrder: S.answers, results: S.results, calculator: S.calc, tools: TOOLS.filter(toolOn)};
-    const model = {title, active: id, origin: 'builder', intent: {text: S.intent.trim()}, tests: [{id, title, grade: S.grade, subject: S.subject === 'English' ? 'English' : 'Mathematics', standard: S.std, page: 'CAP-T05-Questions.dc.html', intent: S.intent.trim(), instructions: (S.instructions || '').trim(), settings, state: {chosen: questions.map(q => q.id), written: {}, edits: {}}, questions}]};
-    try { localStorage.setItem('cogniaAssessmentTestsV1', JSON.stringify(model)); localStorage.removeItem('cogniaDeliverySessions'); sessionStorage.removeItem(KEY); } catch {}
-    location.assign('CAP-T06-Review.dc.html?stage=details');
+    commit();
+    location.assign('CAP-T06-Review.dc.html?stage=details' + (ctx ? '&from=items&back=items' : ''));
   }
 
   function bind() {
@@ -284,7 +328,9 @@
       if (d.ctfFilter) { S[d.ctfFilter] = d.value; draw('#ctf-q'); say('Filter added'); return; }
       if (d.ctfMenu) { toggleMenu(t); return; }
       switch (d.ctf) {
-        case 'back': if (S.step === 'items') { S.step = 'setup'; draw(); } else { sessionStorage.removeItem(KEY); if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
+        case 'back':
+          if (S.step === 'items' && ctx) { commit(); location.assign('CAP-T04-Setup.dc.html?create=scratch&resume=1' + (ctx === 'add' ? '&add=1' : '&own=1&from=items')); }
+          else if (S.step === 'items') { S.step = 'setup'; draw(); } else if (resumed) location.assign('CAP-T21-AssessmentLibrary.dc.html?view=mine'); else { sessionStorage.removeItem(KEY); if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
         case 'name-edit': S.editingName = true; draw('#ctf-name'); root.querySelector('#ctf-name')?.select(); return;
         case 'name-done': commitName(); draw('[data-ctf="name-edit"]'); return;
         case 'reset': Object.assign(S, DEFAULTS); S.tools = {}; draw('[data-ctf="reset"]'); say('Test settings reset'); return;
@@ -299,10 +345,10 @@
           commitName();
           Object.keys(REQUIRED).forEach(k => (REQUIRED[k][2]() ? errs.delete(k) : errs.add(k)));
           if (errs.size) { const first = Object.keys(REQUIRED).find(k => errs.has(k)); draw('#' + REQUIRED[first][0]); say(`${errs.size} ${errs.size === 1 ? 'field needs' : 'fields need'} attention`); return; }
-          S.step = 'items'; S.F = initF(); S.pop = false; draw(); return;
+          S.step = 'items'; S.F = startF(); S.pop = false; draw(); return;
         }
-        case 'save': commitName(); persist(); say('Draft saved'); if (t.classList.contains('btn-icon')) { t.setAttribute('aria-pressed', 'true'); t.title = 'Draft saved'; } else { const label = t.querySelector('span') || t; label.textContent = 'Draft saved'; setTimeout(() => { if (label.isConnected) label.textContent = 'Save draft'; }, 2000); } return;
-        case 'create-item': persist(); location.assign('CAP-T12-QuestionLibrary.dc.html?view=create&from=mine'); return;
+        case 'save': commitName(); commit(); if (window.capSaveToMyTests) window.capSaveToMyTests(t); say('Draft saved'); return;
+        case 'create-item': commit(); try { sessionStorage.setItem('capItemForTestV1', JSON.stringify({testId: resumed.id, ctx, title: resumed.title})); } catch {} location.assign('CAP-T12-QuestionLibrary.dc.html?view=create&from=mine&for=test'); return;
         case 'review': toReview(); return;
       }
     });
@@ -351,7 +397,15 @@
     if (root.parentNode !== main) main.append(root);
     [...main.children].forEach(c => { if (c !== root && c.tagName !== 'DIALOG' && !c.hidden) c.hidden = true; });
   }
+  /* An item written with Create manually comes back here and joins the test. */
+  function addWritten() {
+    const id = params.get('added'); if (!id) return;
+    const u = new URL(location.href); u.searchParams.delete('added'); history.replaceState(history.state, '', u);
+    if (S.picked.includes('mine-' + id) || !pool().some(x => x.id === 'mine-' + id)) return;
+    S.picked.push('mine-' + id); persist(); setTimeout(() => say('Your item was added to your test'), 100);
+  }
   function mount() {
+    addWritten();
     root = document.createElement('div');
     root.className = 'ctf-page';
     document.title = 'Educator · Create test';

@@ -501,10 +501,14 @@
      mountEditor();
      if(spec)spec.bind(dialog);
     };
-    if(!sourceQuery.get('adapt')&&window.capItemFlow){
+    const adaptItem=sourceQuery.get('adapt')?instance.ibData().find(it=>it.id===sourceQuery.get('adapt')):null;
+    if(window.capItemFlow&&(!sourceQuery.get('adapt')||adaptItem)){
     
      const mineUrl=id=>'CAP-T12-QuestionLibrary.dc.html?view=mine&item='+encodeURIComponent(id)+'&preview=1';
-     window.capItemFlow.mount(document.querySelector('main'),{libraryUrl:backUrl.pathname+backUrl.search,mineUrl,
+     // 22 Dec: Create manually on Add your items (for=test). The saved item joins that test and the teacher goes back to it.
+     let forTest=null;if(sourceQuery.get('for')==='test'){try{forTest=JSON.parse(sessionStorage.getItem('capItemForTestV1')||'null');}catch{}}
+     const testUrl=id=>'CAP-T04-Setup.dc.html?create=scratch&own=1&resume=1&step=items'+(forTest.ctx?'&ctx='+forTest.ctx:'')+(id?'&added='+encodeURIComponent(id):'');
+     window.capItemFlow.mount(document.querySelector('main'),{libraryUrl:forTest?testUrl():backUrl.pathname+backUrl.search,mineUrl:forTest?testUrl:mineUrl,forTest:Boolean(forTest),adapt:adaptItem,
       standards:Object.entries(STANDARD_DESCRIPTIONS),
       save:item=>{const stored=JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1')||'[]');localStorage.setItem('cogniaAuthoredBankItemsV1',JSON.stringify([...stored,item]));selected.clear();selected.add('mine-items');try{sessionStorage.setItem(key,JSON.stringify([...selected]));}catch{}},
       targets:()=>editableItemTargets().targets.map(target=>({title:target.test.title,grade:target.test.grade,standard:target.test.standard||'',count:(target.test.questions||[]).length})),

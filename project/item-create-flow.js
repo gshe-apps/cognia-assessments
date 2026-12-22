@@ -37,9 +37,13 @@
       }
       return best;
     };
-    let S = null; try { S = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch {}
+    // 22 Dec: Adapt & save opens these same steps on Write the question, filled in with the item being adapted.
+    const adapt = hooks.adapt;
+    let S = null; if (!adapt) try { S = JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch {}
     if (!S || S.v !== 3) S = {v: 3, step: 'setup', intent: '', grade: '5', subject: 'Maths', std: '', stdAuto: true, type: 'mc', points: 1, rule: 'all', dok: '2', opts: {shuffle: true, read: true, calc: true}, calcType: 'basic', target: 0, saved: null};
-    const persist = () => { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+    if (adapt) Object.assign(S, {step: 'write', grade: String(adapt.grade || '5'), subject: /ela|english/i.test(adapt.subject || '') ? 'ELA' : 'Maths', std: adapt.std || '', stdAuto: false, points: Number(/worth (\d+) point/.exec(adapt.req || '')?.[1] || 1), dok: /knowledge (\d)/.exec(adapt.req || '')?.[1] || '2',
+      q: {stem: adapt.stem, opts: (adapt.opts || []).map((t, i) => ({t, mis: adapt.mis?.[i] || ''})), correct: adapt.correct?.[0] ?? null, sup: {read: true, hint: false, words: false}, dismissed: [], open: null, tab: 'improve', editMis: null, manage: false, err: ''}});
+    const persist = () => { try { if (!adapt) sessionStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
     const clear = () => { try { sessionStorage.removeItem(KEY); } catch {} };
     const subjectName = v => (SUBJECTS.find(s => s[0] === v) || SUBJECTS[0])[1];
     /* item-author-page keeps the older Item Bank scripts out of this page. */
@@ -49,7 +53,7 @@
     document.title = 'Teacher · Create item';
 
     /* Page heading: the back arrow (the same ghost icon button as the other pages), the title and the two steps. */
-    const heading = (title, n, actions = '') => `<header class="icf-heading"><div class="icf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-icf="back" aria-label="${n === 2 ? 'Back to set up' : 'Back to items'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="icf-title" tabindex="-1">${title}</h1></div>${actions ? `<div class="ovj-head-actions">${actions}</div>` : ''}</header>`;
+    const heading = (title, n, actions = '') => `<header class="icf-heading"><div class="icf-heading-title"><button type="button" class="btn btn-ghost btn-icon" data-icf="back" aria-label="${n === 2 && !adapt ? 'Back to set up' : hooks.forTest ? 'Back to your test' : 'Back to items'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="icf-title" tabindex="-1">${title}</h1></div>${actions ? `<div class="ovj-head-actions">${actions}</div>` : ''}</header>`;
     // 20 Dec (designer): no Set up / Write the question steps on the item pages.
     // 21 Dec (flow QC): the primary action sits at the top right next to the title, as on the test and assign screens.
     const setupPills = extra => `<span class="icf-setuppill text-body-base font-semibold">${LABEL[S.type]}</span><span class="icf-setuppill text-body-base icf-meta">${meta([`Grade ${S.grade}`, subjectName(S.subject)])}</span>${S.std ? `<span class="icf-setuppill text-body-base">${esc(S.std)}</span>` : ''}<span class="icf-setuppill text-body-base icf-meta">${meta([`DOK ${S.dok}`, pts(S.points)])}</span>${extra || ''}`;
@@ -57,6 +61,7 @@
     /* Set up your item (third mock-ups): two cards of equal height, then the library link and Write the question. */
     const CALC = [['none', 'None', 'No calculator'], ['basic', 'Basic', 'Four functions'], ['scientific', 'Scientific', 'Powers, roots, fractions'], ['graphing', 'Graphing', 'Plot and trace']];
     const cardHead = (icon, title, sub, id) => `<div class="icf-cardhead"><span class="icf-chip" aria-hidden="true">${svg(icon)}</span><h2 class="card-title" id="${id}">${title}</h2></div>`;
+    let drawn = false;
     function setupView() {
       const stds = forGrade(S.grade, S.subject);
       if (S.std && !stds.some(s => s[0] === S.std)) S.std = '';
@@ -84,7 +89,7 @@
           <div class="icf-toggles">${[['shuffle', 'Shuffle options'], ['read', 'Read aloud']].map(([k, n]) => `<div class="icf-toggle"><span class="text-body-base" id="icf-opt-${k}">${n}</span><button type="button" class="switch" role="switch" aria-checked="${!!S.opts[k]}" aria-labelledby="icf-opt-${k}" data-icf-opt="${k}"></button></div>`).join('')}</div>
         </div></section>`;
       return heading('Set up your item', 1, `<button type="button" class="btn btn-lg" data-icf="write">Write the question${svg(I.arrow)}</button>`) + `<div class="icf-split">${left}${right}</div>
-        <div class="icf-foot"><a class="btn btn-link icf-quiet" href="${esc(hooks.libraryUrl)}">Copy an item from the Item Library instead</a></div>`;
+        ${hooks.forTest ? '' : `<div class="icf-foot"><a class="btn btn-link icf-quiet" href="${esc(hooks.libraryUrl)}">Copy an item from the Item Library instead</a></div>`}`;
     }
 
     function savedView() {
@@ -107,7 +112,8 @@
       persist();
       if (focusSel === false) { scrollTo(0, y); return; }
       const el = focusSel && root.querySelector(focusSel);
-      if (el) { el.focus({preventScroll: true}); scrollTo(0, y); } else { scrollTo(0, 0); root.querySelector('#icf-title')?.focus({preventScroll: true}); }
+      if (el) { el.focus({preventScroll: true}); scrollTo(0, y); } else { scrollTo(0, 0); if (drawn) root.querySelector('#icf-title')?.focus({preventScroll: true}); }
+      drawn = true;
     }
 
     /* Step 2 Write the question (third mock-ups): the setup band, the question card and Live item analysis. */
@@ -223,7 +229,7 @@
         </div></section>`;
       const right = `<section class="card icf-card icf-ancard" aria-labelledby="icf-an-title"><div class="card-content icf-an" id="icf-an">${analysisInner()}</div>
         <div class="icf-anfoot">${q.err ? `<p class="text-body-small icf-saveerr" role="alert">${esc(q.err)}</p>` : ''}<p class="text-body-small text-muted-foreground icf-savenote">Saves to My Items in the Item Library</p></div></section>`;
-      return heading('Write the question', 2, `<button type="button" class="btn btn-secondary btn-lg" data-icf="save-assess">Add to assessment</button><button type="button" class="btn btn-lg" data-icf="save-item">Save item</button>`) + `<div class="icf-wq">${left}${right}</div>`;
+      return heading(adapt ? 'Adapt item' : 'Write the question', 2, hooks.forTest ? `<button type="button" class="btn btn-lg" data-icf="save-item">Save and add to test</button>` : `<button type="button" class="btn btn-secondary btn-lg" data-icf="save-assess">Add to assessment</button><button type="button" class="btn btn-lg" data-icf="save-item">Save item</button>`) + `<div class="icf-wq">${left}${right}</div>`;
     }
 
     function saveItem(dest) {
@@ -232,7 +238,7 @@
       if (err) { q.err = err[0]; draw(err[1]); return; }
       const correct = filled.findIndex(o => o.i === q.correct), now = new Date(), checks = analyse(), passed = checks.filter(c => c.ok).length;
       const item = {type: 'Multiple choice', stem: q.stem.trim(), options: filled.map(o => o.t), correct, mis: filled.map(o => o.mis.trim()), standard: S.std, dok: S.dok, points: String(S.points), marks: S.points, scoring: S.rule, calculator: S.calcType,
-        supports: {read: {on: !!q.sup.read}, hint: {on: !!q.sup.hint}, language: {on: !!q.sup.words}}, id: 'own-item-' + Date.now(), bankId: 'mine-items', grade: S.grade, subject: S.subject, std: S.std, opts: filled.map(o => o.t), rate: 0, status: 'Draft',
+        supports: {read: {on: !!q.sup.read}, hint: {on: !!q.sup.hint}, language: {on: !!q.sup.words}}, id: 'own-item-' + Date.now(), ...(adapt ? {sourceItemId: adapt.id} : {}), bankId: 'mine-items', grade: S.grade, subject: S.subject, std: S.std, opts: filled.map(o => o.t), rate: 0, status: 'Draft',
         edited: new Intl.DateTimeFormat('en-US', {timeZone: 'Africa/Johannesburg', month: 'numeric', day: 'numeric', year: '2-digit'}).format(now), req: `Standard ${S.std || 'not set'}, depth of knowledge ${S.dok}, worth ${pts(S.points)}.`, why: '', rationale: '', assoc: []};
       item.correct = [correct];
       try { const stored = JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1') || '[]'); localStorage.setItem('cogniaAuthoredBankItemsV1', JSON.stringify([...stored, item])); }
@@ -270,7 +276,7 @@
       if (d.icfSup) { S.q.sup[d.icfSup] = !S.q.sup[d.icfSup]; draw(`[data-icf-sup="${d.icfSup}"]`); return; }
       if (d.icfOpt) { S.opts[d.icfOpt] = !S.opts[d.icfOpt]; draw(`[data-icf-opt="${d.icfOpt}"]`); return; }
       switch (d.icf) {
-        case 'back': if (S.step === 'write') { S.step = 'setup'; draw(); return; } clear(); location.assign(hooks.libraryUrl); return;
+        case 'back': if (S.step === 'write' && !adapt) { S.step = 'setup'; draw(); return; } clear(); location.assign(hooks.libraryUrl); return;
         case 'edit-setup': S.step = 'setup'; draw(); return;
         case 'sample': S.q = {...S.q, stem: SAMPLE.stem, opts: SAMPLE.opts.map(([t, mis]) => ({t, mis})), correct: 0, dismissed: [], open: null, tab: 'improve', editMis: null, err: ''}; draw('[data-icf="sample"]'); return;
         case 'shuffle': { const o = S.q.opts.map((x, i) => [x, i]); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } S.q.correct = S.q.correct == null ? null : o.findIndex(([, i]) => i === S.q.correct); S.q.opts = o.map(([x]) => x); S.q.editMis = null; draw('[data-icf="shuffle"]'); return; }

@@ -58,7 +58,7 @@
         <span class="tooltip-wrap search-clear"><button type="button" class="btn btn-ghost btn-icon btn-sm" ${byIntent ? 'data-intent-clear' : 'data-find-clear'} aria-label="${clearLabel}">${icons.close}</button><span class="tooltip" role="tooltip">${clearLabel}</span></span>
         ${byIntent && i && i.goal && i.grade && !state.editing ? `<span class="badge badge-theme-light cap-intent-pill" title="Read as: ${esc(e.objective(i))}">${svg(T3.spark)}Intent search</span>` : ''}
       <button type="submit" class="btn btn-lg">Find tests</button></div></div>
-      ${byIntent && state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to establish.</p>' : ''}
+      ${byIntent && state.askError ? '<p class="text-body-small text-destructive-value" id="tests-intent-error">Describe what you want to assess.</p>' : ''}
       ${examples}${below}
     </form>${opts.filtersHtml || ''}</section>`;
   }

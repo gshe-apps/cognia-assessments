@@ -5,7 +5,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  let saved;try{saved=JSON.parse(localStorage.getItem(key));}catch{}
  let data=saved&&Array.isArray(saved.sessions)&&saved.sessions.length?saved:defaults;
  const save=()=>localStorage.setItem(key,JSON.stringify(data));
- const format=value=>new Intl.DateTimeFormat('en-ZA',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Johannesburg'}).format(new Date(value+'+02:00'))+' SAST';
+ const format=value=>Number.isNaN(Date.parse(value+'+02:00'))?'Not set':new Intl.DateTimeFormat('en-ZA',{dateStyle:'medium',timeStyle:'short',timeZone:'Africa/Johannesburg'}).format(new Date(value+'+02:00'))+' SAST';
  const list=document.getElementById('session-list');
  if(list){
    const form=document.getElementById('deliveryForm');

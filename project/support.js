@@ -102,6 +102,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (root.hasAttribute('data-morph') && root.__dcRendered) morphChildren(root, copy);
     else root.replaceChildren(...copy.childNodes);
     root.__dcRendered = true;
+    // On phones the header nav scrolls sideways: bring the current page's link into view.
+    const nav = document.querySelector('.shell-nav'), current = nav?.querySelector('[aria-current="page"]');
+    if (current && nav.scrollWidth > nav.clientWidth) nav.scrollLeft += current.getBoundingClientRect().right - nav.getBoundingClientRect().right + 16;
     if (id) {
       const next = document.getElementById(id);
       next?.focus({preventScroll:true});

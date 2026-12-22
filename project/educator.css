@@ -2486,6 +2486,8 @@ html body :is(.brand,.hubbrand) :is(.logo,.hublogo) img {
 }
 /* 27 Nov: today and the time marker in the product accent. */
 .od-timetable-date[aria-current="date"] { background-color: var(--accent-300); color: var(--primary-foreground); }
+/* 22 Dec (Werner): on the schedule calendars today is grey, because solid blue means a live session. */
+.as-timetable .od-timetable-date[aria-current="date"] { background-color: var(--secondary); color: var(--foreground); }
 .od-timetable-body { isolation: isolate; }
 .od-timetable-hours {
   display: grid;
@@ -14152,7 +14154,7 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovt { display:grid; gap:var(--space-3); margin-block-start:var(--space-8); }
 .ovt-head { display:flex; align-items:center; gap:var(--space-3); }
 .ovt-head h2, .ovt :is(h3, p) { margin:0; }
-.ovt-switch, .ovt-new { margin-inline-start:auto; }
+.ovt-switch { margin-inline-start:auto; }
 .ovt-switch .tab { gap:var(--space-2); }
 .ovt-switch svg { inline-size:var(--space-4); block-size:var(--space-4); }
 .ovt-weeknav { display:flex; align-items:center; gap:var(--space-2); }
@@ -14182,10 +14184,15 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
 .ovt-key { display:flex; flex-wrap:wrap; gap:var(--space-6); }
 .ovt-key > li { display:inline-flex; align-items:center; gap:var(--space-2); }
 .ovg-segments { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:var(--space-3); margin:0; padding:0; list-style:none; }
-.ovg-segments > li { display:grid; gap:var(--space-1); }
+.ovg-segments > li { display:grid; align-content:start; gap:var(--space-1); }
 .ovg-segment { overflow:hidden; block-size:var(--space-1); margin-block-end:var(--space-2); border-radius:var(--rounded-full); background-color:color-mix(in srgb, currentColor 30%, transparent); }
 .ovg-segment > span { display:block; block-size:100%; background-color:currentColor; }
-.ovg-actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--space-2); margin-block-start:auto; }
+.ovg-actions { display:grid; grid-template-columns:repeat(auto-fit, minmax(calc(2 * var(--space-16)), 1fr)); gap:var(--space-2); margin-block-start:auto; }
+.ovg-actions > .btn { padding-inline:var(--space-3); }
+.card-themed-solid .ov-start-peek-tile { background-color:color-mix(in srgb, var(--primary-foreground) 15%, transparent); }
+.card-themed-solid .ov-start-peek-label { color:inherit; }
+.ovg-card.card-themed-solid .ovg-peek .ov-start-peek-bars i { background-color:var(--primary-foreground); }
+.ovt-foot-start { margin-inline-end:auto; }
 @media (max-width:1100px) {
  .ovt-row { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) auto; gap:var(--space-3); }
  .ovt-row .ovt-sessions { grid-column:1 / -1; grid-row:2; }
@@ -14204,7 +14211,5 @@ html[data-from-items] .tf-create .tf-bottom { display:none; }
  .ovt-agenda { display:grid; }
 }
 @media (max-width:639px) {
- .ovt-new { inline-size:var(--space-10); min-inline-size:0; padding:0; }
- .ovt-new-label, .ovr .ovg-divider, .ovt-switch svg { display:none; }
- .ovr .ovg-switch { padding-inline:0; }
+ .ovt-switch svg { display:none; }
 }

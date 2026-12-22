@@ -103,22 +103,23 @@
   const low = E.standardStats(a.students, a.form).map(x => ({code: x.code, pct: x.earned / x.possible})).sort((x, y) => x.pct - y.pct)[0];
   const max = a.form.max;
   return {...t, title, sessions, href: E.resultsHref(t.cls, a.form.id, ''), form: a.form.id,
+   summary: st.pending ? null : {average: Math.round(100 * st.avg / max), missed: low.pct >= .9 ? 'Nothing stands out' : `Most missed: ${TOPIC[low.code]}`, submitted: st.submitted, learners: st.assigned, scored: st.scored, bins: st.dist.reduce((l, n, v) => { l[Math.min(5, Math.floor(6 * v / max))] += n; return l; }, [0, 0, 0, 0, 0, 0])},
    result: st.pending ? [`${st.scored} of ${st.submitted} scored`, 'Class results are filling in'] : [`Average ${Math.round(100 * st.avg / max)}%`, low.pct >= .9 ? 'Nothing stands out' : `Most missed: ${TOPIC[low.code]}`]};
  }
  function tests() {
   const c = clock(), done = s => s.date < c.today || (s.date === c.today && s.end <= c.now);
   return window.capOverviewTests.prepare(window.capClassSchedule.tests().map(t => t.form ? scoredTest(t) : caught() ? {...t, sessions: t.sessions.map(s => done(s) ? {...s, submitted: s.learners} : s)} : {...t, key: t.id}).map(t => ({...t, key: t.id})), c);
  }
- const formOf = t => window.capOverviewSuggested({title: t.title, grade: t.cls.match(/\d+/)[0], subject: t.subject});
+ const formOf = t => t.title ? window.capOverviewSuggested({title: t.title, grade: t.cls.match(/\d+/)[0], subject: t.subject}) : window.capOverviewTests.suggest(t);
  const size = g => window.capClassSchedule.tests().find(t => t.cls === g.cls)?.learners || 24;
  const without = list => groups().filter(g => !list.some(t => t.cls === g.cls && t.subject === g.subject && t.state !== 'done'));
  function renderOvx(host) {
   const K = window.capOverviewCards, O = window.capOverviewTests; if (!window.capEvidence || !K || !O) return;
   const c = clock(), pick = filter(), all = tests(), mine = pick === ALL ? all : all.filter(t => nameOf(t) === pick), none = without(all).filter(g => pick === ALL || nameOf(g) === pick);
-  const focus = mine.find(t => t.state === 'live') || (pick === ALL ? null : mine.find(t => t.state === 'next')), g = none[0] || groups()[0];
-  const cards = focus ? O.cards(focus, formOf(focus), c) : K.classCards({stage: 'first', next: true, cls: g.cls, subject: g.subject, n: size(g), form: formOf(g), attrs: {assign: 'data-ovx-plan="assign"', preview: 'data-ovx-plan="preview"'}}).join('');
+  const focus = mine.find(t => t.state === 'live') || (pick === ALL ? null : mine.find(t => t.state === 'next')), g = none[0] || groups()[0], latest = mine.find(t => t.summary);
+  const cards = focus ? O.cards(focus, formOf(focus), c) : K.classCards({stage: 'first', next: true, cls: g.cls, subject: g.subject, n: size(g), form: formOf(g), latest: latest && K.resultsCard(latest, latest.summary, {attr: `data-ovt-open="${latest.key}"`}), attrs: {assign: 'data-ovx-plan="assign"', preview: 'data-ovx-plan="preview"'}}).join('');
   const active = all.filter(t => t.state !== 'done').length;
-  host.innerHTML = `<div class="ovr"><div class="ov-start-head ovg-head"><h2 class="text-body-base font-semibold">Your classes</h2><span class="ovg-divider" aria-hidden="true"></span>${window.capClassPicker.button(groups().find(g => nameOf(g) === pick) || {cls: ALL, subject: ''}, active ? active + ' active' : '')}<a class="btn btn-outline ovt-new" aria-label="New test" href="CAP-T04-Setup.dc.html?create=scratch&amp;own=1">${svg('<path d="M12 5v14M5 12h14"/>')}<span class="ovt-new-label">New test</span></a></div>
+  host.innerHTML = `<div class="ovr"><div class="ov-start-head ovg-head"><h2 class="text-body-base font-semibold">Your classes</h2><span class="ovg-divider" aria-hidden="true"></span>${window.capClassPicker.button(groups().find(g => nameOf(g) === pick) || {cls: ALL, subject: ''}, active ? active + ' active' : '')}</div>
    <ol class="ov-start-steps ovg-steps">${cards}</ol>${O.section(mine, {...c, none: focus || pick === ALL ? none : []})}</div>`;
  }
  /* Plan a test for a class without one: the booklet first, then its sessions. It joins the shared schedule. */
@@ -222,7 +223,8 @@
     onUse: g => { try { sessionStorage.setItem(FILTER, g.subject ? nameOf(g) : ALL); } catch {} apply(); document.querySelector('.ovx [data-class-pick]')?.focus(); }}, pick);
   }
   if (plan) return planNext(plan, plan.dataset.ovxPlan === 'preview');
-  window.capOverviewTests.act(e, {tests: tests(), c: clock(), formOf, plan: planNext, results: t => location.assign(t.href || window.capEvidence.resultsHref(t.cls, '', '')), onSave: (t, sessions) => { window.capClassSchedule.saveTest(t.key, {sessions}); apply(); }});
+  window.capOverviewTests.act(e, {tests: tests(), c: clock(), formOf, plan: planNext, results: t => location.assign(t.href || window.capEvidence.resultsHref(t.cls, '', '')), refresh: apply, onSave: (t, sessions) => { window.capClassSchedule.saveTest(t.key, {sessions}); apply(); },
+   onChange: (t, change) => { const undo = window.capClassSchedule.saveTest(t.key, change || {removed: true}); apply(); return () => { undo(); apply(); }; }});
  }
  function apply() {
   // 15 Dec: both states now share the Overview cards in CAP-T01 (designer reference); the inline script draws each state.

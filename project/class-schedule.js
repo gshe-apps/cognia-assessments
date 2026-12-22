@@ -20,8 +20,10 @@
   T('nl', 'Fractions on a number line', 'Grade 6A', 'Mathematics', 24, [['2026-12-10', 600, 660, 24, 22]], {items: 12, form: 'nl', standard: '5.NF.A.1'})
  ];
  const read = () => { try { return JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch { return {}; } };
- const tests = () => { const saved = read(); return [...BASE.map(t => saved[t.id] ? {...t, ...saved[t.id]} : t), ...Object.values(saved).filter(t => t.added)]; };
- const save = (id, change) => { const all = read(); all[id] = {...all[id], ...change}; try { sessionStorage.setItem(KEY, JSON.stringify(all)); } catch {} };
+ const tests = () => { const saved = read(); return [...BASE.map(t => saved[t.id] ? {...t, ...saved[t.id]} : t), ...Object.values(saved).filter(t => t.added)].filter(t => !t.removed); };
+ const write = all => { try { sessionStorage.setItem(KEY, JSON.stringify(all)); } catch {} };
+ // Returns a function that puts the schedule back as it was.
+ const save = (id, change) => { const before = read(); write({...before, [id]: {...before[id], ...change}}); return () => write(before); };
  const HISTORY = [
   S('2026-12-01', 'unit-rates', 'Unit rates', 'completed', 540, 600, {standard: '6.RP.A.2'}),
   S('2026-12-03', 'comparing-integers', 'Comparing integers', 'completed', 600, 660, {standard: '6.NS.C.7'}),

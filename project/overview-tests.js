@@ -105,7 +105,7 @@
   const edit = {label: 'Edit sessions', attr: `data-ovt-session="${esc((live || t.next || last).id)}" data-ovt-test="${esc(t.key)}" aria-haspopup="dialog"`};
   const where = `${n === 1 ? '1 session' : n + ' sessions'} for ${t.cls}`;
   return [
-   K.card({kind: 'test', title: t.title, line: `${t.cls} ${t.subject}`, body: K.testStats(form), action: {icon: 'eye', label: 'Preview test', attr: `data-ovt-preview="${esc(t.key)}" aria-haspopup="dialog"`}}),
+   K.card({kind: 'test', title: t.title, line: `${t.cls} ${t.subject}`, body: K.testStats(form), action: [{label: live ? 'Cancel test' : 'Change test', attr: `data-ovt-change="${esc(t.key)}" aria-haspopup="dialog"`}, {label: 'Preview test', attr: `data-ovt-preview="${esc(t.key)}" aria-haspopup="dialog"`}]}),
    K.card({kind: 'assignment', tone: 'blue', status: live ? {dot: true, text: 'Live now'} : {ok: true, text: 'Scheduled'}, title: live ? `${got} submitted` : starts(t.next, c), line: where, body: K.segments(segs),
     action: live ? [edit, {label: 'Watch live', attr: `data-ovt-watch="${esc(t.key)}" aria-haspopup="dialog"`}] : {...edit, icon: 'cal'}}),
    K.card({kind: 'results', tone: 'plain', status: live ? {text: 'Filling in'} : null, title: live ? 'Results are coming in' : `First results on ${day(t.next.date)}`,
@@ -115,40 +115,115 @@
 
  /* A test as Assign & Schedule saves it. Learners of each session come from the saved delivery, or are dealt out in class
     order for the sample tests. */
+ const stampOf = t => `assigned:${t.key}:${t.title}`;
  function delivery(t, saved) {
   const stored = s => saved?.sessions?.find(x => x.id === s.id), at = (s, m) => m == null ? '' : `${s.date}T${hm(m)}`;
   let from = 0;
   const sessions = t.sessions.map(s => {
    const ids = stored(s)?.recipients || s.recipients || Array.from({length: s.learners}, (_, i) => 'pre:' + (from + i)); from += s.learners;
-   return {...stored(s), id: s.id, name: s.name || 'Session ' + s.n, instructions: s.instructions || '', opens: at(s, s.start), due: at(s, s.end), scheduleFields: {date: s.date, start: hm(s.start), end: s.end == null ? '' : hm(s.end)}, customRecipients: true, recipients: ids};
+   return {...stored(s), ...(s.kept != null && {kept: s.kept}), id: s.id, name: s.name || 'Session ' + s.n, instructions: s.instructions || '', opens: at(s, s.start), due: at(s, s.end), scheduleFields: {date: s.date, start: hm(s.start), end: s.end == null ? '' : hm(s.end)}, customRecipients: true, recipients: ids};
   });
-  return {attempts: '1', time: 'None', accommodations: false, ...saved, allocationVersion: 1, classId: 'pre', classIds: ['pre'], recipients: sessions.flatMap(s => s.recipients), presetAt: 'assigned:' + t.key, blankSchedule: true, sessions};
+  return {attempts: '1', time: 'None', accommodations: false, ...saved, allocationVersion: 1, classId: 'pre', classIds: ['pre'], recipients: sessions.flatMap(s => s.recipients), presetAt: stampOf(t), blankSchedule: true, sessions};
  }
- /* Open the assigned test on one session. The progress beside each name is sample
-    data: who submitted, what waits for scoring, and points earned. */
- function edit({test: t, session, trigger, form, saved, onSave}) {
-  const roster = window.capOverviewRoster?.(t.cls, t.learners) || [], stamp = 'assigned:' + t.key, made = delivery(t, saved), stats = window.capOverviewCards.formStats(form), max = stats.pts || 10, progress = {};
+ /* Sample progress for the sessions that have started: who submitted, what waits for scoring, points earned. */
+ function progressOf(t, form, made) {
+  const stats = window.capOverviewCards.formStats(form), max = stats.pts || 10, progress = {};
   t.sessions.forEach((s, k) => {
    if (s.state === 'next') return;
    const ids = made.sessions[k].recipients, missing = Math.max(0, ids.length - (s.submitted || 0)), waiting = stats.written ? Math.min(2, ids.length - missing) : 0;
-   progress[s.id] = Object.fromEntries(ids.map((id, i) => [id, i < missing ? {state: 'ns', text: 'Not submitted'} : i < missing + waiting ? {state: 'score', text: 'To score'} : {state: 'done', text: `${Math.max(1, max - (i * 5) % Math.ceil(max / 2 + 1))} of ${max} points`}]));
+   progress[s.id] = Object.fromEntries(ids.map((id, i) => {
+    const points = Math.max(1, max - (i * 5) % Math.ceil(max / 2 + 1));
+    return [id, i < missing ? {state: 'ns', text: 'Not submitted'} : i < missing + waiting ? {state: 'score', text: 'To score'} : {state: 'done', points, text: `${points} of ${max} points`}];
+   }));
   });
+  return progress;
+ }
+ /* Points in six groups, fewest first, for the Results card. */
+ const bins = (points, max) => points.reduce((l, p) => { l[Math.min(5, Math.floor(6 * p / max))]++; return l; }, [0, 0, 0, 0, 0, 0]);
+ /* A finished sample test in the shape the Results card shows. waiting: learners whose answers still have to be scored. */
+ function summary(t, form, waiting) {
+  const max = window.capOverviewCards.formStats(form).pts || 10, points = Object.values(progressOf(t, form, delivery(t, t.delivery))).flatMap(s => Object.values(s)).filter(p => p.points).map(p => p.points);
+  return {submitted: t.submitted, learners: t.learners, scored: t.submitted - waiting, average: Math.round(100 * points.reduce((a, b) => a + b, 0) / points.length / max), bins: bins(points, max)};
+ }
+
+ /* The test suggested for a class: the educator's own pick, or the first library test for its grade and subject. */
+ const PICKS = 'capOverviewSuggestedV1', library = s => s.replace('English Language Arts', 'English').replace('Natural Sciences & Technology', 'Science');
+ const picks = () => { try { return JSON.parse(sessionStorage.getItem(PICKS)) || {}; } catch { return {}; } };
+ const gradeOf = cls => cls.match(/\d+/)[0];
+ const others = t => [...(window.cogniaAssessmentForms || []), ...(window.cogniaAssessmentTemplates || [])].filter(f => String(f.grade) === gradeOf(t.cls) && f.subject === library(t.subject) && f.title !== t.title).slice(0, 5);
+ /* after: a test the class already took, so the next one is another test. */
+ const suggest = (g, after) => {
+  const own = picks()[g.cls + '|' + g.subject];
+  if (after && (!own || own === after.title)) { const list = others(after); if (list.length) return list.find(f => f.id === 'ratio-rate-reasoning') || list[0]; }
+  return window.capOverviewSuggested?.({title: own, grade: gradeOf(g.cls), subject: library(g.subject)});
+ };
+
+ const X = '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>';
+ function dialog(trigger, cls, html) {
+  const d = document.createElement('dialog'); d.className = 'dialog ' + cls; d.setAttribute('aria-labelledby', 'ovt-dialog-title'); d.innerHTML = html;
+  d.addEventListener('close', () => { d.remove(); if (!document.querySelector('dialog[open]')) trigger?.focus({preventScroll: true}); }, {once: true});
+  // Inside the page's theme, so a selected row gets the Overview's accent colour.
+  (document.querySelector('.theme-assessments') || document.body).append(d); d.showModal(); return d;
+ }
+ const head = (title, line) => `<div class="dialog-header"><h2 class="dialog-title" id="ovt-dialog-title">${esc(title)}</h2><button type="button" class="btn btn-ghost btn-icon dialog-close" aria-label="Close">${svg(X)}</button><p class="dialog-description">${esc(line)}</p></div>`;
+ /* Another test for the class. An assigned test (it has a key) keeps its sessions, and can also be cancelled here. */
+ function changeTest(trigger, t, x) {
+  const list = others(t), K = window.capOverviewCards, assigned = !!t.key, more = '<a class="btn btn-ghost btn-lg" href="CAP-T21-AssessmentLibrary.dc.html">Browse Item Library</a>';
+  const d = dialog(trigger, 'ovt-change', `${head('Change test', !list.length ? `The Item Library has no other ${t.cls} ${t.subject} test yet.` : assigned ? `Pick another test for ${t.cls} ${t.subject}. The sessions and learners stay the same.` : `Pick another test for ${t.cls} ${t.subject}.`)}
+   ${list.length ? `<div class="dialog-body"><ul class="dialog-list" aria-label="Tests for ${esc(t.cls)} ${esc(t.subject)}">${list.map((f, i) => { const s = K.formStats(f); return `<li><label class="dialog-list-item"><span class="ovt-name"><span class="text-body-base font-semibold">${esc(f.title)}</span><span class="text-body-small text-muted-foreground">${K.plural(s.n, 'item')}, ${s.min} min, ${K.plural(s.pts, 'point')}</span></span><input class="radio" type="radio" name="ovt-test" value="${i}"></label></li>`; }).join('')}</ul></div>` : ''}
+   <div class="dialog-footer">${assigned ? '<button type="button" class="btn btn-ghost btn-lg ovt-foot-start" data-ovt-cancel>Cancel this test</button>' : ''}${assigned && list.length ? '' : more}${list.length ? '<button type="button" class="btn btn-lg" data-ovt-use disabled>Use this test</button>' : ''}</div>`);
+  d.addEventListener('change', () => { d.querySelector('[data-ovt-use]').disabled = false; });
+  d.addEventListener('click', e => {
+   if (e.target.closest('[data-ovt-cancel]')) { d.close(); return cancelTest(trigger, t, x); }
+   if (!e.target.closest('[data-ovt-use]')) return;
+   const f = list[d.querySelector('input:checked').value]; d.close();
+   if (assigned) return toast(`${f.title} replaces ${t.title}.`, x.onChange(t, {title: f.title, items: (f.questions || []).length, standard: f.standard || ''}));
+   const all = picks(); all[t.cls + '|' + t.subject] = f.title; try { sessionStorage.setItem(PICKS, JSON.stringify(all)); } catch {}
+   x.refresh();
+  });
+ }
+ /* Cancel a test: sessions that still have to happen fall away. Work that learners submitted is kept. */
+ function cancelTest(trigger, t, x) {
+  const kept = t.sessions.filter(s => s.state !== 'next').map(s => ({...s, end: s.state === 'live' ? Math.max(s.start, x.c.now) : s.end, kept: s.submitted || 0})), left = t.learners - t.submitted;
+  const d = dialog(trigger, 'dialog-sm', `${head(`Cancel ${t.title}?`, kept.length ? `${learners(left)} in ${t.cls} can't submit any more. The ${t.submitted} submitted ${t.submitted === 1 ? 'test stays' : 'tests stay'} in Results.` : `${t.cls} won't take this test, and ${t.sessions.length === 1 ? 'its session comes' : `its ${t.sessions.length} sessions come`} off the calendar.`)}
+   <div class="dialog-footer"><button type="button" class="btn btn-outline btn-lg" data-ovt-keep>Keep test</button><button type="button" class="btn btn-destructive btn-lg" data-ovt-confirm>Cancel test</button></div>`);
+  d.addEventListener('click', e => {
+   if (e.target.closest('[data-ovt-keep]')) d.close();
+   if (e.target.closest('[data-ovt-confirm]')) { d.close(); toast(`${t.title} is cancelled for ${t.cls}.`, x.onChange(t, kept.length ? {sessions: kept} : null)); }
+  });
+ }
+ /* A short confirmation with Undo. */
+ function toast(message, undo) {
+  let region = document.querySelector('.ovt-toasts');
+  if (!region) { region = document.createElement('div'); region.className = 'toast-region ovt-toasts'; region.setAttribute('role', 'status'); document.body.append(region); }
+  const el = document.createElement('div'); el.className = 'toast toast-success';
+  el.innerHTML = `${svg('<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>')}<span class="toast-message">${esc(message)}</span><button type="button" class="btn btn-ghost btn-sm">Undo</button>`;
+  const timer = setTimeout(() => el.remove(), 10000);
+  el.querySelector('button').addEventListener('click', () => { clearTimeout(timer); el.remove(); undo(); });
+  region.replaceChildren(el);
+ }
+ /* Open the assigned test on one session, with the learners' progress. */
+ function edit({test: t, session, trigger, form, saved, onSave}) {
+  const roster = window.capOverviewRoster?.(t.cls, t.learners) || [], stamp = stampOf(t), made = delivery(t, saved), progress = progressOf(t, form, made);
   window.capOverviewAssign?.({trigger, delivery: made, edit: {session, progress}, title: 'Edit assignment for ' + t.cls, stamp, form: {title: form.title, grade: form.grade, subject: form.subject}, roster: {cls: t.cls, learners: roster}, onDone: r => onSave(sessionsFrom(r.delivery, t.sessions), r.delivery)});
  }
  /* Saved sessions back in this file's shape, keeping what learners already submitted. */
  function sessionsFrom(delivery, before = []) {
   const m = v => v ? +v.slice(11, 13) * 60 + +v.slice(14, 16) : 0;
-  return (delivery?.sessions || []).filter(s => /^\d{4}-\d{2}-\d{2}T\d/.test(s.opens || '')).map(s => ({id: s.id, name: s.name, date: s.opens.slice(0, 10), start: m(s.opens), end: s.due && s.due.slice(0, 10) === s.opens.slice(0, 10) ? m(s.due) : null, learners: s.recipients?.length || 0, recipients: s.recipients, instructions: s.instructions, submitted: Math.min(before.find(x => x.id === s.id)?.submitted || 0, s.recipients?.length || 0)}));
+  return (delivery?.sessions || []).filter(s => /^\d{4}-\d{2}-\d{2}T\d/.test(s.opens || '')).map(s => ({id: s.id, name: s.name, date: s.opens.slice(0, 10), start: m(s.opens), end: s.due && s.due.slice(0, 10) === s.opens.slice(0, 10) ? m(s.due) : null, learners: s.recipients?.length || 0, recipients: s.recipients, instructions: s.instructions, ...(s.kept != null && {kept: s.kept}), submitted: Math.min(before.find(x => x.id === s.id)?.submitted || 0, s.recipients?.length || 0)}));
  }
- /* What a click on a card, a row, a session block or a calendar entry opens. x: {tests, c, formOf, onSave, plan, results}. */
+ /* What a click on a card, a row, a session block or a calendar entry opens. x: {tests, c, formOf, onSave, plan, results,
+    onChange(test, change) with change null to remove the test; it returns a function that undoes it, refresh}. */
  function act(e, x) {
-  const b = e.target.closest('[data-ovt-session], [data-ovt-open], [data-ovt-watch], [data-ovt-preview], [data-ovt-plan]'); if (!b) return false;
-  const d = b.dataset, t = x.tests.find(y => y.key === (d.ovtTest || d.ovtOpen || d.ovtWatch || d.ovtPreview));
+  const b = e.target.closest('[data-ovt-session], [data-ovt-open], [data-ovt-watch], [data-ovt-preview], [data-ovt-plan], [data-ovt-change], [data-ovt-suggest]'); if (!b) return false;
+  const d = b.dataset, t = x.tests.find(y => y.key === (d.ovtTest || d.ovtOpen || d.ovtWatch || d.ovtPreview || d.ovtChange));
   if ('ovtPlan' in d) x.plan(b);
+  else if (d.ovtSuggest) { const [cls, subject] = d.ovtSuggest.split('|'); changeTest(b, {cls, subject, title: b.closest('.ovg-card').querySelector('h3').textContent}, x); }
   else if (!t) return false;
+  else if (d.ovtChange) t.live ? cancelTest(b, t, x) : changeTest(b, t, x);
   else if (d.ovtPreview || (d.ovtOpen && t.state === 'next')) {
    const f = x.formOf(t);
-   window.capOverviewAssign?.({trigger: b, review: 'only', title: t.title, stamp: 'assigned:' + t.key, form: {title: f.title, grade: f.grade, subject: f.subject}});
+   window.capOverviewAssign?.({trigger: b, review: 'only', title: t.title, stamp: stampOf(t), form: {title: f.title, grade: f.grade, subject: f.subject}, change: {label: t.live ? 'Cancel test' : 'Change test', run: () => t.live ? cancelTest(b, t, x) : changeTest(b, t, x)}});
   } else if (t.state === 'done') x.results(t);
   else if (d.ovtSession) edit({test: t, session: d.ovtSession, trigger: b, form: x.formOf(t), saved: t.delivery, onSave: (sessions, made) => x.onSave(t, sessions, made)});
   else {
@@ -165,5 +240,5 @@
   window.dispatchEvent(new Event('capoverviewtests'));
   [...document.querySelectorAll(v ? `[data-ovt-view="${v.dataset.ovtView}"]` : `[data-ovt-step="${w.dataset.ovtStep}"]`)].find(b => b.offsetParent)?.focus({preventScroll: true});
  });
- window.capOverviewTests = {prepare: (list, c) => list.map(t => prepare(t, c)).sort(order), section, cards, act, delivery, sessionsFrom};
+ window.capOverviewTests = {prepare: (list, c) => list.map(t => prepare(t, c)).sort(order), section, cards, act, delivery, sessionsFrom, suggest, summary};
 })();

@@ -49,9 +49,9 @@
   return true;
  };
 
- // review: true shows the test booklet first, 'only' stops there (the test is already assigned).
+ // review: true shows the test booklet first, 'only' stops there (the test is already assigned) and offers change {label, run}.
  // edit: an assigned test, opened on one of its sessions (id), with each learner's progress when it has started.
- window.capOverviewAssign = ({title, trigger, stamp, form, roster, onDone, review, delivery, edit}) => {
+ window.capOverviewAssign = ({title, trigger, stamp, form, roster, onDone, review, delivery, edit, change}) => {
   if (!window.capOverviewPrepareAssign({stamp, form, roster})) { location.assign('CAP-T03-Assessments.dc.html'); return; }
   if (delivery?.sessions?.length) localStorage.setItem('cogniaDeliverySessions', JSON.stringify(delivery));
   if (edit) { try { sessionStorage.setItem('capAssignProgressV1', JSON.stringify({at: stamp, sessions: edit.progress || {}})); } catch {} }
@@ -65,7 +65,8 @@
   const NEXT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>';
   d.innerHTML = `<div class="dialog-header"><h2 class="dialog-title sr-only" id="ov-assign-title">${esc(review ? 'Review your test' : title)}</h2><button type="button" class="btn btn-inverse btn-icon dialog-close" aria-label="Close">${X}</button></div>
    <iframe class="ov-assign-frame" data-cap-embed="${review ? 'booklet' : 'assign'}" title="${review ? 'Test preview' : 'Assign &amp; Schedule'}" src="${review ? 'CAP-T06-Review.dc.html?stage=details' : esc(setup)}"></iframe>
-   ${review && review !== 'only' ? `<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-next>Continue to assign${NEXT}</button></div>` : ''}`;
+   ${review && review !== 'only' ? `<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-next>Continue to assign${NEXT}</button></div>` : change ? `<div class="dialog-footer ov-assign-review-foot"><button type="button" class="btn btn-inverse" data-ov-assign-change>${esc(change.label)}</button></div>` : ''}`;
+  d.querySelector('[data-ov-assign-change]')?.addEventListener('click', () => { d.close(); change.run(); });
   const frame = d.querySelector('iframe');
   // Assign & Schedule in the dialog: the class replaces the test title, no back link (the dialog closes instead), and the
   // close button sits beside Continue. The frame takes the height of its page so the dialog hugs it.

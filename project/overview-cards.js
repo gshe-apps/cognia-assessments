@@ -21,11 +21,11 @@
  const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
  /* One card: label and status on top, content, one full-width action. tone: blue (look here first), tint or plain (white). */
- function card({kind, tone = 'tint', status, title, pair, line, body = '', action}) {
+ function card({kind, tone = 'tint', status, title, pair, line, note, body = '', action}) {
   const [icon, label] = LABEL[kind], blue = tone === 'blue';
   const surface = blue ? 'card-themed-solid' : tone === 'tint' ? 'card-themed' : '';
   const badge = status ? `<span class="badge ${blue ? 'badge-theme-light' : 'badge-secondary'}${status.dot ? ' badge-dot' : ''} ovg-status">${status.ok ? svg(I.check) : ''}${esc(status.text)}</span>` : '';
-  const head = title || pair ? `<div class="ovg-intro"><h3 class="text-body-base font-semibold ovg-title${pair ? ' ovg-pair' : ''}">${pair ? pair.map(x => `<span>${esc(x)}</span>`).join('') : esc(title)}</h3>${line ? `<p class="text-body-small text-muted-foreground">${esc(line)}</p>` : ''}</div>` : '';
+  const head = title || pair ? `<div class="ovg-intro"><h3 class="text-body-base font-semibold ovg-title${pair ? ' ovg-pair' : ''}">${pair ? pair.map(x => `<span>${esc(x)}</span>`).join('') : esc(title)}</h3>${[line, note].filter(Boolean).map(l => `<p class="text-body-small text-muted-foreground">${esc(l)}</p>`).join('')}</div>` : '';
   // Two actions share the row; on the blue card the last one is the main one.
   const button = (a, main) => { const cls = `btn ${blue && main ? 'btn-inverse' : 'btn-tinted'} btn-lg ovg-btn`, inner = `${a.icon ? svg(I[a.icon]) : ''}${esc(a.label)}`;
    return a.href ? `<a class="${cls}" href="${esc(a.href)}" ${a.attr || ''}>${inner}</a>` : `<button type="button" class="${cls}" ${a.attr || ''}>${inner}</button>`; };
@@ -45,25 +45,31 @@
   const s = formStats(f);
   return `<ul class="ovg-stats text-body-base" role="list"><li>${svg(I.file)}${plural(s.n, 'item')}</li><li>${svg(I.clock)}${s.min} min</li><li>${svg(I.award)}${plural(s.pts, 'point')}</li></ul>`;
  }
- /* What Results will hold: outlines before the first submission, then filling in. */
- const peek = submitted => `<div class="ov-start-peek ovg-peek${submitted ? ' is-filling' : ''}"${submitted ? '' : ' aria-hidden="true"'}><div class="ov-start-peek-tile"><span class="text-body-small font-semibold ov-start-peek-label">Submitted</span>${submitted ? `<span class="text-heading">${esc(submitted)}</span>` : '<span class="ov-start-peek-sub"><span class="ov-start-peek-ring"></span><span class="ov-start-peek-lines"><i></i><i></i></span></span>'}</div><div class="ov-start-peek-tile" aria-hidden="true"><span class="text-body-small font-semibold ov-start-peek-label">Points earned</span><span class="ov-start-peek-bars"><i></i><i></i><i></i><i></i><i></i><i></i></span></div></div>`;
+ /* What Results will hold: outlines before the first submission, then filling in, then how many learners earned how many
+    points (bins, fewest points first). */
+ const peek = (submitted, bins) => `<div class="ov-start-peek ovg-peek${submitted ? ' is-filling' : ''}"${submitted ? '' : ' aria-hidden="true"'}><div class="ov-start-peek-tile"><span class="text-body-small font-semibold ov-start-peek-label">Submitted</span>${submitted ? `<span class="text-heading">${esc(submitted)}</span>` : '<span class="ov-start-peek-sub"><span class="ov-start-peek-ring"></span><span class="ov-start-peek-lines"><i></i><i></i></span></span>'}</div><div class="ov-start-peek-tile"${bins ? '' : ' aria-hidden="true"'}><span class="text-body-small font-semibold ov-start-peek-label">Points earned</span><span class="ov-start-peek-bars"${bins ? ` role="img" aria-label="Learners from fewest to most points: ${bins.join(', ')}"` : ''}>${bins ? bins.map(v => `<i style="block-size:${Math.max(6, Math.round(100 * v / Math.max(...bins)))}%"></i>`).join('') : '<i></i>'.repeat(6)}</span></div></div>`;
+ /* Results of a finished test: r is {average, missed, submitted, learners, scored, bins}. The same card and tiles as before
+    the first submission, now with the class's own numbers. */
+ const resultsCard = (t, r, {tone = 'plain', attr}) => { const ready = r.scored === r.submitted;
+  return card({kind: 'results', tone, status: ready ? {ok: true, text: 'Ready'} : {text: 'Filling in'}, title: ready ? `Average ${r.average}%` : `${r.scored} of ${r.submitted} scored`, line: `${t.title}, ${t.cls}`, note: ready ? r.missed : 'The class average opens when everything is scored.',
+   body: peek(`${r.submitted} of ${r.learners}`, r.bins), action: {icon: 'arrow', label: ready ? 'Open results' : 'Finish scoring', attr}}); };
+ /* Suggested tests can be swapped before anything is assigned (overview-tests.js). */
+ const swap = (cls, subject) => ({label: 'Change test', attr: `data-ovt-suggest="${esc(cls + '|' + subject)}" aria-haspopup="dialog"`});
 
  /* The cards when no session is running. first: plan a test for a class. closed: its last session ended. */
  function classCards(x) {
   const {stage, cls, n, form} = x, who = [cls, plural(n, 'learner')], attrs = {preview: 'data-ov-preview', assign: 'data-ov-assign', ...x.attrs};
   if (stage === 'first') return [
-   card({kind: 'test', status: {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: {icon: 'eye', label: 'Preview test', attr: attrs.preview + ' aria-haspopup="dialog"'}}),
+   card({kind: 'test', status: {text: 'Suggested'}, title: form.title, line: x.next ? `For ${cls} ${x.subject}` : form.description || x.summary, body: testStats(form), action: [swap(cls, x.subject), {label: 'Preview test', attr: attrs.preview + ' aria-haspopup="dialog"'}]}),
    card({kind: 'assignment', tone: 'blue', pair: who, body: quiet('cal', 'No sessions yet', `Pick a day and time for ${cls}.`), action: {icon: 'cal', label: 'Schedule assignment', attr: attrs.assign + ' aria-haspopup="dialog"'}}),
-   card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: peek()})];
-  const {next, submitted, pending} = x, missing = n - submitted;
+   x.latest || card({kind: 'results', tone: 'plain', title: 'See your results', line: `Once ${cls} submits, you'll see:`, body: peek()})];
+  const {next, submitted} = x, missing = n - submitted;
   return [
-   card({kind: 'test', status: {text: 'Up next'}, title: next.title, line: `For ${cls} ${x.subject}`, body: testStats(next), action: {icon: 'eye', label: 'Preview test', attr: 'data-ov-preview-next aria-haspopup="dialog"'}}),
+   card({kind: 'test', status: {text: 'Up next'}, title: next.title, line: `For ${cls} ${x.subject}`, body: testStats(next), action: [swap(cls, x.subject), {label: 'Preview test', attr: 'data-ov-preview-next aria-haspopup="dialog"'}]}),
    card({kind: 'assignment', status: {text: 'Closed'}, title: x.title, line: `${cls} ${x.subject}`,
     body: facts([[`${submitted} of ${n}`, 'submitted'], ...(missing ? [[missing, 'not submitted']] : [])]) + bar(Math.round(100 * submitted / n), false, `${submitted} of ${n} learners submitted`),
     action: missing ? {icon: 'cal', label: 'Assign new session', attr: 'data-ov-assign-missing aria-haspopup="dialog"'} : null}),
-   card({kind: 'results', tone: 'blue', status: pending ? {text: 'Filling in'} : {ok: true, text: 'New results'}, title: pending ? 'Results are almost ready' : 'Results are ready', line: `${cls} ${x.subject}`,
-    body: facts([[`${submitted - pending} of ${submitted}`, 'fully scored']]) + bar(Math.round(100 * (submitted - pending) / submitted), true, `${submitted - pending} of ${submitted} fully scored`),
-    action: {icon: 'arrow', label: pending ? 'Finish scoring' : 'Open results', attr: 'data-ov-open-results'}})];
+   x.latest];
  }
- window.capOverviewCards = {STAGES, card, quiet, segments, peek, testStats, formStats, classCards, plural};
+ window.capOverviewCards = {STAGES, card, quiet, segments, peek, resultsCard, testStats, formStats, classCards, plural};
 })();

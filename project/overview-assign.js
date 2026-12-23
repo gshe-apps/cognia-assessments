@@ -28,13 +28,31 @@
 
  // Stage the assessment once per journey; reopening keeps what the educator already set up. A form with its own questions
  // (changed or built from Overview) is staged with those, and the library test stays as it is.
- function stage(stamp, form) {
+ function stage(stamp, form, roster) {
   const own = form.questions?.length ? form : null, mark = () => stamp + '|' + (own ? own.questions.map(q => q.id).join() + JSON.stringify(own.settings || '') : '') + '|' + active();
   try { if (sessionStorage.getItem(STAMP) === mark()) return true; } catch {}
   const f = libraryForm(form); if (!f) return false;
   const keep = {...f};
   if (own) Object.assign(f, {title: own.title, grade: own.grade, subject: own.subject, standard: own.standard, questions: own.questions});
-  const done = window.capStartLibraryForm?.(f.id, {directAssignment: true, stay: true, ...(own?.settings && {assessmentSettings: own.settings})});
+  const personal = stamp.startsWith('overview:') && roster?.learners?.length;
+  const settings = personal ? {...own?.settings, limit: window.capOverviewCards.formStats(own || f).min + ' minutes'} : own?.settings;
+  const overviewDraft = personal ? {stamp, roster, signature: JSON.stringify([f.questions.map(q => q.id), settings])} : null;
+  let saved;
+  if (personal) {
+   let entries = [];
+   try { entries = JSON.parse(localStorage.getItem('cogniaAssessmentArchiveV1') || '[]'); } catch {}
+   saved = entries.find(e => e.status === 'draft' && e.model?.overviewDraft?.stamp === stamp &&
+    e.model.overviewDraft.signature === overviewDraft.signature &&
+    JSON.stringify(e.model.overviewDraft.roster) === JSON.stringify(roster));
+  }
+  if (saved) {
+   Object.assign(f, keep);
+   window.capRestoreWork(saved.id, null, null, () => {});
+   sessionStorage.setItem(STAMP, mark());
+   return true;
+  }
+  const done = window.capStartLibraryForm?.(f.id, {directAssignment: true, stay: true, overviewDraft,
+   assessmentSettings: settings});
   Object.assign(f, keep);
   if (!done) return false;
   try { sessionStorage.setItem(STAMP, mark()); } catch {}
@@ -50,7 +68,7 @@
  // 21 Dec: the Get started Suggested test card shows the test that Preview and Assign will open.
  window.capOverviewSuggested = form => libraryForm(form);
  window.capOverviewPrepareAssign = ({stamp, form, roster}) => {
-  if (!stage(stamp, form)) return false;
+  if (!stage(stamp, form, roster)) return false;
   if (roster?.learners?.length) presetRoster(stamp, roster);
   return true;
  };

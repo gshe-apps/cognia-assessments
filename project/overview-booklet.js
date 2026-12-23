@@ -35,6 +35,7 @@
  const TOOLS = [['Read aloud', 'sound', 'Reads the items to learners', true], ['Highlighter', 'marker', 'Mark words while reading'], ['Ruler', 'ruler', 'Measure on the screen'], ['Fraction bars', 'bars', 'Compare fractions side by side'], ['Notes', 'pencil', 'Jot notes during the test']];
 
  window.capTestBooklet = ({trigger, cls, subject, current, tests, readOnly = false, pool = [], formFor, onPick, onEdit}) => {
+  let feedback = '';
   let page = 1, at = 0, adding = false, query = '', form = tests.find(f => f.title === current) || tests[0];
   const list = tests.map(f => f.title), stats = f => window.capOverviewCards.formStats(f), qs = () => form.questions || [];
   const d = document.createElement('dialog');
@@ -85,21 +86,21 @@
   const corner = () => `${page > 1 ? `<button type="button" class="btn btn-outline btn-icon obk-prev" data-obk-go="-1" aria-label="Previous page">${svg(I.prev)}</button>` : ''}${page < 3 ? `<button type="button" class="btn btn-icon obk-nextpage" data-obk-go="1" aria-label="Next page">${svg(I.next)}</button>` : ''}`;
   function draw(focus, turn = 0) {
    const keep = [...d.querySelectorAll('[data-obk-items], .obk-tests, .obk-addlist')].map(e => [e.className, e.scrollTop]);
-   d.innerHTML = `<div class="obk-top">${readOnly ? '' : `<button type="button" class="btn btn-inverse" data-obk-build>${svg(I.plus)}Build your own</button>`}<button type="button" class="btn btn-inverse btn-icon" data-obk-close aria-label="Close">${svg(I.x)}</button></div>
+   d.innerHTML = `<div class="obk-top">${readOnly ? '' : `<button type="button" class="btn btn-inverse" data-obk-build>${svg(I.plus)}Build your own</button>`}${feedback ? '<span class="badge badge-theme-light" role="status">' + feedback + '</span>' : ''}<button type="button" class="btn btn-inverse btn-icon" data-obk-close aria-label="Close">${svg(I.x)}</button></div>
     ${page === 1 ? `<div class="obk-closed${readOnly ? ' is-single' : ''}">${readOnly ? '' : `<div class="obk-pick"><h2 class="text-body-small font-semibold">${plural(list.length, 'suggested test')}</h2><ul class="obk-tests" role="list">${list.map(row).join('')}</ul></div>`}<div class="obk-front${turn ? ' is-turning' : ''}">${cover()}${corner()}</div></div>`
      : `<div class="obk-book${turn ? ' is-turning' : ''}${turn < 0 ? ' is-back' : ''}">${page === 2 ? itemsPage() : settingsPage()}${corner()}</div>`}`;
    if (!turn) keep.forEach(([c, y]) => { const e = d.getElementsByClassName(c)[0]; if (e) e.scrollTop = y; });
    if (focus) d.querySelector(focus)?.focus({preventScroll: true});
   }
   /* Changes go to a copy for this class; the library test stays as it is. */
-  function change(v) { form = {...form, settings: form.settings && {...form.settings}, ...v}; onEdit?.(form); }
-  const setting = v => change({settings: {...settings(), ...v}});
+  function change(v) { form = {...form, settings: form.settings && {...form.settings}, ...v}; feedback = onEdit?.(form) ? 'Changes saved for this session' : 'Changes could not be saved'; }
+  const setting = v => change({settings: {...form.settings, ...v}});
   d.addEventListener('click', e => {
    if (e.target === d) return d.close();
    const b = e.target.closest('button'); if (!b) return; const v = b.dataset;
    if ('obkClose' in v) d.close();
    else if ('obkBuild' in v) { const grade = cls.match(/\d+/)[0]; location.assign('CAP-T04-Setup.dc.html?' + new URLSearchParams({create: 'scratch', own: 1, from: 'overview', class: cls, grade, subject})); }
-   else if (v.obkTest) { form = formFor(v.obkTest); at = 0; onPick?.(form.title); draw(`[data-obk-test="${CSS.escape(form.title)}"]`); d.scrollTop = 0; }
+   else if (v.obkTest) { feedback = ''; form = formFor(v.obkTest); at = 0; onPick?.(form.title); draw(`[data-obk-test="${CSS.escape(form.title)}"]`); d.scrollTop = 0; }
    else if (v.obkGo) { page += Number(v.obkGo); adding = false; draw(page === 3 ? '[data-obk-go="-1"]' : `[data-obk-go="${v.obkGo}"]`, Number(v.obkGo)); if (page === 1) d.querySelector('.obk-test[aria-pressed="true"]')?.scrollIntoView({block: 'nearest'}); d.scrollTop = 0; }
    else if (v.obkItem) { at = Number(v.obkItem); adding = false; draw(`[data-obk-item="${at}"]`); }
    else if (v.obkDrop) { const i = Number(v.obkDrop); change({questions: qs().filter((_, k) => k !== i)}); at = Math.min(at > i ? at - 1 : at, qs().length - 1); draw(`[data-obk-item="${Math.min(i, qs().length - 1)}"]`); }
@@ -111,7 +112,7 @@
    else if ('obkLearner' in v) learner(b);
   });
   d.addEventListener('input', e => { if (!e.target.matches('[data-obk-q]')) return; query = e.target.value; d.querySelector('.obk-addlist').innerHTML = addRows(); });
-  d.addEventListener('change', e => { if (e.target.matches('[data-obk-calc]')) setting(e.target.value === 'None' ? {calculator: 'Not allowed'} : {calculator: 'Allowed', calculatorType: e.target.value}); });
+  d.addEventListener('change', e => { if (e.target.matches('[data-obk-calc]')) { setting(e.target.value === 'None' ? {calculator: 'Not allowed'} : {calculator: 'Allowed', calculatorType: e.target.value}); draw('[data-obk-calc]'); } });
   // The learner's view is part of the review screens, so it loads the first time it is asked for.
   const learner = b => { const open = () => window.capLearnerPreview({title: form.title, questions: qs()}, {state: {at, answers: null}, onClose: () => b.focus()});
    if (window.capLearnerPreview) return open(); const s = document.createElement('script'); s.src = 'reference-journey.js'; s.onload = open; document.head.append(s); };

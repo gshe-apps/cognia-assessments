@@ -23,6 +23,7 @@
   "4.NF.B.3": "Add and subtract fractions and mixed numbers with matching denominators, referring to the same whole.",
   "4.NF.B.4": "Multiply a fraction by a whole number and explain the result.",
   "6.NS.A.1": "Interpret and calculate division of fractions, including fraction division word problems.",
+  "6.RP.A.3": "Use ratio and rate reasoning to solve real-world and mathematical problems.",
   "6.NS.C.6": "Understand a rational number as a point on the number line.",
   "6.NS.C.7": "Understand ordering and absolute value of rational numbers.",
   "8.EE.C.7": "Solve linear equations in one variable."

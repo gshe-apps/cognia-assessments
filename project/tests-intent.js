@@ -198,10 +198,10 @@
       if (e.target.id !== 'tests-intent-form') return; e.preventDefault();
       const text = (document.getElementById('tests-intent-text')?.value || '').trim();
       // A standard code or a word or two filters by keyword; anything longer is read as an intent.
-      if (isKeywords(text) || (!text && mode() === 'keywords')) {
+      if (ctx.personal || isKeywords(text) || (!text && mode() === 'keywords')) {
         if (text && intent()) write(null);
         Object.assign(state, {mode:text ? 'keywords' : 'intent', draft:null, askError:false, evalId:null, dismissed:false});
-        ctx.setTerm?.(text, true); if (text) ctx.applyFilters?.(null); ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return;
+        ctx.setTerm?.(text, true); if (text) ctx.applyFilters?.(null); if (!ctx.personal) ctx.leaveRecommended(); ctx.rerender(); focusIntent(); return;
       }
       state.mode = 'intent'; ctx.setTerm?.('', true);
       if (!text) { state.askError = true; ctx.rerender(); focusIntent(); return; }

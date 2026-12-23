@@ -167,6 +167,13 @@ document.addEventListener('DOMContentLoaded',()=>{
  function preserveCurrent(){const m=model();if(!m)return;const saved=archive().find(e=>e.id===modelId(m));if(saved?.status==='assigned')return;saveSnapshot(saved?.status||'draft');}
 
  function restore(id,details,target,navigate=url=>location.assign(url)){const entry=archive().find(e=>e.id===id);if(!entry)return;preserveCurrent();const restored=JSON.parse(JSON.stringify(entry.model));if(entry.status==='banked'){const suffix='-reuse-'+Date.now();restored.active+=suffix;restored.tests.forEach(t=>t.id+=suffix);restored.origin='builder';}
+  if(restored.overviewDraft && entry.status==='draft'){
+   const {stamp,roster}=restored.overviewDraft;
+   sessionStorage.setItem('capAssignRosterV1',JSON.stringify({...roster,at:stamp,model:restored.active}));
+   if(entry.delivery)put('cogniaDeliverySessions',entry.delivery);
+   else localStorage.removeItem('cogniaDeliverySessions');
+   target='CAP-T08-AudienceDelivery.dc.html?roster=1';
+  }
   /* Details confirmed in the setup dialog on the Assessments table: apply them so the builder opens ready, without asking again. */
   if(details&&window.capAssessmentSetup){const {itemPage,libraryPath,signature}=window.capAssessmentSetup,t=restored.tests.find(t=>t.id===restored.active)||restored.tests[0];Object.assign(t,details,{page:itemPage(details)});if(restored.tests.length===1)restored.title=t.title;put('cogniaAssessmentTestsV1',restored);sessionStorage.setItem('capCreateConfirmed:'+t.id,signature(t));location.href=details.pathway===libraryPath?'CAP-T21-AssessmentLibrary.dc.html':t.page;return;}
   put('cogniaAssessmentTestsV1',restored);navigate(target||(entry.model.tests[0].libraryForm?'CAP-T08-AudienceDelivery.dc.html':entry.model.tests.find(t=>t.id===entry.model.active)?.page||'CAP-T06-Review.dc.html'));}
@@ -195,7 +202,12 @@ document.addEventListener('DOMContentLoaded',()=>{
  };
  function saveLibraryTest(form){const entries=archive(),id='saved-library-'+form.id;if(entries.some(e=>e.id===id))return;const test={...structuredClone(form),questions:structuredClone(form.questions||[])};entries.push({id,title:form.title,status:'banked',updatedAt:new Date().toISOString(),model:{title:form.title,origin:'saved-library',active:test.id,tests:[test]}});put('cogniaAssessmentArchiveV1',entries);}
  window.capSaveToMyTests=trigger=>{const m=model();if(!m?.tests?.length)return;
-  if(m.origin==='library')m.tests.forEach(t=>saveLibraryTest(forms.find(f=>f.id===t.libraryForm)||t));
+  if(m.overviewDraft){
+   // Save edited questions and delivery together, not a bookmark to the library original.
+   m.origin='builder';
+   put('cogniaAssessmentTestsV1',m);
+   saveSnapshot('draft');
+  }else if(m.origin==='library')m.tests.forEach(t=>saveLibraryTest(forms.find(f=>f.id===t.libraryForm)||t));
   else{const saved=archive().find(e=>e.id===modelId(m));saveSnapshot(!saved||saved.status==='assigned'?'draft':saved.status);}
   window.capSavedDialog('test',trigger);};
  /* 22 Dec (person): Add test on a booklet. The new test is named on Create your test (add=1), gets its items, and joins
@@ -267,6 +279,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const assessment=draft?JSON.parse(JSON.stringify(sameDraft?current:draft.model)):
    {title:options.title||form.title,active:test.id,tests:[],origin:'library'};
   if(options.directAssignment)assessment.directLibraryAssignment=true;
+  if(options.overviewDraft)assessment.overviewDraft=options.overviewDraft;
   if(!draft&&options.assessmentSettings){
    assessment.settings=options.assessmentSettings;
    for(const key of ['description','resource','notes'])test[key]=options[key]||'';
@@ -405,7 +418,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   root.className='al-library tests-preview-library tests-discovery-page';
   /* A test opened from Tests keeps Tests as the current nav item. */
   if(libSingle){const markTests=()=>document.querySelectorAll('.hubnav a').forEach(link=>{const tests=link.getAttribute('href')==='CAP-T21-AssessmentLibrary.dc.html';link.classList.toggle('on',tests);if(tests)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');});markTests();if(!window.capSingleNavWatch){window.capSingleNavWatch=new MutationObserver(()=>{const cur=document.querySelector('.hubnav a[aria-current="page"]');if(cur&&cur.getAttribute('href')!=='CAP-T21-AssessmentLibrary.dc.html')markTests();});window.capSingleNavWatch.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['aria-current','class']});}}
-  const area=libState.area||''; const personalEntries=archive().filter(entry=>entry.model?.tests?.length && entry.status!=='assigned' && entry.model.origin!=='library' && !(entry.status==='draft' && archive().some(saved=>saved.status==='banked'&&saved.id===entry.id+'-banked')));
+  const area=libState.area||'';
+  const archived=archive();
+  // Keep the library original available, but hide the seeded practice draft behind its personal copy.
+  const personalSources=new Set(archived.filter(e=>e.status==='draft' && e.model?.overviewDraft)
+   .flatMap(e=>e.model.tests.map(t=>'assessment-sample-'+t.libraryForm)));
+  const personalEntries=archived.filter(entry=>!(entry.sample && personalSources.has(entry.id)) && entry.model?.tests?.length && entry.status!=='assigned' && entry.model.origin!=='library' && !(entry.status==='draft' && archive().some(saved=>saved.status==='banked'&&saved.id===entry.id+'-banked')));
   const currentTests=model();
   if(currentTests&&currentTests.origin!=='library'&&!archive().some(e=>e.status==='assigned'&&e.id===modelId(currentTests))&&currentTests?.tests?.some(test=>!personalEntries.some(entry=>entry.model.tests.some(saved=>saved.id===test.id))))personalEntries.unshift({id:'current',title:currentTests.title,model:{...currentTests,tests:currentTests.tests.filter(test=>!personalEntries.some(entry=>entry.model.tests.some(saved=>saved.id===test.id)))}});
   const bankedTests=personalEntries.flatMap(entry=>(entry.model?.tests||[]).map((test,index)=>({...test,id:'banked-'+entry.id+'-'+index,banked:true,readOnly:entry.model.origin==='saved-library',lifecycle:entry.status==='banked'||entry.status==='ready'?'Ready':'Draft',sourceTest:test,assessmentTitle:entry.title,questions:test.questions||test.items||[]})));
@@ -459,7 +477,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   const TI=window.capTestsIntent&&window.capItemIntent?window.capTestsIntent:null;
   if(TI){
    if(libState.source==='recommended')libState.source='library';
-   TI.setContext({forms,testUrl:(id,withIntent)=>testUrl(id,withIntent),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},setTerm:(term,quiet)=>{libState.term=term;if(!quiet)draw();},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
+   TI.setContext({personal:libState.source==='banked',forms,testUrl:(id,withIntent)=>testUrl(id,withIntent),rerender:()=>renderLibrary(),redraw:()=>draw(),useRecommended:()=>{libState.source='library';},leaveRecommended:()=>{libState.source='library';},setTerm:(term,quiet)=>{libState.term=term;if(!quiet)draw();},applyFilters:(i,scopeGrade)=>{libState.grade=scopeGrade||'';libState.subject=i&&i.subject?subjects.find(x=>window.capItemIntent.testAsItem({subject:x}).subject===i.subject)||'':'';if(libState.subject)libState.area=libState.subject;}});
   }
   // 15 Dec 2026: under the find bar, the subject toggle on the left and Grade, Standards, DOK and Type on the right (as on Items).
   const checkIcon=svg('<path d="M20 6 9 17l-5-5"/>');

@@ -238,7 +238,7 @@
       if (err) { q.err = err[0]; draw(err[1]); return; }
       const correct = filled.findIndex(o => o.i === q.correct), now = new Date(), checks = analyse(), passed = checks.filter(c => c.ok).length;
       const item = {type: 'Multiple choice', stem: q.stem.trim(), options: filled.map(o => o.t), correct, mis: filled.map(o => o.mis.trim()), standard: S.std, dok: S.dok, points: String(S.points), marks: S.points, scoring: S.rule, calculator: S.calcType,
-        supports: {read: {on: !!q.sup.read}, hint: {on: !!q.sup.hint}, language: {on: !!q.sup.words}}, id: 'own-item-' + Date.now(), ...(adapt ? {sourceItemId: adapt.id} : {}), bankId: 'mine-items', grade: S.grade, subject: S.subject, std: S.std, opts: filled.map(o => o.t), rate: 0, status: 'Draft',
+        supports: {read: {on: !!q.sup.read}, hint: {on: !!q.sup.hint}, language: {on: !!q.sup.words}}, id: 'own-item-' + Date.now(), ...(adapt ? {sourceItemId: adapt.id} : {}), bankId: 'mine-items', authorIntent: S.intent.trim(), grade: S.grade, subject: S.subject, std: S.std, opts: filled.map(o => o.t), rate: 0, status: 'Draft',
         edited: new Intl.DateTimeFormat('en-US', {timeZone: 'Africa/Johannesburg', month: 'numeric', day: 'numeric', year: '2-digit'}).format(now), req: `Standard ${S.std || 'not set'}, depth of knowledge ${S.dok}, worth ${pts(S.points)}.`, why: '', rationale: '', assoc: []};
       item.correct = [correct];
       try { const stored = JSON.parse(localStorage.getItem('cogniaAuthoredBankItemsV1') || '[]'); localStorage.setItem('cogniaAuthoredBankItemsV1', JSON.stringify([...stored, item])); }

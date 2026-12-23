@@ -204,7 +204,7 @@
  }
  /* A test the educator changed or built for a class. It keeps its own items and settings; the library test stays as it is. */
  const OWN = 'capOverviewOwnTestsV1', own = (g, title) => read(OWN)[gkey(g) + '|' + title];
- const setOwn = (g, form) => { try { sessionStorage.setItem(OWN, JSON.stringify({...read(OWN), [gkey(g) + '|' + form.title]: form})); } catch {} };
+ const setOwn = (g, form) => { try { sessionStorage.setItem(OWN, JSON.stringify({...read(OWN), [gkey(g) + '|' + form.title]: form})); return true; } catch { return false; } };
  const formFor = (g, title) => own(g, title) || window.capOverviewSuggested({title, grade: gradeOf(g.cls), subject: library(g.subject)});
  /* Up to 20 library tests for a class: its own grade first, then the grades next to it. A test the educator built comes first. */
  function suggestions(g) {
@@ -278,7 +278,7 @@
  function openBooklet(trigger, g, x, t) {
   const current = t ? x.formOf(t) : suggest(g, x.tests);
   window.capTestBooklet?.({trigger, cls: g.cls, subject: library(g.subject), current: current.title, tests: t ? [current] : suggestions(g), readOnly: !!t, pool: pool(g), formFor: title => formFor(g, title),
-   onPick: title => { setEntry(g, {title}); x.refresh(); }, onEdit: form => { setOwn(g, form); setEntry(g, {title: form.title}); x.refresh(); }});
+   onPick: title => { setEntry(g, {title}); x.refresh(); }, onEdit: form => { if (!setOwn(g, form)) return false; setEntry(g, {title: form.title}); x.refresh(); return true; }});
  }
  /* Items to add: every item of the library tests for this class. */
  const pool = g => { const seen = new Set(); return suggestions(g).flatMap(f => (f.questions || []).map(q => ({...q, standard: q.standard || f.standard, grade: f.grade}))).filter(q => !seen.has(q.stem) && seen.add(q.stem)); };

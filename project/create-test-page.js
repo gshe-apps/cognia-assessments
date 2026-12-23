@@ -42,7 +42,14 @@
   const select = (id, label, options, value, extra = '') => `<div class="field"><label class="label" for="${id}">${label}</label><span class="select-wrap"><select class="select" id="${id}" ${extra}>${options.map(([v, t]) => `<option value="${esc(v)}"${v === value ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></span></div>`;
   let draft = {};
   try { draft = JSON.parse(localStorage.getItem(DRAFT) || '{}') || {}; } catch {}
-  if (fromItems) { try { const model = JSON.parse(localStorage.getItem('cogniaAssessmentTestsV1') || '{}'); let picked = ''; try { picked = JSON.parse(localStorage.getItem('cogniaAssessmentIntentV1') || 'null')?.text || ''; } catch {} draft = {intent: model.intent?.text || picked, tools: draft.tools, instructions: draft.instructions}; } catch { draft = {}; } }
+  if (fromItems) {
+    // Only carry intent attached to this selection. A prior test search is unrelated.
+    const test = activeTest(), questions = fromItemsList();
+    const shared = questions[0]?.authorIntent;
+    const authored = shared && questions.every(q => q.authorIntent === shared) ? shared : '';
+    draft = {intent: test?.intent?.text || authored || testModel()?.intent?.text || '',
+      tools: testModel()?.settings?.tools, instructions: test?.instructions || ''};
+  }
   if (adding) { const t = addResumed ? activeTest() : null, base = addTo.base || testModel(); draft = {intent: t?.intent?.text || '', instructions: t?.instructions || '', tools: base.settings?.tools}; }
 
   // The existing setting controls the setup reads on continue.

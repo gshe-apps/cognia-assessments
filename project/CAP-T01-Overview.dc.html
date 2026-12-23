@@ -6,7 +6,7 @@
 <meta name="supported-color-schemes" content="light">
 <title>Teacher · Overview</title>
 <script src="./support.js"></script>
-<link rel="stylesheet" href="ds/cognia/tokens.css"><link rel="stylesheet" href="ds/cognia/cognia-components.css"><script src="ds/cognia/cognia-components.js"></script><link rel="stylesheet" href="educator.css?v=overview-1222b">
+<link rel="stylesheet" href="ds/cognia/tokens.css"><link rel="stylesheet" href="ds/cognia/cognia-components.css"><script src="ds/cognia/cognia-components.js"></script><link rel="stylesheet" href="educator.css?v=overview-1223">
 
 
 
@@ -166,7 +166,8 @@ class Component extends DCLogic {
 }
 </script>
 
-<script src="persona-routing.js"></script><script src="teacher-overview-reference.js?v=draft-progress"></script><script src="overview-calendar-data.js"></script><script src="scoring-review.js"></script><script src="overview-dashboard.js"></script><script src="results-hub.js"></script><script src="evidence-report.js"></script><script src="class-schedule.js"></script><script src="overview-assign.js"></script><script src="overview-cards.js"></script><script src="class-picker.js"></script><script src="overview-tests.js"></script><script src="overview-returning.js?v=overview-1222b"></script><script src="overview-priorities.js"></script><dialog class="dialog first-review-guide" id="first-review-guide" aria-labelledby="first-review-title" aria-describedby="first-review-description">
+<script src="persona-routing.js"></script><script src="teacher-overview-reference.js?v=draft-progress"></script><script src="overview-calendar-data.js"></script><script src="scoring-review.js"></script><script src="overview-dashboard.js"></script><script src="results-hub.js"></script><script src="evidence-report.js"></script><script src="class-schedule.js"></script><script src="overview-assign.js"></script><script src="overview-cards.js"></script>
+<script src="overview-booklet.js"></script><script src="class-picker.js"></script><script src="overview-tests.js"></script><script src="overview-returning.js?v=overview-1223"></script><script src="overview-priorities.js"></script><dialog class="dialog first-review-guide" id="first-review-guide" aria-labelledby="first-review-title" aria-describedby="first-review-description">
 <header class="dialog-header"><h2 class="dialog-title" id="first-review-title">Your first assessment</h2><button class="btn btn-ghost btn-icon dialog-close" type="button" aria-label="Close" data-review-close><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 6-12 12M6 6l12 12"/></svg></button><p class="dialog-description" id="first-review-description">Here’s what happens next, from reviewing a test to understanding your learners’ results.</p></header>
 <div class="dialog-body"><div class="card"><div class="card-content first-review-steps"><ol class="first-review-step-list"><li><span class="badge badge-secondary">1</span><div><strong class="text-body-base font-semibold">Review the test</strong><p class="text-body-small text-muted-foreground">Check the items, skills assessed and test settings in the booklet.</p></div></li><li><span class="badge badge-secondary">2</span><div><strong class="text-body-base font-semibold">Create an assessment</strong><p class="text-body-small text-muted-foreground">Use the test in an assessment and confirm its settings.</p></div></li><li><span class="badge badge-secondary">3</span><div><strong class="text-body-base font-semibold">Assign learners and schedule</strong><p class="text-body-small text-muted-foreground">Select classes or learners, choose a session and confirm.</p></div></li><li><span class="badge badge-secondary">4</span><div><strong class="text-body-base font-semibold">Review results</strong><p class="text-body-small text-muted-foreground">Score any items that need review and use results to identify learning gaps.</p></div></li></ol></div></div></div>
 <footer class="dialog-footer first-review-footer"><label class="first-review-preference text-body-small"><input type="checkbox" class="checkbox" id="first-review-skip">Don’t show again</label><a class="btn btn-lg" href="CAP-T21-AssessmentLibrary.dc.html?test=math-readiness-check" data-review-continue>Review test <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-7-7 7 7-7 7"/></svg></a></footer></dialog>
@@ -585,16 +586,12 @@ class Component extends DCLogic {
     if(a&&!k){const base=classKey(a);k=base;for(let i=2;assignments[k];i++)k=base+'|'+i}
     if(a)assignments[k]=a;
     try{sessionStorage.setItem(registryKey,JSON.stringify(assignments))}catch{}
+    return k;
   }
-  /* The class after this one, in the same subject, that has no test running or planned. */
-  const nextClass=a=>{const all=teacherClasses(),from=all.findIndex(x=>same(x,a));return [...all.slice(from+1),...all].find(x=>x.subject===a.subject&&!isActive(x))};
-  /* A new assignment joins the list, and the cards move on to the next class that has no test yet. */
+  /* A new assignment joins the list, and the cards show it. */
   function remember(a){
     if(forced())assignedTests().forEach(t=>keep(t,window.capOverviewTests.delivery(t)));
-    put(a);setStage('');setScope('all');
-    const next=nextClass(a);
-    if(next)saved={grade:next.grade,subject:next.subject,cls:next.cls};
-    store();renderPage();
+    const k=put(a);setStage('');store();renderPage();return k;
   }
   const isNew=()=>{try{return sessionStorage.getItem('capResultsUserState')!=='existing'}catch{return true}};
   const learners=s=>classesFor(s.grade).find(c=>c.name===s.cls).n;
@@ -621,19 +618,12 @@ class Component extends DCLogic {
   const teacherClasses=()=>[4,5,6,7].flatMap(g=>classesFor(g).flatMap((c,i)=>SUBJ3.filter((x,j)=>(g+i+j)%3!==2).map(sub=>({grade:g,subject:sub,cls:c.name,n:c.n}))));
   const same=(a,b)=>a.cls===b.cls&&a.subject===b.subject;
   const recent=()=>{let r=[];try{r=JSON.parse(sessionStorage.getItem(RECENT))||[]}catch{}r=[saved,...r.filter(x=>!same(x,saved))];if(r.length<2){const o=teacherClasses().find(x=>x.grade===saved.grade-1&&x.subject===saved.subject)||teacherClasses().find(x=>!same(x,saved));if(o)r.push(o)}return r.slice(0,3)};
-  const suggested=()=>window.capOverviewTests?.suggest(saved);
   const icon={file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',award:'<path d="m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526"/><circle cx="12" cy="8" r="6"/>',check:'<path d="M20 6 9 17l-5-5"/>'};
-  /* A short line on what the test does, for tests without their own description. */
-  function summary(f,qs){
-    const auto=qs.filter(q=>!/extended|short|written|text/i.test(q.type||'')).length,n=qs.length;
-    return n+' quick question'+(n===1?'':'s')+' on '+(f.standard||f.subject||'this topic')+'. '+(auto===n?'Scored for you, so results are ready as soon as learners submit.':auto?'Most are scored for you; you score '+(n-auto)+'.':'You score each response.');
-  }
   function renderGet(page){
     const badge=page.querySelector('[data-active-count]'),count=assignedTests().filter(t=>t.state!=='done').length,p=picked();
     if(badge&&badge.dataset.count!==String(count)){badge.dataset.count=String(count);badge.hidden=!count;badge.textContent=count+' active'}
     const lb=page.querySelector('[data-ovg-label]'),text=label(p);if(lb&&lb.dataset.sig!==text){lb.dataset.sig=text;lb.innerHTML=labelHtml(p)}
   }
-  const allRow=n=>{const on=pendingClass===ALL;return '<li><button type="button" class="ovg-row text-body-base'+(on?' is-on':'')+'" data-ovg-pick="'+ALL.cls+'|" aria-current="'+on+'"><span class="ovg-pair">'+labelHtml(ALL)+'</span><span class="text-body-small text-muted-foreground">'+n+' active</span><span class="ovg-tick" aria-hidden="true">'+(on?svg(icon.check):'')+'</span></button></li>'};
   function renderSwitch(){
     const pop=document.getElementById('ovg-pop');if(!pop)return;
     const q=pop.querySelector('[data-ovg-q]').value.trim().toLowerCase(),gSel=pop.querySelector('[data-ovg-grade]'),sSel=pop.querySelector('[data-ovg-subject]');
@@ -642,8 +632,8 @@ class Component extends DCLogic {
     const ok=x=>(!gSel.value||String(x.grade)===gSel.value)&&(!sSel.value||x.subject===sSel.value)&&(!q||(label(x)+' '+x.subject+' grade '+x.grade).toLowerCase().includes(q));
     const row=(x,active=false)=>{const on=same(x,pendingClass||picked());return '<li><button type="button" class="ovg-row text-body-base'+(active?' ovg-active-row':'')+(on?' is-on':'')+'" data-ovg-pick="'+esc(x.cls+'|'+x.subject)+'" aria-current="'+on+'"><span class="ovg-pair">'+labelHtml(x)+'</span><span class="text-body-small text-muted-foreground">'+(x.n??learners(x))+' learners</span><span class="ovg-tick" aria-hidden="true">'+(on?svg(icon.check):'')+'</span></button></li>'};
     const active=all.filter(x=>isActive(x)&&ok(x)),rec=active.length?active:recent().filter(ok),list=all.filter(x=>ok(x)&&!isActive(x));
-    pop.querySelector('[data-confirm-class]').disabled=!pendingClass||(pendingClass!==ALL&&!ok(pendingClass));
-    pop.querySelector('[data-ovg-lists]').innerHTML=(active.length&&!q&&!gSel.value&&!sSel.value?'<ul class="ovg-list" role="list">'+allRow(active.length)+'</ul>':'')+(rec.length&&(!q||active.length)?'<p class="ovg-group text-body-small font-semibold text-muted-foreground">'+(active.length>1?"Active assessments":active.length?"Active assessment":"Recent")+'</p><ul class="ovg-list" role="list">'+rec.map(x=>row(x,!!active.length)).join('')+'</ul><hr class="ovg-rule">':'')
+    pop.querySelector('[data-confirm-class]').disabled=!pendingClass||!ok(pendingClass);
+    pop.querySelector('[data-ovg-lists]').innerHTML=(rec.length&&(!q||active.length)?'<p class="ovg-group text-body-small font-semibold text-muted-foreground">'+(active.length>1?"Active assessments":active.length?"Active assessment":"Recent")+'</p><ul class="ovg-list" role="list">'+rec.map(x=>row(x,!!active.length)).join('')+'</ul><hr class="ovg-rule">':'')
       +'<p class="ovg-group text-body-small font-semibold text-muted-foreground">All classes ('+list.length+')</p>'+(list.length?'<ul class="ovg-list" role="list">'+list.map(x=>row(x)).join('')+'</ul>':active.length?'':'<p class="text-body-small text-muted-foreground ovg-none">No classes match your search.</p>');
   }
   // Cognia mounts the grade and subject listboxes outside the picker.
@@ -662,24 +652,22 @@ class Component extends DCLogic {
     if(open){pop.style.maxBlockSize=Math.max(240,window.innerHeight-pop.getBoundingClientRect().top-16)+'px';pendingClass=picked();pop.querySelectorAll('select').forEach(el=>el.value='');pop.querySelector('[data-ovg-q]').value='';renderSwitch();pop.querySelector('[data-ovg-q]').focus()}
   }
   function pickClass(v){
-    if(v===ALL.cls+'|'){setScope('all');toggleSwitch(false);renderPage();document.querySelector('[data-ovg-switch]')?.focus();return}
     const x=teacherClasses().find(c=>c.cls+'|'+c.subject===v);if(!x)return;
-    const prev=saved;saved={grade:x.grade,subject:x.subject,cls:x.cls};setScope('');store();
+    const prev=saved;saved={grade:x.grade,subject:x.subject,cls:x.cls};window.capOverviewTests?.clearShown();store();
     try{const r=JSON.parse(sessionStorage.getItem(RECENT))||[];sessionStorage.setItem(RECENT,JSON.stringify([prev,...r.filter(y=>!same(y,prev)&&!same(y,saved))].slice(0,3)));sessionStorage.setItem('capOverviewStartingClassV1',saved.cls)}catch{}
     document.querySelector('[data-focus-subject="'+exampleKey(saved.subject)+'"]')?.click();
     toggleSwitch(false);renderPage();document.querySelector('[data-ovg-switch]')?.focus();
   }
-  /* 22 Dec (agreed with Werner): the three cards show one test, the live one first, then a finished one, then the next class
-     to plan for. Every assigned test sits underneath as a list or a calendar (overview-tests.js). Choosing a class shows
-     only that class. The prototype's stage control can show a stage before its time comes, with sample sessions. */
-  const STAGE='capOverviewStageV1',SCOPE='capOverviewScopeV1',ALL={cls:'All classes',subject:''};
+  /* 23 Dec: the three cards show one test for the chosen class, the live one first. Every assigned test, of all classes, sits
+     underneath as a list or a calendar; choosing one there also changes the class (overview-tests.js). The prototype's stage
+     control can show a stage before its time comes, with sample sessions. */
+  const STAGE='capOverviewStageV1';
   const setStage=v=>{try{v?sessionStorage.setItem(STAGE,v):sessionStorage.removeItem(STAGE)}catch{}};
   const forced=()=>{try{const v=sessionStorage.getItem(STAGE);return ['first','scheduled','live','closed'].includes(v)?v:''}catch{return ''}};
-  const setScope=v=>{try{v?sessionStorage.setItem(SCOPE,v):sessionStorage.removeItem(SCOPE)}catch{}};
-  const picked=()=>{try{if(sessionStorage.getItem(SCOPE)==='all'&&assignedTests().length)return ALL}catch{}return saved};
+  const picked=()=>saved;
   const local=ms=>{const d=new Date(ms);return new Date(ms-d.getTimezoneOffset()*6e4).toISOString().slice(0,16)};
   const clock=()=>{const n=local(Date.now());return {today:n.slice(0,10),now:+n.slice(11,13)*60+ +n.slice(14,16)}};
-  const formOf=t=>window.capOverviewSuggested({title:t.title,grade:t.cls.match(/\d+/)[0],subject:t.subject});
+  const formOf=t=>window.capOverviewTests.formFor(t,t.title);
   const leftToScore=f=>window.capOverviewCards.formStats(f).written?window.capScoringQueue?.leftFor?.(f.id)||0:0;
   /* An assignment as a test for the list: its sessions, with sample numbers for what learners have submitted so far. */
   function asTest(key,a){
@@ -692,13 +680,12 @@ class Component extends DCLogic {
   function withResults(t){
     t.sessions.forEach(s=>{s.submitted=s.kept??(s.state==='next'?0:s.state==='live'?Math.max(1,Math.round(s.learners*14/19)):s.learners>10?s.learners-2:s.learners)});
     t.submitted=t.sessions.reduce((n,s)=>n+s.submitted,0);
-    if(t.state==='done'){t.waiting=leftToScore(formOf(t));t.result=t.waiting?[(t.submitted-t.waiting)+' of '+t.submitted+' scored','Class results are filling in']:['All scored','Class results are ready']}
-    return t;
+    return window.capOverviewTests.withResults(t,formOf(t),t.state==='done'?leftToScore(formOf(t)):0);
   }
   /* A stage picked in the prototype's control: the newest test (or a sample one) moved to that point in time. */
   function staged(stage){
     if(stage==='first')return [];
-    const [key,a]=Object.entries(assignments).at(-1)||[],sample={grade:6,subject:'Mathematics',cls:'Grade 6A'},f=a?formOf(a):window.capOverviewTests.suggest(sample)||window.capOverviewSuggested(sample);
+    const [key,a]=Object.entries(assignments).at(-1)||[],sample={grade:6,subject:'Mathematics',cls:'Grade 6A'},f=a?formOf(a):window.capOverviewTests.formFor(sample,'Ratio and rate reasoning');
     const t=asTest(key||classKey(sample),a||{title:f.title,cls:sample.cls,subject:sample.subject,learners:24,items:(f.questions||[]).length,standard:f.standard}),c=clock(),day=n=>{const d=new Date();for(let i=Math.abs(n);i;){d.setDate(d.getDate()+Math.sign(n));if(d.getDay()%6)i--}return local(d.getTime()).slice(0,10)};
     if(!t.sessions.length)t.sessions=[4,4,4,3,3,3,3].map((n,i)=>({id:'session-'+(i+1),name:'Session '+(i+1),learners:n}));
     const start=Math.min(23*60,Math.max(0,c.now-20)),last=t.sessions.length,now=Math.min(2,last-1);
@@ -711,23 +698,15 @@ class Component extends DCLogic {
     return (stage&&stage!==stageOf(real)?O.prepare(staged(stage),clock()):real).map(withResults);
   }
   const stageOf=list=>!list.length?'first':list.some(t=>t.state==='live')?'live':list.some(t=>t.state==='next')?'scheduled':'closed';
-  const scoped=()=>{const p=picked();return assignedTests().filter(t=>p===ALL||same(t,p))};
-  /* The test the cards show. With none, they plan the next one for the chosen class. */
-  function focusTest(){
-    const list=scoped(),open=list.find(t=>t.state==='live');
-    return open||(picked()===ALL?list.some(t=>t.state==='next')?null:list[0]:list[0])||null;
-  }
-  window.capOverviewStage={get:()=>isNew()?stageOf(assignedTests()):'',set:v=>{setStage(v);setScope(v&&v!=='first'?'all':'');if(v==='closed')window.capScoringQueue?.resetOverview?.();renderPage()}};
-  /* All classes with only planned tests: the cards suggest a test for a class that has none. */
-  const planFor=()=>picked()===ALL&&isActive(saved)?nextClass(saved)||saved:saved;
+  window.capOverviewStage={get:()=>isNew()?stageOf(assignedTests()):'',set:v=>{setStage(v);window.capOverviewTests?.clearShown();if(v==='closed')window.capScoringQueue?.resetOverview?.();const t=v&&assignedTests()[0];if(t)select(t);else renderPage()}};
+  /* The class of a test that was chosen underneath the cards. */
+  function select(g){const x=teacherClasses().find(c=>same(c,g));if(x)saved={grade:x.grade,subject:x.subject,cls:x.cls};store();renderPage()}
+  const sizeOf=g=>teacherClasses().find(c=>same(c,g))?.n||24;
+  /* Classes whose tests are all finished: they need a next one. */
+  const finished=all=>teacherClasses().filter(g=>all.some(t=>same(t,g))&&!all.some(t=>same(t,g)&&t.state!=='done')).map(g=>({cls:g.cls,subject:g.subject}));
   function renderCards(page,set){
-    const host=page.querySelector('[data-ov-cards]'),under=page.querySelector('[data-ov-tests]'),K=window.capOverviewCards,O=window.capOverviewTests;if(!host||!K||!O||!(suggested()||O.removed(saved)))return;
-    /* A finished test keeps its three steps until everyone submitted and all is scored; then the cards plan the next one. */
-    const c=clock(),t=focusTest(),all=assignedTests(),over=t?.state==='done',open=over&&(t.waiting||t.submitted<t.learners),plan=over?t:planFor(),f=O.suggest(plan,over?t:undefined),done=scoped().find(x=>x.state==='done');
-    const latest=done&&K.resultsCard(done,O.summary(done,formOf(done),done.waiting),{last:!t||over&&!open,tone:open?'blue':'plain',attr:'data-ovt-open="'+esc(done.key)+'"'});
-    const html=!t||over&&!open?K.classCards({stage:'first',next:!!all.length,cls:plan.cls,subject:plan.subject,n:over?t.learners:learners(plan),form:f,picked:O.picked(plan),options:O.options(plan,all),summary:f?summary(f,f.questions||[]):'',latest,attrs:over?{preview:'data-ov-preview-next',assign:'data-ov-assign-next'}:{}}).join('')
-      :open?K.classCards({stage:'closed',cls:t.cls,subject:t.subject,n:t.learners,title:t.title,submitted:t.submitted,form:formOf(t),latest,attrs:{preview:'data-ovt-preview="'+esc(t.key)+'"'}}).join(''):O.cards(t,formOf(t),c);
-    const stage=stageOf(all),list=isNew()?O.section(scoped(),{...c,none:open?[{cls:t.cls,subject:t.subject}]:[]}):'';
+    const host=page.querySelector('[data-ov-cards]'),under=page.querySelector('[data-ov-tests]'),O=window.capOverviewTests;if(!host||!O||!window.capOverviewCards||!window.capOverviewSuggested)return;
+    const all=assignedTests(),b=O.board({tests:all,c:clock(),group:{cls:saved.cls,subject:saved.subject},learners:learners(saved),formOf,none:finished(all),keepDone:true}),html=b.cards,stage=stageOf(all),list=isNew()?b.list:'';
     set('[data-ov-get-title]',all.length?'Your classes':'Get started');
     if(host.dataset.stage!==stage){host.dataset.stage=stage;window.dispatchEvent(new Event('capoverviewstage'))}
     if(host.capHtml!==html||!host.firstChild){host.capHtml=html;host.innerHTML=html}
@@ -739,33 +718,16 @@ class Component extends DCLogic {
     put({...assignments[t.key],title:t.title,cls:t.cls,subject:t.subject,learners:t.learners,items:t.items,standard:t.standard,delivery,opens:first?.opens||'',due:first?.due||''},t.key);
     setStage('');renderPage();
   }
-  /* Another test in the same sessions, only the sessions that already ran, or no test at all (change is null). */
-  function changeAssigned(t,change){
-    const before=JSON.stringify(assignments),stage=forced(),now={...t,...change};
-    if(change)keep(now,window.capOverviewTests.delivery(now,t.delivery));
-    else{delete assignments[t.key];put();setStage('');renderPage()}
+  /* Take an assigned test away. Returns a function that puts it back. */
+  function removeAssigned(t){
+    const before=JSON.stringify(assignments),stage=forced();delete assignments[t.key];put();setStage('');renderPage();
     return()=>{assignments=JSON.parse(before);put();setStage(stage);renderPage()};
-  }
-  /* A new session for the learners who didn't submit. */
-  function assignMissing(from,t){
-    const f=formOf(t),names=(window.capOverviewRoster?.(t.cls,t.learners)||[]).slice(t.submitted-t.learners);
-    window.capOverviewAssign?.({trigger:from,title:'Assign new session',stamp:'missing:'+t.key,form:{title:f.title,grade:f.grade,subject:f.subject},roster:{cls:'Not submitted, '+t.cls,learners:names},
-      onDone:r=>{const old=window.capOverviewTests.delivery(t,t.delivery),n=old.sessions.length;keep(t,{...old,sessions:[...old.sessions,...r.delivery.sessions.map((s,i)=>({...s,id:'session-'+(n+i+1),name:'Session '+(n+i+1)}))]})}});
   }
   function openResults(t){
     if(t.waiting){location.assign('CAP-T15-ScoreResponse.dc.html?'+new URLSearchParams({assessment:formOf(t).id,class:t.cls}));return}
     try{sessionStorage.setItem('capResultsUserState','existing')}catch{}
     location.assign('CAP-T13-Results.dc.html?'+new URLSearchParams({class:t.cls}));
   }
-  /* 21 Dec: Preview opens the test booklet and Assign opens Assign & Schedule, each in a dialog on Overview (overview-assign.js).
-     The confirmed assignment joins the list under the cards. */
-  function assign(from,review,after){
-    const x=after?{...saved,cls:after.cls,subject:after.subject,grade:+after.cls.match(/\d+/)[0]}:planFor(),f=after?window.capOverviewTests.suggest(after,after)||window.capOverviewTests.options(after,assignedTests())[0]:window.capOverviewTests.suggest(x),names=window.capOverviewRoster?.(x.cls,after?after.learners:learners(x))||[];
-    if(!window.capOverviewAssign){location.assign('CAP-T03-Assessments.dc.html');return}
-    window.capOverviewAssign({trigger:from,review,title:'Assign to '+x.cls,stamp:'onboarding:'+classKey(x)+'|'+f?.id,form:{title:f?.title,grade:x.grade,subject:x.subject},roster:{cls:x.cls,learners:names},
-      onDone:r=>remember({delivery:r.delivery,title:r.title||f?.title,cls:x.cls,opens:r.opens,due:r.due,limit:r.limit,learners:names.length,items:(f?.questions||[]).length,subject:x.subject,standard:f?.standard})});
-  }
-
   try{const r=JSON.parse(sessionStorage.getItem('capOverviewJourneyDoneV1')||'null');if(r){sessionStorage.removeItem('capOverviewJourneyDoneV1');remember({title:r.title,cls:r.cls,opens:r.opens,due:r.due,limit:r.limit,learners:r.learners,items:r.items,subject:r.subject||saved.subject,standard:r.standard})}}catch{}
 
   /* Search: a number finds that grade, a class code ("8B") finds that class, other words match the start of a word. */
@@ -810,11 +772,9 @@ class Component extends DCLogic {
   }
   document.addEventListener('click',e=>{
     const o=e.target.closest('[data-ov-picker-open]');if(o){openPicker(o);return}
-    const as=e.target.closest('[data-ov-assign]');if(as){assign(as,false);return}
-    const pv=e.target.closest('[data-ov-preview]');if(pv){assign(pv,true);return}
     const sw=e.target.closest('[data-ovg-switch]');if(sw){toggleSwitch(document.getElementById('ovg-pop').hidden);return}
     const pk=e.target.closest('[data-ovg-pick]');if(pk){
-      pendingClass=teacherClasses().find(x=>classKey(x)===pk.dataset.ovgPick)||ALL;
+      pendingClass=teacherClasses().find(x=>classKey(x)===pk.dataset.ovgPick);
       const pop=pk.closest('#ovg-pop');
       pop.querySelectorAll('[data-ovg-pick]').forEach(b=>{
         const on=b.dataset.ovgPick===pk.dataset.ovgPick;
@@ -825,10 +785,8 @@ class Component extends DCLogic {
     }
     if(e.target.closest('[data-confirm-class]')&&pendingClass){pickClass(classKey(pendingClass));return}
 
-    const nx=e.target.closest('[data-ov-preview-next]');if(nx){assign(nx,true,focusTest());return}
-    const na=e.target.closest('[data-ov-assign-next]');if(na){assign(na,false,focusTest());return}
-    const ms=e.target.closest('[data-ov-assign-missing]');if(ms){assignMissing(ms,focusTest());return}
-    if(e.target.closest('[data-ov-start]')&&window.capOverviewTests?.act(e,{tests:assignedTests(),c:clock(),formOf,plan:b=>assign(b,true,focusTest()),results:t=>openResults(t),refresh:renderPage,onSave:(t,sessions,delivery)=>keep(t,delivery),onChange:changeAssigned}))return;
+    if(e.target.closest('[data-ov-start]')&&window.capOverviewTests){const all=assignedTests();if(window.capOverviewTests.act(e,{tests:all,c:clock(),none:finished(all),learnersOf:sizeOf,formOf,select,refresh:renderPage,results:openResults,score:(b,t)=>openResults(t),
+      onSave:(t,sessions,delivery)=>keep(t,delivery),onRemove:removeAssigned,onAssign:(g,f,r,n)=>remember({delivery:r.delivery,title:f.title,cls:g.cls,opens:r.opens,due:r.due,limit:r.limit,learners:n,items:(f.questions||[]).length,subject:g.subject,standard:f.standard})}))return}
     /* The first scored assessment is what turns Results from a preview into the class's own results. */
     const ex=e.target.closest('[data-ov-example]');if(ex){const f=document.querySelector('[data-ov-find]');const q=f.querySelector('#ov-start-q');q.value=ex.dataset.ovExample;q.dispatchEvent(new Event('input',{bubbles:true}));q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
     const d=document.getElementById('ov-class-picker');if(!d||!d.open)return;
@@ -850,6 +808,8 @@ class Component extends DCLogic {
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
   window.addEventListener('pageshow',renderPage);
   window.addEventListener('capoverviewtests',renderPage);
+  /* A test built for a class in Assessment Builder comes back as that class's test. */
+  if(isNew()){const b=window.capOverviewTests?.takeBuilt();if(b)select(b)}
 })();
 </script>
 </body>

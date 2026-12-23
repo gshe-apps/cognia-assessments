@@ -26,12 +26,18 @@
    || all.find(f => f.subject === subject) || all[0];
  }
 
- // Stage the assessment once per journey; reopening keeps what the educator already set up.
+ // Stage the assessment once per journey; reopening keeps what the educator already set up. A form with its own questions
+ // (changed or built from Overview) is staged with those, and the library test stays as it is.
  function stage(stamp, form) {
-  try { if (sessionStorage.getItem(STAMP) === stamp + '|' + active()) return true; } catch {}
-  const f = libraryForm(form);
-  if (!f || !window.capStartLibraryForm?.(f.id, {directAssignment: true, stay: true})) return false;
-  try { sessionStorage.setItem(STAMP, stamp + '|' + active()); } catch {}
+  const own = form.questions?.length ? form : null, mark = () => stamp + '|' + (own ? own.questions.map(q => q.id).join() + JSON.stringify(own.settings || '') : '') + '|' + active();
+  try { if (sessionStorage.getItem(STAMP) === mark()) return true; } catch {}
+  const f = libraryForm(form); if (!f) return false;
+  const keep = {...f};
+  if (own) Object.assign(f, {title: own.title, grade: own.grade, subject: own.subject, standard: own.standard, questions: own.questions});
+  const done = window.capStartLibraryForm?.(f.id, {directAssignment: true, stay: true, ...(own?.settings && {assessmentSettings: own.settings})});
+  Object.assign(f, keep);
+  if (!done) return false;
+  try { sessionStorage.setItem(STAMP, mark()); } catch {}
   return true;
  }
 

@@ -43,7 +43,7 @@
   cls: 'Grade 6A',
   // The educator's classes and subjects, so Overview can point out the ones without a next test.
   groups: [['Grade 6A', 'Mathematics'], ['Grade 6A', 'Science'], ['Grade 6B', 'Mathematics'], ['Grade 6B', 'Science'], ['Grade 6C', 'Mathematics'], ['Grade 7A', 'Mathematics'], ['Grade 7B', 'Mathematics']].map(([cls, subject]) => ({cls, subject})),
-  tests, saveTest: save,
+  tests, saveTest: save, sizeOf: cls => BASE.find(t => t.cls === cls)?.learners || 24,
   get sessions() { return [...HISTORY, ...tests().flatMap(flat)]; }
  };
 })();

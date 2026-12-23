@@ -13,6 +13,12 @@
   const params = new URLSearchParams(location.search);
   if (!/CAP-T04-Setup/.test(location.pathname) || params.get('own') !== '1' || params.get('from') === 'items') return;
   document.documentElement.dataset.ctFlow = '1';
+  /* 23 Dec: Build your own on Overview starts this flow for one class (from=overview). Saving returns to Overview with the
+     test on that class's card (overview-tests.js, takeBuilt). It is remembered while an item is written on another page. */
+  const FOR = 'capBuildForClassV1';
+  if (params.get('from') === 'overview') sessionStorage.setItem(FOR, JSON.stringify({cls: params.get('class'), subject: params.get('subject')}));
+  else if (params.get('resume') !== '1') sessionStorage.removeItem(FOR);
+  const forClass = (() => { try { return JSON.parse(sessionStorage.getItem(FOR)); } catch { return null; } })();
 
   const KEY = 'capCreateTestFlowV1';
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
@@ -177,7 +183,7 @@
   /* 21 Dec (flow QC): the same header as Create your test from the Item Library. No step markers and no bottom bar:
      a labelled Save draft and the one primary action sit at the top right, next to the title. */
   const BOOKMARK = '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>';
-  const heading = (title, n, primary) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon btn-pill ct-back" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : fromResults ? 'Back to Results' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1></div>
+  const heading = (title, n, primary) => `<header class="ctf-heading"><div class="ctf-heading-title"><button type="button" class="btn btn-ghost btn-icon btn-pill ct-back" data-ctf="back" aria-label="${n === 2 ? 'Back to test setup' : fromResults ? 'Back to Results' : forClass ? 'Back to Overview' : 'Back to Assessment Builder'}">${svg(I.back)}</button><h1 class="text-heading font-semibold" id="ctf-title" tabindex="-1">${title}</h1>${forClass ? `<span class="badge badge-theme-light">For ${esc(forClass.cls)}</span>` : ''}</div>
     <div class="ovj-head-actions">${n === 2 && (S.picked || []).length ? `<button type="button" class="btn btn-secondary btn-lg" data-ctf="save">${svg(BOOKMARK)}<span>Save draft</span></button>` : ''}${primary}</div></header>`;
   const chip = icon => `<span class="ctf-chip" aria-hidden="true">${svg(icon)}</span>`;
   const ring = '<span class="ctf-rings" aria-hidden="true"></span>';
@@ -191,10 +197,9 @@
 
   /* 21 Dec (person): step 1 uses the latest Create your test design, the same as Create test from the Item Library
      (create-test-page.js): two equal cards with a subtitle, a calculator segment, learner tool chips, shuffle switches
-     and a "Learners see their scores" segment. */
+     and a "Learners see their scores" segment. 23 Dec: calculator and scores are dropdowns; a segmented control only switches views. */
   const TOOLS = ['Read aloud', 'Ruler', 'Fraction bars', 'Highlighter'];
   const SCORES = [['After submitting', 'Right away'], ['After scoring', 'After scoring'], ['Not shown', 'When I release']];
-  const seg = (name, label, opts, value, attr) => `<div class="field"><span class="label" id="ctf-${name}-label">${label}</span><div class="tabs-list ct-seg" role="group" aria-labelledby="ctf-${name}-label">${opts.map(([v, t]) => `<button type="button" class="tab" aria-pressed="${v === value}" ${attr}="${esc(v)}">${esc(t)}</button>`).join('')}</div></div>`;
   const toggle = (key, title, sub) => `<div class="ct-row"><span class="ct-row-copy"><span class="text-body-base font-semibold" id="ctf-${key}-label">${title}</span><span class="text-body-base text-muted-foreground" id="ctf-${key}-sub">${sub}</span></span><button type="button" class="switch" role="switch" aria-checked="${S[key] === 'Shuffled'}" aria-labelledby="ctf-${key}-label" aria-describedby="ctf-${key}-sub" data-ctf-switch="${key}"><span class="switch-thumb"></span></button></div>`;
   const ctHead = (icon, title, sub, id) => `<div class="ct-card-head"><span class="item-media item-media-icon ct-icon">${svg(icon)}</span><div class="ct-card-title"><h2 class="text-body-base font-semibold" id="${id}">${title}</h2><p class="text-body-base text-muted-foreground">${sub}</p></div></div>`;
   const BOOK = '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>';
@@ -218,12 +223,12 @@
     const settings = `<section class="card ct-card" aria-labelledby="ctf-settings-title"><div class="card-content ct-body">
         ${ctHead(GEAR, 'Test settings', 'Defaults. You can change them for each class when you assign.', 'ctf-settings-title')}
         <div class="ct-pair">${field('ctf-limit', 'Time limit', LIMITS, S.limit, 'limit')}${field('ctf-attempts', 'Attempts', [['1', '1'], ['2', '2'], ['3', '3']], S.attempts, 'attempts')}</div>
-        ${seg('calc', 'Calculator', ['None', 'Basic', 'Scientific', 'Graphing'].map(v => [v, v]), S.calc, 'data-ctf-calc')}
+        ${field('ctf-calc', 'Calculator', ['None', 'Basic', 'Scientific', 'Graphing'], S.calc, 'calc')}
         <div class="field"><span class="label" id="ctf-tools-label">Learner tools</span><div class="ct-tools" role="group" aria-labelledby="ctf-tools-label">${TOOLS.map(t => { const on = toolOn(t); return `<button type="button" class="btn ${on ? '' : 'btn-secondary '}btn-pill ct-tool" aria-pressed="${on}" data-ctf-tool="${esc(t)}">${on ? svg(I.check) : ''}${esc(t)}</button>`; }).join('')}</div></div>
         <div class="separator" role="none"></div>
         ${toggle('order', 'Shuffle item order', S.order === 'Shuffled' ? 'Each learner gets a different order' : 'Same order for everyone')}
         ${toggle('answers', 'Shuffle answer options', 'For multiple choice items')}
-        ${seg('results', 'Learners see their scores', SCORES, S.results, 'data-ctf-results')}
+        ${field('ctf-results', 'Learners see their scores', SCORES, S.results, 'results')}
       </div></section>`;
     return heading('Create your test', 1, `<button type="button" class="btn btn-lg" data-ctf="find">Find matching items${svg(I.arrow)}</button>`) + `<div class="ct-cards ctf-ct-cards">${details}${settings}</div>`;
   }
@@ -285,7 +290,7 @@
           : `<div class="ctf-build"><div class="ctf-stack" aria-hidden="true">${[0, 1, 2].map(() => '<span class="ctf-ghostcard"><span class="ctf-ghostlines"><i></i><i></i></span><span class="ctf-ghostplus">' + svg(I.plus) + '</span></span>').join('')}</div>
             <h3 class="text-heading font-semibold">Build your test</h3><p class="text-body-base text-muted-foreground">Add items from the bank to get started. They appear here in the order learners see them.</p></div>`}
       </div></section>`;
-    return heading('Add your items', 2, `<button type="button" class="btn btn-lg" data-ctf="review"${picked.length ? '' : ' disabled'}>Review your test${svg(I.arrow)}</button>`) + `<div class="tabs-list tabs-list-segmented ctf-source" role="group" aria-label="How to add items"><button type="button" class="tab" aria-pressed="true">Use item banks</button><button type="button" class="tab" aria-pressed="false" data-ctf="create-item">Create manually</button></div>
+    return heading('Add your items', 2, `<button type="button" class="btn btn-lg" data-ctf="review"${picked.length ? '' : ' disabled'}>${forClass ? 'Save test' : `Review your test${svg(I.arrow)}`}</button>`) + `<div class="tabs-list tabs-list-segmented ctf-source" role="group" aria-label="How to add items"><button type="button" class="tab" aria-pressed="true">Use item banks</button><button type="button" class="tab" aria-pressed="false" data-ctf="create-item">Create manually</button></div>
       <div class="ctf-grid ctf-grid-items">${left}${right}</div>`;
   }
 
@@ -307,6 +312,11 @@
     const all = pool(), picked = S.picked.map(id => all.find(x => x.id === id)).filter(Boolean);
     if (!picked.length) return;
     commit();
+    if (forClass) {
+      sessionStorage.removeItem(FOR); sessionStorage.removeItem(KEY);
+      sessionStorage.setItem('capOverviewBuiltV1', JSON.stringify({...forClass, form: {id: resumed.id, title: resumed.title, grade: resumed.grade, subject: resumed.subject, standard: resumed.standard, questions: resumed.questions, settings: modelSettings(), minutes: parseInt(S.limit, 10) || 0}}));
+      location.assign('CAP-T01-Overview.dc.html'); return;
+    }
     location.assign('CAP-T06-Review.dc.html?stage=details' + (ctx ? '&from=items&back=items' : ''));
   }
 
@@ -316,10 +326,8 @@
       const d = t.dataset;
       if (!t.closest('.ctf-menu') && !d.ctfMenu) closeMenus();
       if (d.ctfTry) { S.intent = 'Can learners ' + d.ctfTry.charAt(0).toLowerCase() + d.ctfTry.slice(1) + '?'; rematch(); draw('#ctf-intent'); return; }
-      if (d.ctfCalc) { S.calc = d.ctfCalc; draw(`[data-ctf-calc="${S.calc}"]`); return; }
       if (d.ctfTool) { S.tools[d.ctfTool] = !toolOn(d.ctfTool); draw(`[data-ctf-tool="${d.ctfTool}"]`); return; }
       if (d.ctfSwitch) { S[d.ctfSwitch] = S[d.ctfSwitch] === 'Shuffled' ? 'As built' : 'Shuffled'; draw(`[data-ctf-switch="${d.ctfSwitch}"]`); return; }
-      if (d.ctfResults) { S.results = d.ctfResults; draw(`[data-ctf-results="${d.ctfResults}"]`); return; }
       if (d.ctfPick) { const on = S.picked.includes(d.ctfPick); S.picked = on ? S.picked.filter(x => x !== d.ctfPick) : [...S.picked, d.ctfPick]; draw(t.closest('.ctf-picked') ? '.ctf-picked [data-ctf-pick], [data-ctf="review"]' : '.ctf-results [data-ctf-pick], #ctf-q'); say(on ? 'Removed from your test' : `Added. ${S.picked.length} ${S.picked.length === 1 ? 'item' : 'items'} in your test`); return; }
       if (d.ctfMove) { const i = S.picked.indexOf(d.id), j = i + Number(d.ctfMove); if (j < 0 || j >= S.picked.length) return; [S.picked[i], S.picked[j]] = [S.picked[j], S.picked[i]]; draw(`[data-ctf-move="${d.ctfMove}"][data-id="${d.id}"]:not([disabled])`); say(`Moved to position ${j + 1}`); return; }
       if (d.ctfUnf) { const F = filtersOf(); F[d.ctfUnf] = F[d.ctfUnf].filter(v => v !== d.value); draw('#ctf-q'); say('Filter removed'); return; }
@@ -330,7 +338,7 @@
       switch (d.ctf) {
         case 'back':
           if (S.step === 'items' && ctx) { commit(); location.assign('CAP-T04-Setup.dc.html?create=scratch&resume=1' + (ctx === 'add' ? '&add=1' : '&own=1&from=items')); }
-          else if (S.step === 'items') { S.step = 'setup'; draw(); } else if (resumed) location.assign('CAP-T21-AssessmentLibrary.dc.html?view=mine'); else { sessionStorage.removeItem(KEY); if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
+          else if (S.step === 'items') { S.step = 'setup'; draw(); } else if (resumed) location.assign('CAP-T21-AssessmentLibrary.dc.html?view=mine'); else { sessionStorage.removeItem(KEY); if (forClass) { sessionStorage.removeItem(FOR); location.assign('CAP-T01-Overview.dc.html'); } else if (fromResults && history.length > 1) history.back(); else location.assign('CAP-T21-AssessmentLibrary.dc.html'); } return;
         case 'name-edit': S.editingName = true; draw('#ctf-name'); root.querySelector('#ctf-name')?.select(); return;
         case 'name-done': commitName(); draw('[data-ctf="name-edit"]'); return;
         case 'reset': Object.assign(S, DEFAULTS); S.tools = {}; draw('[data-ctf="reset"]'); say('Test settings reset'); return;
